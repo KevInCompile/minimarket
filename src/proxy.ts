@@ -15,7 +15,7 @@ const ADMIN_ONLY_PREFIXES = [
   "/retiros",
   "/pedidos",
   "/proveedores",
-  "/prestamos",
+  "/deudas",
   "/usuarios",
   "/configuracion",
 ];
