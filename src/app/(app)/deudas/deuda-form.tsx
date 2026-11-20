@@ -5,26 +5,26 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { crearPrestamoAction, type PrestamoState } from "@/server/actions/prestamos";
+import { crearDeudaAction, type DeudaState } from "@/server/actions/deudas";
 import { toISODateLocal } from "@/lib/dates";
 
-const INITIAL: PrestamoState = { ok: true, ts: 0 };
+const INITIAL: DeudaState = { ok: true, ts: 0 };
 
 /**
- * Alta de un préstamo.
+ * Alta de una deuda.
  *
  * El formulario no decide nada: la validación vive en
- * `src/lib/prestamos.ts` (que es testeada) y la action devuelve el error
+ * `src/lib/deudas.ts` (que es testeada) y la action devuelve el error
  * con el campo al que apunta.
  */
-export function PrestamoForm({
+export function DeudaForm({
   onClose,
   onSuccess,
 }: {
   onClose?: () => void;
   onSuccess?: () => void;
 }) {
-  const [state, action, pending] = useActionState(crearPrestamoAction, INITIAL);
+  const [state, action, pending] = useActionState(crearDeudaAction, INITIAL);
   const lastTs = useRef(0);
   const hoy = toISODateLocal(new Date());
 
@@ -34,7 +34,7 @@ export function PrestamoForm({
       if (state.error) {
         toast.error(state.error);
       } else if (state.ok) {
-        toast.success("Préstamo registrado");
+        toast.success("Deuda registrada");
         onSuccess?.();
         onClose?.();
       }
@@ -44,16 +44,16 @@ export function PrestamoForm({
   return (
     <form action={action} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="fecha">Fecha del préstamo</Label>
+        <Label htmlFor="fecha">Fecha de la deuda</Label>
         <Input id="fecha" name="fecha" type="date" max={hoy} defaultValue={hoy} required />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="persona">A quién se le prestó</Label>
+        <Label htmlFor="acreedor">A quién se le debe</Label>
         <Input
-          id="persona"
-          name="persona"
-          placeholder="Nombre de quien pidió la plata"
+          id="acreedor"
+          name="acreedor"
+          placeholder="Persona o entidad (un banco, un socio…)"
           maxLength={120}
           required
         />
@@ -76,19 +76,19 @@ export function PrestamoForm({
         <Input
           id="nota"
           name="nota"
-          placeholder="Motivo, cómo se devuelve, etc."
+          placeholder="Motivo, cómo se va a pagar, etc."
           maxLength={500}
         />
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Los préstamos son un registro de control: no suman ni restan en el
+        Las deudas son un registro de control: no suman ni restan en el
         balance.
       </p>
 
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? "Guardando…" : "Registrar préstamo"}
+          {pending ? "Guardando…" : "Registrar deuda"}
         </Button>
       </div>
     </form>

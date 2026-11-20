@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireTiendaId } from "@/lib/auth-guard";
-import { validaPrestamo } from "@/lib/prestamos";
+import { validaDeuda } from "@/lib/deudas";
 import { startOfDayUTC } from "@/lib/dates";
 import { okState, errState, type ActionState } from "./_state";
 
-export type PrestamoState = ActionState;
+export type DeudaState = ActionState;
 
 /**
- * Registra un préstamo nuevo.
+ * Registra una deuda nueva.
  *
  * El módulo es solo ADMIN (la ruta está en `ADMIN_ONLY_PREFIXES` del
  * proxy) y las acciones lo vuelven a exigir: el proxy protege la URL, la
@@ -19,17 +19,17 @@ export type PrestamoState = ActionState;
  * El `tiendaId` que se escribe es SIEMPRE el de la sesión: nunca se confía
  * en un id que venga del cliente.
  */
-export async function crearPrestamoAction(
-  _prev: PrestamoState,
+export async function crearDeudaAction(
+  _prev: DeudaState,
   formData: FormData,
-): Promise<PrestamoState> {
+): Promise<DeudaState> {
   const user = await requireAdmin();
   const tiendaId = await requireTiendaId();
 
-  const parsed = validaPrestamo(
+  const parsed = validaDeuda(
     {
       fecha: formData.get("fecha")?.toString() ?? "",
-      persona: formData.get("persona")?.toString() ?? "",
+      acreedor: formData.get("acreedor")?.toString() ?? "",
       valor: formData.get("valor")?.toString() ?? "",
       nota: formData.get("nota")?.toString() ?? "",
     },
@@ -37,10 +37,10 @@ export async function crearPrestamoAction(
   );
   if (!parsed.ok) return errState(parsed.error, parsed.campo);
 
-  await prisma.prestamo.create({
+  await prisma.deuda.create({
     data: {
       fecha: parsed.data.fecha,
-      persona: parsed.data.persona,
+      acreedor: parsed.data.acreedor,
       valor: parsed.data.valor,
       nota: parsed.data.nota,
       userId: user.id,
@@ -48,17 +48,17 @@ export async function crearPrestamoAction(
     },
   });
 
-  revalidatePath("/prestamos");
+  revalidatePath("/deudas");
   return okState();
 }
 
 /**
- * Marca el préstamo como pagado o lo vuelve a pendiente.
+ * Marca la deuda como pagada o la vuelve a pendiente.
  *
- * Un préstamo pagado guarda la fecha de pago; al volverlo a pendiente esa
+ * Una deuda pagada guarda la fecha de pago; al volverla a pendiente esa
  * fecha se borra.
  */
-export async function alternarPagoPrestamoAction(
+export async function alternarPagoDeudaAction(
   formData: FormData,
 ): Promise<void> {
   await requireAdmin();
@@ -67,23 +67,23 @@ export async function alternarPagoPrestamoAction(
   const id = formData.get("id")?.toString();
   if (!id) return;
 
-  const prestamo = await prisma.prestamo.findUnique({ where: { id } });
-  if (!prestamo) return;
+  const deuda = await prisma.deuda.findUnique({ where: { id } });
+  if (!deuda) return;
   // Un id de otra tienda no existe para esta sesión: no se toca.
-  if (prestamo.tiendaId !== tiendaId) return;
+  if (deuda.tiendaId !== tiendaId) return;
 
-  await prisma.prestamo.update({
+  await prisma.deuda.update({
     where: { id },
-    data: prestamo.pagado
+    data: deuda.pagado
       ? { pagado: false, fechaPago: null }
       : { pagado: true, fechaPago: startOfDayUTC(new Date()) },
   });
 
-  revalidatePath("/prestamos");
+  revalidatePath("/deudas");
 }
 
-/** Borra un préstamo de la tienda de la sesión. */
-export async function eliminarPrestamoAction(
+/** Borra una deuda de la tienda de la sesión. */
+export async function eliminarDeudaAction(
   formData: FormData,
 ): Promise<void> {
   await requireAdmin();
@@ -92,11 +92,11 @@ export async function eliminarPrestamoAction(
   const id = formData.get("id")?.toString();
   if (!id) return;
 
-  const prestamo = await prisma.prestamo.findUnique({ where: { id } });
-  if (!prestamo) return;
-  if (prestamo.tiendaId !== tiendaId) return;
+  const deuda = await prisma.deuda.findUnique({ where: { id } });
+  if (!deuda) return;
+  if (deuda.tiendaId !== tiendaId) return;
 
-  await prisma.prestamo.delete({ where: { id } });
+  await prisma.deuda.delete({ where: { id } });
 
-  revalidatePath("/prestamos");
+  revalidatePath("/deudas");
 }

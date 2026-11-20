@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Check, HandCoins, Plus, Trash2, Undo2 } from "lucide-react";
+import { Check, Landmark, Plus, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,16 +26,16 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatCOP, formatShortDate } from "@/lib/format";
 import {
   OPCIONES_ESTADO,
-  type EstadoFiltro,
-  type PrestamoResumen,
-} from "@/lib/prestamos";
+  type DeudaResumen,
+  type EstadoDeuda,
+} from "@/lib/deudas";
 import {
-  alternarPagoPrestamoAction,
-  eliminarPrestamoAction,
-} from "@/server/actions/prestamos";
-import { PrestamoForm } from "./prestamo-form";
+  alternarPagoDeudaAction,
+  eliminarDeudaAction,
+} from "@/server/actions/deudas";
+import { DeudaForm } from "./deuda-form";
 
-type PrestamoView = PrestamoResumen;
+type DeudaView = DeudaResumen;
 
 type Totales = {
   total: number;
@@ -43,23 +43,23 @@ type Totales = {
   pagado: number;
   cantidad: number;
   cantidadPendientes: number;
-  cantidadPagados: number;
+  cantidadPagadas: number;
 };
 
 /**
- * Vista de préstamos.
+ * Vista de deudas.
  *
  * Es un Client Component porque `ResponsiveTable` recibe callbacks
  * (`rowKey`, `cell`) que no pueden cruzar el límite Server → Client.
  * La page (server) carga los datos y los pasa como props serializables.
  */
-export function PrestamosView({
-  prestamos,
+export function DeudasView({
+  deudas,
   estado,
   totales,
 }: {
-  prestamos: PrestamoView[];
-  estado: EstadoFiltro;
+  deudas: DeudaView[];
+  estado: EstadoDeuda;
   totales: Totales;
 }) {
   const [open, setOpen] = useState(false);
@@ -69,33 +69,33 @@ export function PrestamosView({
       <header className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
-            <HandCoins className="size-7 text-emerald-600 dark:text-emerald-400" />
-            Préstamos
+            <Landmark className="size-7 text-amber-600 dark:text-amber-400" />
+            Deudas
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {totales.cantidad} préstamo{totales.cantidad === 1 ? "" : "s"} ·
+            {totales.cantidad} deuda{totales.cantidad === 1 ? "" : "s"} ·{" "}
             {totales.cantidadPendientes} pendiente
             {totales.cantidadPendientes === 1 ? "" : "s"} ·{" "}
-            {totales.cantidadPagados} pagado
-            {totales.cantidadPagados === 1 ? "" : "s"}. No suman en el balance.
+            {totales.cantidadPagadas} pagada
+            {totales.cantidadPagadas === 1 ? "" : "s"}. No suman en el balance.
           </p>
         </div>
 
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
             <Plus className="size-4" />
-            Nuevo préstamo
+            Nueva deuda
           </SheetTrigger>
           <SheetContent side="right" className="w-full sm:max-w-xl p-0 gap-0">
-            <SheetHeader className="px-6 py-4 border-b bg-emerald-50/50 dark:bg-emerald-950/20">
-              <SheetTitle>Nuevo préstamo</SheetTitle>
+            <SheetHeader className="px-6 py-4 border-b bg-amber-50/50 dark:bg-amber-950/20">
+              <SheetTitle>Nueva deuda</SheetTitle>
               <SheetDescription>
-                Registre la plata que se prestó. Queda pendiente hasta que la
-                devuelvan.
+                Registrá la plata que tomaste prestada y que todavía debés
+                devolver.
               </SheetDescription>
             </SheetHeader>
             <div className="flex-1 overflow-y-auto px-6 py-4">
-              <PrestamoForm
+              <DeudaForm
                 onClose={() => setOpen(false)}
                 onSuccess={() => setOpen(false)}
               />
@@ -108,21 +108,21 @@ export function PrestamosView({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <TarjetaTotal
-          titulo="Por cobrar"
+          titulo="A pagar"
           valor={totales.pendiente}
           detalle={`${totales.cantidadPendientes} pendiente${
             totales.cantidadPendientes === 1 ? "" : "s"
           }`}
         />
         <TarjetaTotal
-          titulo="Devuelto"
+          titulo="Ya pagado"
           valor={totales.pagado}
-          detalle={`${totales.cantidadPagados} pagado${
-            totales.cantidadPagados === 1 ? "" : "s"
+          detalle={`${totales.cantidadPagadas} pagada${
+            totales.cantidadPagadas === 1 ? "" : "s"
           }`}
         />
         <TarjetaTotal
-          titulo="Total prestado"
+          titulo="Total de deudas"
           valor={totales.total}
           detalle={`${totales.cantidad} en la lista`}
         />
@@ -131,15 +131,15 @@ export function PrestamosView({
       <Card className="border-border shadow-sm">
         <CardHeader>
           <div className="min-w-0">
-            <CardTitle>Préstamos</CardTitle>
+            <CardTitle>Deudas</CardTitle>
             <CardDescription>
-              Los pendientes arriba. Marcá &quot;Pagado&quot; cuando la plata
-              vuelva.
+              Las pendientes arriba. Marcá &quot;Pagada&quot; cuando la
+              devuelvas.
             </CardDescription>
           </div>
         </CardHeader>
         <CardContent>
-          <PrestamosTable prestamos={prestamos} />
+          <DeudasTable deudas={deudas} />
         </CardContent>
       </Card>
 
@@ -148,8 +148,8 @@ export function PrestamosView({
           type="button"
           onClick={() => setOpen(true)}
           size="icon"
-          className="size-14 rounded-full shadow-lg bg-emerald-600 hover:bg-emerald-700 text-white"
-          aria-label="Nuevo préstamo"
+          className="size-14 rounded-full shadow-lg bg-amber-600 hover:bg-amber-700 text-white"
+          aria-label="Nueva deuda"
         >
           <Plus className="size-6" />
         </Button>
@@ -159,15 +159,15 @@ export function PrestamosView({
 }
 
 /** Filtro por estado: vive en la URL para que la vista se pueda compartir. */
-function FiltroEstado({ estado }: { estado: EstadoFiltro }) {
+function FiltroEstado({ estado }: { estado: EstadoDeuda }) {
   return (
-    <nav className="flex items-center gap-1 text-sm" aria-label="Filtrar préstamos">
+    <nav className="flex items-center gap-1 text-sm" aria-label="Filtrar deudas">
       {OPCIONES_ESTADO.map((opcion) => {
         const activo = opcion.valor === estado;
         return (
           <Link
             key={opcion.valor}
-            href={`/prestamos?estado=${opcion.valor}`}
+            href={`/deudas?estado=${opcion.valor}`}
             aria-current={activo ? "page" : undefined}
             className={
               activo
@@ -203,26 +203,26 @@ function TarjetaTotal({
   );
 }
 
-function PrestamosTable({ prestamos }: { prestamos: PrestamoView[] }) {
+function DeudasTable({ deudas }: { deudas: DeudaView[] }) {
   return (
     <ResponsiveTable
-      rows={prestamos}
-      rowKey={(p) => p.id}
-      emptyMessage="No hay préstamos en esta vista."
+      rows={deudas}
+      rowKey={(d) => d.id}
+      emptyMessage="No hay deudas en esta vista."
       columns={[
         {
           key: "fecha",
           header: "Fecha",
-          cell: (p) => <span className="tabular-nums">{formatShortDate(p.fecha)}</span>,
+          cell: (d) => <span className="tabular-nums">{formatShortDate(d.fecha)}</span>,
         },
         {
-          key: "persona",
-          header: "Persona",
-          cell: (p) => (
+          key: "acreedor",
+          header: "A quién se le debe",
+          cell: (d) => (
             <div className="min-w-0">
-              <div className="font-medium">{p.persona}</div>
-              {p.nota && (
-                <div className="text-xs text-muted-foreground">{p.nota}</div>
+              <div className="font-medium">{d.acreedor}</div>
+              {d.nota && (
+                <div className="text-xs text-muted-foreground">{d.nota}</div>
               )}
             </div>
           ),
@@ -231,23 +231,23 @@ function PrestamosTable({ prestamos }: { prestamos: PrestamoView[] }) {
           key: "valor",
           header: "Valor",
           align: "right",
-          cell: (p) => (
-            <span className="tabular-nums font-semibold">{formatCOP(p.valor)}</span>
+          cell: (d) => (
+            <span className="tabular-nums font-semibold">{formatCOP(d.valor)}</span>
           ),
         },
         {
           key: "estado",
           header: "Estado",
-          cell: (p) => <EstadoPrestamo prestamo={p} />,
+          cell: (d) => <EstadoDeudaBadge deuda={d} />,
         },
         {
           key: "acciones",
           header: "",
           align: "right",
-          cell: (p) => (
+          cell: (d) => (
             <div className="flex justify-end gap-1">
-              <AlternarPagoButton prestamo={p} />
-              <EliminarPrestamoButton prestamo={p} />
+              <AlternarPagoButton deuda={d} />
+              <EliminarDeudaButton deuda={d} />
             </div>
           ),
         },
@@ -256,16 +256,16 @@ function PrestamosTable({ prestamos }: { prestamos: PrestamoView[] }) {
         {
           key: "fecha",
           label: "Fecha",
-          render: (p) => <span className="tabular-nums">{formatShortDate(p.fecha)}</span>,
+          render: (d) => <span className="tabular-nums">{formatShortDate(d.fecha)}</span>,
         },
         {
-          key: "persona",
-          label: "Persona",
-          render: (p) => (
+          key: "acreedor",
+          label: "A quién se le debe",
+          render: (d) => (
             <div className="min-w-0">
-              <div className="font-medium">{p.persona}</div>
-              {p.nota && (
-                <div className="text-xs text-muted-foreground">{p.nota}</div>
+              <div className="font-medium">{d.acreedor}</div>
+              {d.nota && (
+                <div className="text-xs text-muted-foreground">{d.nota}</div>
               )}
             </div>
           ),
@@ -273,23 +273,23 @@ function PrestamosTable({ prestamos }: { prestamos: PrestamoView[] }) {
         {
           key: "valor",
           label: "Valor",
-          render: (p) => (
-            <span className="tabular-nums font-semibold">{formatCOP(p.valor)}</span>
+          render: (d) => (
+            <span className="tabular-nums font-semibold">{formatCOP(d.valor)}</span>
           ),
         },
         {
           key: "estado",
           label: "Estado",
-          render: (p) => <EstadoPrestamo prestamo={p} />,
+          render: (d) => <EstadoDeudaBadge deuda={d} />,
         },
         {
           key: "acciones",
           label: "",
           fullWidth: true,
-          render: (p) => (
+          render: (d) => (
             <div className="flex justify-end gap-1 pt-2">
-              <AlternarPagoButton prestamo={p} />
-              <EliminarPrestamoButton prestamo={p} />
+              <AlternarPagoButton deuda={d} />
+              <EliminarDeudaButton deuda={d} />
             </div>
           ),
         },
@@ -298,35 +298,35 @@ function PrestamosTable({ prestamos }: { prestamos: PrestamoView[] }) {
   );
 }
 
-const TONO: Record<"pendiente" | "pagado", EstadoTono> = {
+const TONO: Record<"pendiente" | "pagada", EstadoTono> = {
   pendiente: "alerta",
-  pagado: "exito",
+  pagada: "exito",
 };
 
-function EstadoPrestamo({ prestamo }: { prestamo: PrestamoView }) {
-  if (prestamo.pagado) {
+function EstadoDeudaBadge({ deuda }: { deuda: DeudaView }) {
+  if (deuda.pagado) {
     return (
-      <StatusBadge tono={TONO.pagado}>
-        Pagado{prestamo.fechaPago ? ` el ${formatShortDate(prestamo.fechaPago)}` : ""}
+      <StatusBadge tono={TONO.pagada}>
+        Pagada{deuda.fechaPago ? ` el ${formatShortDate(deuda.fechaPago)}` : ""}
       </StatusBadge>
     );
   }
   return <StatusBadge tono={TONO.pendiente}>Pendiente</StatusBadge>;
 }
 
-/** Marca el préstamo como pagado o lo vuelve a pendiente. */
-function AlternarPagoButton({ prestamo }: { prestamo: PrestamoView }) {
+/** Marca la deuda como pagada o la vuelve a pendiente. */
+function AlternarPagoButton({ deuda }: { deuda: DeudaView }) {
   const [pending, startTransition] = useTransition();
 
   function handleClick() {
     startTransition(async () => {
       const fd = new FormData();
-      fd.append("id", prestamo.id);
-      await alternarPagoPrestamoAction(fd);
+      fd.append("id", deuda.id);
+      await alternarPagoDeudaAction(fd);
       toast.success(
-        prestamo.pagado
-          ? `El préstamo a ${prestamo.persona} volvió a pendiente`
-          : `Préstamo a ${prestamo.persona} marcado como pagado`,
+        deuda.pagado
+          ? `La deuda con ${deuda.acreedor} volvió a pendiente`
+          : `Deuda con ${deuda.acreedor} marcada como pagada`,
       );
     });
   }
@@ -338,13 +338,9 @@ function AlternarPagoButton({ prestamo }: { prestamo: PrestamoView }) {
       size="sm"
       onClick={handleClick}
       disabled={pending}
-      title={
-        prestamo.pagado
-          ? "Volver a pendiente"
-          : "Marcar como pagado"
-      }
+      title={deuda.pagado ? "Volver a pendiente" : "Marcar como pagada"}
     >
-      {prestamo.pagado ? (
+      {deuda.pagado ? (
         <>
           <Undo2 className="size-4" />
           Pendiente
@@ -352,24 +348,24 @@ function AlternarPagoButton({ prestamo }: { prestamo: PrestamoView }) {
       ) : (
         <>
           <Check className="size-4" />
-          Pagado
+          Pagada
         </>
       )}
     </Button>
   );
 }
 
-/** Borra el préstamo (con confirmación). */
-function EliminarPrestamoButton({ prestamo }: { prestamo: PrestamoView }) {
+/** Borra la deuda (con confirmación). */
+function EliminarDeudaButton({ deuda }: { deuda: DeudaView }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function handleConfirm() {
     startTransition(async () => {
       const fd = new FormData();
-      fd.append("id", prestamo.id);
-      await eliminarPrestamoAction(fd);
-      toast.success("Préstamo eliminado");
+      fd.append("id", deuda.id);
+      await eliminarDeudaAction(fd);
+      toast.success("Deuda eliminada");
     });
   }
 
@@ -381,15 +377,15 @@ function EliminarPrestamoButton({ prestamo }: { prestamo: PrestamoView }) {
         size="sm"
         onClick={() => setOpen(true)}
         className="text-muted-foreground hover:text-destructive"
-        aria-label={`Eliminar el préstamo a ${prestamo.persona}`}
+        aria-label={`Eliminar la deuda con ${deuda.acreedor}`}
       >
         <Trash2 className="size-4" />
       </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="Eliminar préstamo"
-        description={`¿Eliminar el préstamo de ${formatCOP(prestamo.valor)} a ${prestamo.persona}? Esta acción no se puede deshacer.`}
+        title="Eliminar deuda"
+        description={`¿Eliminar la deuda de ${formatCOP(deuda.valor)} con ${deuda.acreedor}? Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar"
         variant="destructive"
         onConfirm={handleConfirm}
