@@ -104,7 +104,7 @@ src/
       transferencia/                         tabla inline de Transferencia recibido
       cierre/                        cierre diario con columnas calculadas
       pedidos/                       pedidos (nota), solo lectura
-      prestamos/                     préstamos (control de plata prestada, solo ADMIN)
+      deudas/                        deudas (plata que la caja debe, solo ADMIN)
       proveedores/                   CRUD de proveedores
       usuarios/                      CRUD de usuarios (solo ADMIN)
       configuracion/                 dia de corte del periodo contable
@@ -115,7 +115,7 @@ src/
     format.ts                        formatCOP, formatPercent, formatNumber
     format-relative.ts               formatDistanceToNow
     calc.ts                          motor de cálculo (testeado contra el Excel)
-    prestamos.ts                    reglas del módulo de préstamos (testeadas)
+    deudas.ts                       reglas del módulo de deudas (testeadas)
     nav.ts                           catálogo del menú (fuente única para desktop y mobile)
     search-params.ts                 resolución mes > rango > default
     saldos.ts                        saldos iniciales acumulados por tienda
@@ -124,7 +124,7 @@ src/
 prisma/
   schema.prisma                      Tienda, User, Proveedor, Gasto, Retiro,
                                      TransferenciaDia, CierreDiario, PedidoNota,
-                                     Prestamo
+                                     Deuda
   seed.ts                            genera datos de prueba deterministas
   seed-data.ts                       generador de datos (12 meses, por semilla)
   backup.ts                          backup JSON por tabla
@@ -136,7 +136,7 @@ tests/
   search-params.test.ts              64 tests de resolución de filtros
   seed.test.ts                       19 tests del generador y las guardas del seed
   nav.test.ts                        2 tests del catálogo de navegación
-  prestamos.test.ts                  24 tests de las reglas de préstamos
+  deudas.test.ts                     26 tests de las reglas de deudas
 next.config.ts                       habilita experimental.authInterrupts
 ```
 
@@ -197,38 +197,38 @@ siempre produce los mismos números.
 | Crear / borrar retiros                |   ✓   |   ✗    |
 | Gestionar proveedores / usuarios      |   ✓   |   ✗    |
 | Ver pedidos (nota)                    |   ✓   |   ✗    |
-| Ver / gestionar préstamos            |   ✓   |   ✗    |
+| Ver / gestionar deudas               |   ✓   |   ✗    |
 | Configurar el día de corte            |   ✓   |   ✗    |
 
 El proxy (`src/proxy.ts`) bloquea `/retiros`, `/pedidos`, `/proveedores`,
-`/prestamos`, `/usuarios` y `/configuracion` para el cajero y lo manda a
+`/deudas`, `/usuarios` y `/configuracion` para el cajero y lo manda a
 `/forbidden`. Los server actions vuelven a chequear el rol antes de mutar la
 base.
 
 Los datos están aislados por tienda: cada registro operativo lleva `tiendaId`
 y todas las consultas lo filtran.
 
-## Préstamos (`/prestamos`)
+## Deudas (`/deudas`)
 
-Módulo de **control**, no de balance: registra plata que se le prestó a
-alguien y que hay que devolver. No crea gastos, ni retiros, ni movimientos:
-el balance se sigue cerrando con los movimientos reales.
+Módulo de **control**, no de balance: registra la plata que la **caja debe**
+a una persona o a una entidad (un banco, un socio, un proveedor). No crea
+gastos, ni retiros, ni movimientos: el balance se sigue cerrando con los
+movimientos reales.
 
 - **Solo ADMIN** (ruta en el proxy + `requireAdmin()` en las acciones).
-- **Beneficiario de texto libre**: no hace falta que la persona exista como
-  usuario del sistema.
-- **Pago de todo o nada**: se marca como pagado (guarda la fecha de pago) o
-  se vuelve a pendiente (borra esa fecha). No hay abonos parciales.
-- **Filtro por URL** `?estado=pendientes|pagados|todos` (por defecto
-  `todos`). Los pendientes se muestran primero y, dentro de cada grupo, del
-  más reciente al más viejo.
-- **Totales** de la lista: por cobrar, devuelto y total prestado.
+- **Acreedor de texto libre**: puede ser una persona o una entidad; no hace
+  falta que exista como usuario del sistema.
+- **Pago de todo o nada**: se marca como pagada (guarda la fecha de pago) o
+  se vuelve a pendiente (borra esa fecha). No hay pagos parciales.
+- **Filtro por URL** `?estado=pendientes|pagadas|todas` (por defecto
+  `todas`). Las pendientes se muestran primero y, dentro de cada grupo, de
+  la más reciente a la más vieja.
+- **Totales** de la lista: a pagar, ya pagado y total de deudas.
 - **Aislamiento por tienda**: se filtra y se escribe siempre con el
   `tiendaId` de la sesión.
 
-Las reglas puras viven en `src/lib/prestamos.ts` y están testeadas en
-`tests/prestamos.test.ts` (validación del formulario, filtro, totales y
-orden).
+Las reglas puras viven en `src/lib/deudas.ts` y están testeadas en
+`tests/deudas.test.ts` (validación del formulario, filtro, totales y orden).
 
 ## Roadmap
 
