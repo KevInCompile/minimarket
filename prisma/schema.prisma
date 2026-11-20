@@ -61,7 +61,7 @@ model Tienda {
   transferencias TransferenciaDia[]
   cierres        CierreDiario[]
   pedidos        PedidoNota[]
-  prestamos      Prestamo[]
+  deudas         Deuda[]
 }
 
 model User {
@@ -79,7 +79,7 @@ model User {
   retiros        Retiro[]
   transferencias TransferenciaDia[]
   cierres        CierreDiario[]
-  prestamos      Prestamo[]
+  deudas         Deuda[]
 
   @@index([tiendaId])
 }
@@ -193,17 +193,17 @@ model PedidoNota {
 ///
 /// Es SOLO un registro de control: no es un Gasto ni un Retiro, así que NO
 /// suma ni resta en el balance. Se marca como pagado cuando la plata vuelve.
-model Prestamo {
+model Deuda {
   id        String    @id @default(cuid())
-  /// Día en que se Prestó la plata.
+  /// Día en que se registró la deuda.
   fecha     DateTime  @db.Date
-  /// A quién se le prestó (texto libre: puede ser cualquiera).
-  persona   String
+  /// A quién se le debe (texto libre: una persona o una entidad).
+  acreedor  String
   valor     Int
   nota      String?
-  /// `true` cuando el préstamo ya fue devuelto.
+  /// `true` cuando la deuda ya fue pagada.
   pagado    Boolean   @default(false)
-  /// Día en que se devolvió. Null mientras está pendiente.
+  /// Día en que se pagó. Null mientras está pendiente.
   fechaPago DateTime? @db.Date
   tiendaId  String
   tienda    Tienda    @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
