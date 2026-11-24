@@ -29,13 +29,15 @@ TIMESTAMP=$(date +%Y%m%d-%H%M%S)
 BACKUP_DIR="prisma/backups/backup-${TIMESTAMP}"
 mkdir -p "$BACKUP_DIR"
 
-TABLES=("User" "Tienda" "Proveedor" "Gasto" "Retiro" "TransferenciaDia" "CierreDiario" "PedidoNota")
+# Las tablas se listan desde la base, no desde una lista fija: así un modelo
+# nuevo queda cubierto por el backup sin que haya que acordarse de agregarlo.
+TABLES=$(psql "$PSQL_URL" -t -A -c "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '_prisma_migrations' ORDER BY table_name")
 
 echo "📦 Backup a: $BACKUP_DIR"
 echo ""
 
 TOTAL=0
-for table in "${TABLES[@]}"; do
+for table in $TABLES; do
   count=$(psql "$PSQL_URL" -t -c "SELECT COUNT(*) FROM public.\"$table\"" 2>/dev/null | tr -d ' ')
   if [ -n "$count" ] && [ "$count" != "0" ]; then
     psql "$PSQL_URL" -c "\\COPY public.\"$table\" TO '$BACKUP_DIR/$table.csv' WITH (FORMAT CSV, HEADER TRUE)" 2>/dev/null
