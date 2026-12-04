@@ -77,6 +77,10 @@ pnpm dev
 | `DATABASE_URL` | Connection string de Postgres (local o Neon) | `postgresql://user:pwd@host/db?sslmode=require` |
 | `AUTH_SECRET` | String aleatorio de 32+ chars para firmar JWTs | Generar con `openssl rand -base64 32` |
 | `AUTH_TRUST_HOST` | Requerido en deploys no-locales (Vercel, etc.) | `true` |
+| `ANTHROPIC_API_KEY` | Clave de Anthropic para leer las fotos (`/ingesta` y el bot) | `sk-ant-...` |
+| `ANTHROPIC_MODEL` | Modelo de visión a usar (opcional) | `claude-sonnet-4-5` |
+| `TELEGRAM_BOT_TOKEN` | Token del bot, lo da @BotFather (opcional: sin él, solo la app) | `123456:ABC-DEF...` |
+| `TELEGRAM_WEBHOOK_SECRET` | Secreto que Telegram manda en cada request al webhook | Generar con `openssl rand -hex 16` |
 
 > **Importante:** `.env` está en `.gitignore`. NO commitear las credenciales.
 
@@ -229,6 +233,48 @@ movimientos reales.
 
 Las reglas puras viven en `src/lib/deudas.ts` y están testeadas en
 `tests/deudas.test.ts` (validación del formulario, filtro, totales y orden).
+
+## Cargar por foto (`/ingesta`) y bot de Telegram
+
+En vez de tipear el cargue diario, se manda una foto de la factura, el recibo
+o el comprobante y el sistema **propone** los registros. Nada se guarda solo:
+la foto genera un **borrador** y los registros reales se crean cuando una
+persona toca "Cargar".
+
+- **Dos entradas, un solo motor**: la página `/ingesta` (cualquier usuario) y
+  el webhook del bot `POST /api/telegram` llaman al mismo núcleo
+  (`src/server/ingesta-core.ts`).
+- **La foto no se guarda**: se procesa en memoria y se descarta. Queda lo que
+  el modelo leyó (`IngestaBorrador` + `IngestaLinea`) y un resumen de texto.
+- **Si duda, pregunta**: cuando no puede leer un dato, la línea queda con ese
+  campo vacío y se agrega una pregunta en español. Nunca inventa un valor. La
+  única suposición permitida es `pagadoCon = CAJA` en un gasto, y aun así lo
+  pregunta.
+- **Vincular el bot**: en Configuración se genera un código de 6 caracteres
+  (vence en 15 minutos) y se le manda al bot. Un chat sin vincular no puede
+  cargar nada.
+- **Modelo de visión**: Anthropic Claude, detrás de la interfaz
+  `LectorDeFotos` (`src/lib/vision/`). Cambiar de proveedor es escribir otro
+  adaptador.
+
+Reglas puras y testeadas en `src/lib/ingesta.ts` (`tests/ingesta.test.ts`) y
+`src/lib/telegram.ts` (`tests/telegram.test.ts`).
+
+### Configurar el bot
+
+1. Crear el bot con [@BotFather](https://t.me/BotFather) y copiar el token →
+   `TELEGRAM_BOT_TOKEN`.
+2. Generar el secreto del webhook → `TELEGRAM_WEBHOOK_SECRET`.
+3. Registrar el webhook (una sola vez, con la app ya desplegada):
+
+   ```bash
+   curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+     -H 'content-type: application/json' \
+     -d '{"url":"https://TU-APP.vercel.app/api/telegram","secret_token":"'"$TELEGRAM_WEBHOOK_SECRET"'"}'
+   ```
+
+4. En la app: Configuración → Bot de Telegram → Generar código, y mandarle ese
+   código al bot desde el chat.
 
 ## Roadmap
 

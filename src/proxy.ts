@@ -95,7 +95,9 @@ export default async function proxy(request: Request): Promise<Response> {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/health|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // `api/telegram` queda afuera: el webhook del bot no trae cookie de
+    // sesión, se autentica con su propio secreto dentro del route handler.
+    "/((?!api/auth|api/health|api/telegram|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
 

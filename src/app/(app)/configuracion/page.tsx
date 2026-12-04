@@ -1,4 +1,7 @@
-import { requireTienda } from "@/lib/auth-guard";
+import { requireTienda, requireValidUser } from "@/lib/auth-guard";
+import { prisma } from "@/lib/db";
+import { codigoVigente } from "@/lib/telegram";
+import { TelegramCard, type VinculoView } from "./telegram-card";
 import {
   Card,
   CardContent,
@@ -11,8 +14,27 @@ import { DiaCorteForm } from "./configuracion-view";
 import { etiquetaPeriodo, periodoKeyDe } from "@/lib/dates";
 
 export default async function ConfiguracionPage() {
-  const tienda = await requireTienda();
+  const [tienda, user] = await Promise.all([requireTienda(), requireValidUser()]);
   const { diaCorte } = tienda;
+
+  // Vínculos del bot: el código pendiente de esta persona y los chats ya
+  // habilitados de la tienda.
+  const filas = await prisma.telegramVinculo.findMany({
+    where: { tiendaId: tienda.id },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const ahora = new Date();
+  const pendiente = filas.find(
+    (v) => v.userId === user.id && v.chatId === null && codigoVigente(v.codigoExpiraAt, ahora),
+  );
+  const vinculos: VinculoView[] = filas
+    .filter((v) => v.chatId !== null)
+    .map((v) => ({
+      id: v.id,
+      chatId: v.chatId as string,
+      vinculado: (v.vinculadoAt ?? v.createdAt).toLocaleDateString("es-CO"),
+    }));
 
   // Un ejemplo de cómo queda el período actual con este corte.
   const hoy = new Date();
@@ -48,6 +70,19 @@ export default async function ConfiguracionPage() {
             <span className="font-medium">{ejemplo ?? "—"}</span>
             <span className="text-muted-foreground">.</span>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border shadow-sm">
+        <CardHeader>
+          <CardTitle>Bot de Telegram</CardTitle>
+          <CardDescription>
+            Para cargar gastos mandando una foto al chat. El bot solo acepta
+            fotos de chats vinculados, y nada se guarda sin tu confirmación.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TelegramCard codigo={pendiente?.codigo ?? null} vinculos={vinculos} />
         </CardContent>
       </Card>
     </div>

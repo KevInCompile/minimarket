@@ -223,6 +223,42 @@ alguien", es "plata que hay que devolver".
 - La URL vieja `/prestamos` redirige a `/deudas` (`redirects()` en
   `next.config.ts`).
 
+## Ingesta por foto (`/ingesta`) y bot de Telegram
+
+Cargue asistido por IA. La regla que manda sobre todo lo demás: **una foto
+nunca escribe un registro real**. Produce un `IngestaBorrador` con sus
+`IngestaLinea`, y los `Gasto`/`Retiro`/`TransferenciaDia` se crean recién al
+confirmar.
+
+- **Capas**:
+  - `src/lib/ingesta.ts`: reglas puras (parseo de valores COP y fechas,
+    mapeo a los enums, generación de preguntas, `faltantesDeLinea`,
+    `validaConfirmacion`). Testeado en `tests/ingesta.test.ts`.
+  - `src/lib/vision/`: seam del proveedor (`LectorDeFotos`, prompt,
+    adaptador Anthropic por `fetch`, sin SDK). `lectorActivo()` es el único
+    punto de entrada; nadie importa el adaptador directo.
+  - `src/server/ingesta-core.ts`: núcleo **sin sesión HTTP**, usado por las
+    server actions y por el webhook. Acá vive la transacción de
+    confirmación (todo o nada).
+  - `src/server/actions/ingesta.ts`: capa delgada con `requireValidUser()` +
+    `requireTiendaId()`.
+  - `src/app/api/telegram/route.ts`: webhook. Está **excluido del matcher de
+    `src/proxy.ts`** (no tiene cookie de sesión) y se autentica con el header
+    `x-telegram-bot-api-secret-token` contra `TELEGRAM_WEBHOOK_SECRET`.
+    Siempre responde 200: un error haría que Telegram reintente el update y
+    la foto se leería dos veces.
+- **Nunca inventar**: si el modelo no leyó un dato, el campo queda `null` y
+  se agrega una pregunta. La única suposición permitida es
+  `pagadoCon = CAJA` en gastos, y genera pregunta igual.
+- **La imagen no se persiste** (decisión del usuario): se usa en memoria.
+- **Vinculación**: `TelegramVinculo` con código de un solo uso de 6
+  caracteres, 15 minutos de vigencia, generado en `/configuracion`. Sin
+  vínculo activo el bot no acepta fotos.
+- **Aislamiento**: todo filtra por `tiendaId`; el webhook saca la tienda del
+  vínculo del chat, nunca del update.
+- Variables: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (opcional),
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`.
+
 ## Próximas fases
 
 - **Pendiente**: export a Excel/CSV, PWA instalable + offline, API REST + JWT
