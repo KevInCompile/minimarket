@@ -153,7 +153,10 @@ export async function editarLineaAction(
     cambios.nota = nota || null;
   }
   if (formData.has("incluir")) {
-    cambios.incluir = formData.get("incluir")?.toString() === "true";
+    // El checkbox viaja con un hidden "false" delante, para que al
+    // destildarlo igual llegue un valor. Manda el último.
+    const valores = formData.getAll("incluir");
+    cambios.incluir = valores[valores.length - 1]?.toString() === "true";
   }
 
   const ok = await editarLinea({ lineaId, tiendaId, cambios });

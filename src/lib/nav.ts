@@ -16,6 +16,7 @@ import {
   ClipboardCheck,
   Smartphone,
   Receipt,
+  Camera,
   Wallet,
   StickyNote,
   Truck,
@@ -82,6 +83,13 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Receipt,
         iconClass: "text-amber-600 dark:text-amber-400",
         keywords: ["gasto", "gastos", "compras", "egreso", "salida", "pago", "pagos"],
+      },
+      {
+        href: "/ingesta",
+        label: "Cargar por foto",
+        icon: Camera,
+        iconClass: "text-emerald-600 dark:text-emerald-400",
+        keywords: ["foto", "fotos", "camara", "factura", "recibo", "ingesta", "automatico", "telegram"],
       },
       {
         href: "/retiros",
