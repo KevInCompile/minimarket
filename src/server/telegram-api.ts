@@ -6,6 +6,8 @@
  */
 
 const TIMEOUT_MS = 20_000;
+/** Mismo tope que la subida desde la app: una foto más grande no se lee. */
+export const MAX_BYTES_FOTO = 8 * 1024 * 1024;
 
 function tokenBot(): string {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -83,9 +85,16 @@ function mimeDeRuta(ruta: string): string {
 
 /** Baja la foto que mandaron al chat. Se usa en memoria y se descarta (S7). */
 export async function descargarArchivo(fileId: string): Promise<ArchivoDescargado> {
-  const info = await llamar<{ file_path?: string }>("getFile", { file_id: fileId });
+  const info = await llamar<{ file_path?: string; file_size?: number }>("getFile", {
+    file_id: fileId,
+  });
   if (!info.file_path) {
     throw new Error("Telegram no devolvió la ruta del archivo.");
+  }
+  // Se corta antes de bajar nada: Telegram permite hasta 20 MB por archivo y
+  // no hay por qué traer eso a memoria ni mandárselo al modelo.
+  if (typeof info.file_size === "number" && info.file_size > MAX_BYTES_FOTO) {
+    throw new Error("La foto pesa más de 8 MB, mandala más liviana.");
   }
 
   const control = new AbortController();
@@ -98,10 +107,12 @@ export async function descargarArchivo(fileId: string): Promise<ArchivoDescargad
     if (!r.ok) {
       throw new Error(`No se pudo bajar la foto de Telegram (${r.status}).`);
     }
-    return {
-      bytes: Buffer.from(await r.arrayBuffer()),
-      mimeType: mimeDeRuta(info.file_path),
-    };
+    const bytes = Buffer.from(await r.arrayBuffer());
+    // Segundo control, por si `getFile` no informó el tamaño.
+    if (bytes.byteLength > MAX_BYTES_FOTO) {
+      throw new Error("La foto pesa más de 8 MB, mandala más liviana.");
+    }
+    return { bytes, mimeType: mimeDeRuta(info.file_path) };
   } finally {
     clearTimeout(corte);
   }

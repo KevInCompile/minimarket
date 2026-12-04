@@ -10,6 +10,7 @@ import {
   resumenLineas,
   faltantesDeLinea,
   validaConfirmacion,
+  preguntasSinLinea,
   UMBRAL_CONFIANZA,
   type LineaConfirmable,
 } from "../src/lib/ingesta";
@@ -181,6 +182,50 @@ describe("normalizaLectura", () => {
       pagadoCon: null,
     });
     expect(n.preguntas.some((p) => /de d[óo]nde sale/i.test(p))).toBe(true);
+  });
+
+  it("un retiro sin tipo reconocible queda en OTRO pero lo pregunta", () => {
+    const n = normalizaLectura(
+      {
+        ...CRUDA_LIMPIA,
+        lineas: [
+          {
+            tipo: "retiro",
+            fecha: "04/12/2026",
+            descripcion: "Vuelto para el dueño del local de al lado",
+            valor: "50.000",
+            saleDe: "efectivo",
+            confianza: 90,
+          },
+        ],
+      },
+      HOY,
+    );
+
+    expect(n.lineas[0].tipoRetiro).toBe("OTRO");
+    expect(n.preguntas.some((p) => /tipo de retiro/i.test(p))).toBe(true);
+  });
+
+  it("no pregunta por el tipo de retiro cuando lo infiere de la descripción", () => {
+    const n = normalizaLectura(
+      {
+        ...CRUDA_LIMPIA,
+        lineas: [
+          {
+            tipo: "retiro",
+            fecha: "04/12/2026",
+            descripcion: "Pago arriendo",
+            valor: "900.000",
+            saleDe: "efectivo",
+            confianza: 90,
+          },
+        ],
+      },
+      HOY,
+    );
+
+    expect(n.lineas[0].tipoRetiro).toBe("ARRIENDO");
+    expect(n.preguntas).toEqual([]);
   });
 
   it("una transferencia solo conserva fecha, valor y nota", () => {
@@ -405,6 +450,26 @@ describe("validaConfirmacion", () => {
       expect(r.errores).toHaveLength(1);
       expect(r.errores[0]).toBe("Línea 2: falta el valor.");
     }
+  });
+});
+
+describe("preguntasSinLinea", () => {
+  it("saca solo las preguntas de la línea corregida", () => {
+    const preguntas = [
+      "Línea 1: no pude leer el valor, ¿cuánto fue?",
+      "Línea 2: no pude leer la fecha, ¿de qué día es?",
+      "¿La foto es de hoy?",
+    ];
+
+    expect(preguntasSinLinea(preguntas, 1)).toEqual([
+      "Línea 2: no pude leer la fecha, ¿de qué día es?",
+      "¿La foto es de hoy?",
+    ]);
+  });
+
+  it("no confunde la línea 1 con la 10", () => {
+    const preguntas = ["Línea 10: no pude leer el valor, ¿cuánto fue?"];
+    expect(preguntasSinLinea(preguntas, 1)).toEqual(preguntas);
   });
 });
 

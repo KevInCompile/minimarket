@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db";
 import { toISODate } from "@/lib/dates";
 import {
   normalizaLectura,
+  preguntasSinLinea,
   validaConfirmacion,
   type LecturaCruda,
   type LineaConfirmable,
@@ -286,7 +287,11 @@ export async function editarLinea(args: {
 }): Promise<boolean> {
   const linea = await prisma.ingestaLinea.findFirst({
     where: { id: args.lineaId, borrador: { tiendaId: args.tiendaId } },
-    select: { id: true, borrador: { select: { id: true, estado: true } } },
+    select: {
+      id: true,
+      orden: true,
+      borrador: { select: { id: true, estado: true, preguntas: true } },
+    },
   });
   if (!linea) return false;
   if (linea.borrador.estado === "CONFIRMADO") return false;
@@ -296,16 +301,15 @@ export async function editarLinea(args: {
     data: args.cambios,
   });
 
-  // Al corregir a mano la lectura deja de estar incompleta.
-  const pendientes = await prisma.ingestaLinea.count({
-    where: { borradorId: linea.borrador.id, incluir: true },
+  // La línea se corrigió a mano: sus preguntas ya no aplican, y el borrador
+  // vuelve a estar listo para confirmarse.
+  await prisma.ingestaBorrador.update({
+    where: { id: linea.borrador.id },
+    data: {
+      estado: "PENDIENTE",
+      preguntas: preguntasSinLinea(linea.borrador.preguntas, linea.orden + 1),
+    },
   });
-  if (pendientes > 0) {
-    await prisma.ingestaBorrador.update({
-      where: { id: linea.borrador.id },
-      data: { estado: "PENDIENTE" },
-    });
-  }
 
   return true;
 }

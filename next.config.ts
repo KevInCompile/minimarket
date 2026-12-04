@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   experimental: {
     // Habilita forbidden() / unauthorized() helpers
     authInterrupts: true,
+    serverActions: {
+      // Las fotos de /ingesta viajan por una Server Action y el límite por
+      // defecto es 1 MB: cualquier foto de celular daba 413 antes de llegar
+      // a la validación. El tope real lo pone `subirFotoAction` (8 MB).
+      bodySizeLimit: "9mb",
+    },
   },
   // Prisma y bcryptjs son dependencias solo de servidor: no las bundlees
   // en el cliente. Evita errores de build tipo "Can't resolve '.prisma/client'"

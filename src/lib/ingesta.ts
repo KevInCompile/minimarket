@@ -283,7 +283,15 @@ export function normalizaLectura(
       if (!saleDe) {
         pregunta(nro, "¿de dónde sale la plata: efectivo, caja o transferencia?");
       }
-      tipoRetiro = normalizaTipoRetiro(cr.tipoRetiro ?? cr.descripcion) ?? "OTRO";
+      // El tipo se infiere de la descripción cuando el modelo no lo dijo
+      // ("Pago arriendo" → ARRIENDO). Si ni así se reconoce, queda OTRO,
+      // pero se pregunta: una etiqueta puesta al azar también ensucia.
+      const tipoExplicito = normalizaTipoRetiro(cr.tipoRetiro);
+      const inferido = tipoExplicito ?? normalizaTipoRetiro(cr.descripcion);
+      tipoRetiro = inferido ?? "OTRO";
+      if (!tipoExplicito && tipoRetiro === "OTRO") {
+        pregunta(nro, "no sé qué tipo de retiro es, lo dejé en Otro, ¿está bien?");
+      }
     }
 
     const confianza = confianzaValida(cr.confianza);
@@ -387,6 +395,20 @@ export function validaConfirmacion(
   }
 
   return errores.length > 0 ? { ok: false, errores } : { ok: true, lineas: incluidas };
+}
+
+/**
+ * Quita las preguntas que apuntaban a una línea que la persona ya corrigió.
+ *
+ * Sin esto el borrador sigue mostrando "no pude leer el valor" después de
+ * que el valor fue escrito a mano.
+ */
+export function preguntasSinLinea(
+  preguntas: string[],
+  nroLinea: number,
+): string[] {
+  const prefijo = `Línea ${nroLinea}:`;
+  return preguntas.filter((p) => !p.startsWith(prefijo));
 }
 
 const ETIQUETA_TIPO: Record<TipoRegistro, string> = {
