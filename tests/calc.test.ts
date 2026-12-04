@@ -349,6 +349,58 @@ describe("computeCierreDiario", () => {
     expect(c.transferenciaAcumulado).toBe(182400 + 52000 - 0);
   });
 
+  it("retiro con saleDe=CAJA suma al total venta del día y a la entrada estimada", () => {
+    const c = computeCierreDiario({
+      cierre: {
+        fecha: excelSerialToDate(46275),
+        cajaApertura: 50000,
+        cajaCierre: 80000,
+        efectivoGuardado: 200000,
+        efectivoRealContado: null,
+      },
+      gastosDelDia: [
+        { fecha: excelSerialToDate(46275), proveedor: "A", valor: 10000, pagadoCon: "CAJA" },
+      ],
+      retirosDelDia: [
+        { fecha: excelSerialToDate(46275), concepto: "Pago arriendo", valor: 30000, saleDe: "CAJA" },
+      ],
+      transferenciaDia: 5000,
+      prevEfectivoAcumulado: 0,
+      prevTransferenciaAcumulado: 0,
+    });
+
+    expect(c.retirosCaja).toBe(30000);
+    // La plata que salió de la caja del día no quedó guardada ni en la caja
+    // de cierre, pero igual entró por ventas.
+    expect(c.totalVentaDelDia).toBe(200000 + 10000 + 5000 + 30000);
+    expect(c.entradaEstimada).toBe(80000 - 50000 + 10000 + 30000);
+    // No toca el efectivo guardado ni el saldo de transferencia.
+    expect(c.efectivoAcumulado).toBe(200000);
+    expect(c.transferenciaAcumulado).toBe(5000);
+  });
+
+  it("retiro con saleDe=EFECTIVO no suma al total venta del día", () => {
+    const c = computeCierreDiario({
+      cierre: {
+        fecha: excelSerialToDate(46275),
+        cajaApertura: 0,
+        cajaCierre: 0,
+        efectivoGuardado: 200000,
+        efectivoRealContado: null,
+      },
+      gastosDelDia: [],
+      retirosDelDia: [
+        { fecha: excelSerialToDate(46275), concepto: "Retiro", valor: 30000, saleDe: "EFECTIVO" },
+      ],
+      transferenciaDia: 0,
+      prevEfectivoAcumulado: 0,
+      prevTransferenciaAcumulado: 0,
+    });
+
+    expect(c.totalVentaDelDia).toBe(200000);
+    expect(c.efectivoAcumulado).toBe(170000);
+  });
+
   it("gasto con pagadoCon=TRANSFERENCIA se resta del saldo de transferencia y suma a totalGastos", () => {
     const c = computeCierreDiario({
       cierre: {

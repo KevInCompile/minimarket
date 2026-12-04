@@ -11,7 +11,10 @@
  * - Retiros con saleDe=EFECTIVO salen del efectivo guardado acumulado.
  * - Retiros con saleDe=NEQUI salen del saldo Transferencia acumulado.
  * - El efectivo guardado nunca queda en negativo (chequeo del Excel).
- * - La entrada estimada del día = (caja cierre - caja apertura) + gastos de caja.
+ * - Retiros con saleDe=CAJA salen de la plata que entra durante el día
+ *   (igual que los gastos de caja: no tocan el efectivo guardado).
+ * - La entrada estimada del día = (caja cierre - caja apertura) + gastos de caja
+ *   + retiros de caja.
  * - El descuadre = efectivo real contado - efectivo acumulado (solo si hay conteo).
  */
 
@@ -74,9 +77,9 @@ export type CierreDiarioComputed = CierreInput & {
   transferenciaDia: number;
   descuadre: number | null;
   /**
-   * Total "venta" del día: efectivo guardado + retiros del día (efectivo) +
-   * gastos del día pagados con caja. Es una estimación de la plata que se
-   * movió del negocio en el día.
+   * Total "venta" del día: efectivo guardado + gastos del día pagados con caja
+   * + retiros del día que salieron de la caja + transferencia recibida. Es una
+   * estimación de la plata que entró al negocio en el día.
    */
   totalVentaDelDia: number;
 };
@@ -180,7 +183,7 @@ export function computeCierreDiario(args: {
 
   const totalGastos = gastosCaja + gastosEfectivo + gastosTransferencia;
   const entradaEstimada =
-    cierre.cajaCierre - cierre.cajaApertura + gastosCaja;
+    cierre.cajaCierre - cierre.cajaApertura + gastosCaja + retirosCaja;
 
   const efectivoAcumulado =
     args.prevEfectivoAcumulado +
@@ -199,9 +202,11 @@ export function computeCierreDiario(args: {
       ? null
       : cierre.efectivoRealContado - efectivoAcumulado;
 
-  // Total "venta" del día: efectivo guardado + retiros con saleDe=EFECTIVO
-  // + gastos pagados con caja. Es la plata que se movió del negocio en el día.
-  const totalVentaDelDia = (cierre.efectivoGuardado + gastosCaja + transferenciaDia);
+  // Total "venta" del día: efectivo guardado + gastos pagados con caja +
+  // retiros que salieron de la caja del día + transferencia recibida. Lo que
+  // se pagó con la caja del día entró por ventas aunque nunca se guardara.
+  const totalVentaDelDia =
+    cierre.efectivoGuardado + gastosCaja + retirosCaja + transferenciaDia;
 
   return {
     ...cierre,
@@ -761,7 +766,8 @@ export function serieMensualMetrica(
 
 /**
  * Serie mensual del "total venta" (efectivo guardado + gastos de caja +
- * transferencia recibida), la misma métrica de `totalVentaDelDia`.
+ * retiros de caja + transferencia recibida), la misma métrica de
+ * `totalVentaDelDia`.
  */
 export function serieMensual(args: SerieMensualArgs): PuntoMes[] {
   return serieMensualMetrica(args, "totalVenta");
