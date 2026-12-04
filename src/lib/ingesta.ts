@@ -322,6 +322,73 @@ export function normalizaLectura(
   };
 }
 
+/**
+ * Lo mínimo que necesita una línea para poder convertirse en un registro
+ * real. Es un subconjunto de `IngestaLinea`, así sirve igual para lo que
+ * viene de la base que para lo recién normalizado.
+ */
+export type LineaConfirmable = {
+  orden: number;
+  tipo: TipoRegistro;
+  fecha: Date | null;
+  descripcion: string;
+  valor: number | null;
+  pagadoCon: PagadoCon | null;
+  saleDe: SaleDe | null;
+  incluir: boolean;
+};
+
+/**
+ * Qué le falta a una línea para poder confirmarse. Lista vacía = está lista.
+ *
+ * No arregla nada: solo dice qué falta, porque completar un hueco es
+ * decisión de la persona (S2, S6).
+ */
+export function faltantesDeLinea(linea: LineaConfirmable): string[] {
+  const faltan: string[] = [];
+  if (!linea.fecha) faltan.push("la fecha");
+  if (linea.valor === null || linea.valor <= 0) faltan.push("el valor");
+
+  if (linea.tipo === "GASTO") {
+    if (!linea.descripcion.trim()) faltan.push("el proveedor");
+    if (!linea.pagadoCon) faltan.push("con qué se pagó");
+  }
+  if (linea.tipo === "RETIRO") {
+    if (!linea.descripcion.trim()) faltan.push("la descripción");
+    if (!linea.saleDe) faltan.push("de dónde sale la plata");
+  }
+  return faltan;
+}
+
+export type ResultadoValidacion =
+  | { ok: true; lineas: LineaConfirmable[] }
+  | { ok: false; errores: string[] };
+
+/**
+ * Valida el borrador completo antes de crear registros reales.
+ *
+ * Solo mira las líneas marcadas para incluir; si no queda ninguna, falla:
+ * confirmar un borrador vacío sería un no-op silencioso.
+ */
+export function validaConfirmacion(
+  lineas: LineaConfirmable[],
+): ResultadoValidacion {
+  const incluidas = lineas.filter((l) => l.incluir);
+  if (incluidas.length === 0) {
+    return { ok: false, errores: ["No hay ninguna línea marcada para cargar."] };
+  }
+
+  const errores: string[] = [];
+  for (const l of incluidas) {
+    const faltan = faltantesDeLinea(l);
+    if (faltan.length > 0) {
+      errores.push(`Línea ${l.orden + 1}: falta ${faltan.join(", ")}.`);
+    }
+  }
+
+  return errores.length > 0 ? { ok: false, errores } : { ok: true, lineas: incluidas };
+}
+
 const ETIQUETA_TIPO: Record<TipoRegistro, string> = {
   GASTO: "Gasto",
   RETIRO: "Retiro",

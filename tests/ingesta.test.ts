@@ -8,7 +8,10 @@ import {
   normalizaTipoRetiro,
   normalizaLectura,
   resumenLineas,
+  faltantesDeLinea,
+  validaConfirmacion,
   UMBRAL_CONFIANZA,
+  type LineaConfirmable,
 } from "../src/lib/ingesta";
 import { PROMPT_LECTURA, extraeJSON } from "../src/lib/vision/lector";
 import { toISODate } from "../src/lib/dates";
@@ -317,6 +320,91 @@ describe("resumenLineas", () => {
     );
 
     expect(resumenLineas(n.lineas)).toContain("pendiente");
+  });
+});
+
+const GASTO_OK: LineaConfirmable = {
+  orden: 0,
+  tipo: "GASTO",
+  fecha: HOY,
+  descripcion: "Bavaria",
+  valor: 45000,
+  pagadoCon: "CAJA",
+  saleDe: null,
+  incluir: true,
+};
+
+describe("faltantesDeLinea", () => {
+  it("no le falta nada a un gasto completo", () => {
+    expect(faltantesDeLinea(GASTO_OK)).toEqual([]);
+  });
+
+  it("nombra lo que falta en un gasto", () => {
+    const faltan = faltantesDeLinea({
+      ...GASTO_OK,
+      fecha: null,
+      valor: null,
+      descripcion: "  ",
+      pagadoCon: null,
+    });
+    expect(faltan).toEqual([
+      "la fecha",
+      "el valor",
+      "el proveedor",
+      "con qué se pagó",
+    ]);
+  });
+
+  it("un retiro necesita saleDe y descripción, no pagadoCon", () => {
+    expect(
+      faltantesDeLinea({ ...GASTO_OK, tipo: "RETIRO", pagadoCon: null, saleDe: "EFECTIVO" }),
+    ).toEqual([]);
+    expect(
+      faltantesDeLinea({ ...GASTO_OK, tipo: "RETIRO", pagadoCon: null, saleDe: null }),
+    ).toEqual(["de dónde sale la plata"]);
+  });
+
+  it("una transferencia solo necesita fecha y valor", () => {
+    expect(
+      faltantesDeLinea({
+        ...GASTO_OK,
+        tipo: "TRANSFERENCIA",
+        descripcion: "",
+        pagadoCon: null,
+      }),
+    ).toEqual([]);
+  });
+
+  it("un valor en cero o negativo cuenta como faltante", () => {
+    expect(faltantesDeLinea({ ...GASTO_OK, valor: 0 })).toEqual(["el valor"]);
+    expect(faltantesDeLinea({ ...GASTO_OK, valor: -1 })).toEqual(["el valor"]);
+  });
+});
+
+describe("validaConfirmacion", () => {
+  it("acepta las líneas incluidas y descarta las excluidas", () => {
+    const r = validaConfirmacion([
+      GASTO_OK,
+      { ...GASTO_OK, orden: 1, valor: null, incluir: false },
+    ]);
+
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.lineas).toHaveLength(1);
+  });
+
+  it("rechaza cuando no hay ninguna línea marcada", () => {
+    const r = validaConfirmacion([{ ...GASTO_OK, incluir: false }]);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores[0]).toMatch(/ninguna línea/i);
+  });
+
+  it("rechaza y nombra la línea incompleta con su número 1-based", () => {
+    const r = validaConfirmacion([GASTO_OK, { ...GASTO_OK, orden: 1, valor: null }]);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errores).toHaveLength(1);
+      expect(r.errores[0]).toBe("Línea 2: falta el valor.");
+    }
   });
 });
 
