@@ -87,8 +87,8 @@ const UPDATE_FOTO = {
     chat: { id: 123456789 },
     caption: "factura de hoy",
     photo: [
-      { file_id: "chico", width: 90 },
-      { file_id: "grande", width: 1280 },
+      { file_id: "chico", width: 90, height: 90 },
+      { file_id: "grande", width: 1280, height: 720 },
     ],
   },
 };
@@ -110,6 +110,23 @@ describe("lectura de updates", () => {
       chatId: "123456789",
       fileId: "grande",
       caption: "factura de hoy",
+    });
+    expect(
+      fotoDeUpdate({
+        update_id: 2,
+        message: {
+          message_id: 11,
+          chat: { id: 123456789 },
+          photo: [
+            { file_id: "grande", width: 1280, height: 720 },
+            { file_id: "chico", width: 90, height: 90 },
+          ],
+        },
+      }),
+    ).toEqual({
+      chatId: "123456789",
+      fileId: "grande",
+      caption: null,
     });
   });
 

@@ -59,7 +59,7 @@ export default async function TransferenciaPage({ searchParams }: Props) {
         <CardHeader>
           <CardTitle>Transferencia recibido por día</CardTitle>
           <CardDescription>
-            Un solo renglón por día. Editá el valor directamente, o usá
+            Un solo renglón por día. Edite el valor directamente, o use
             «Registrar transferencia» para un día que no está en el rango.
           </CardDescription>
         </CardHeader>

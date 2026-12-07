@@ -28,7 +28,7 @@ export async function crearUsuarioAction(
     password: formData.get("password")?.toString() ?? "",
     role: formData.get("role")?.toString() ?? "CAJERO",
   });
-  if (!parsed.success) return errState("Datos inválidos. Revisá los campos.");
+  if (!parsed.success) return errState("Datos inválidos. Revise los campos.");
 
   const passwordHash = await hash(parsed.data.password, 10);
 

@@ -8,12 +8,6 @@ import { okState, errState, type ActionState } from "./_state";
 
 export type TelegramState = ActionState;
 
-/**
- * Genera un código de vinculación para el usuario que lo pide.
- *
- * Reemplaza cualquier código anterior suyo que no se haya canjeado: así no
- * quedan códigos vivos dando vueltas.
- */
 export async function generarCodigoTelegramAction(
   _prev: TelegramState,
 ): Promise<TelegramState> {
@@ -40,7 +34,6 @@ export async function generarCodigoTelegramAction(
   return okState();
 }
 
-/** Desvincula un chat: el bot deja de aceptarle fotos. */
 export async function desvincularTelegramAction(
   _prev: TelegramState,
   formData: FormData,

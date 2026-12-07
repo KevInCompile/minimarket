@@ -1,25 +1,11 @@
-/**
- * Normalización de lo que un modelo de visión lee en una foto.
- *
- * Regla de oro del módulo: **nunca se inventa un dato**. Cuando algo no se
- * pudo leer, la línea se conserva con el campo en `null` y se agrega una
- * pregunta en español para que la persona lo complete. Nada de esto escribe
- * en la base: produce la propuesta que después se confirma a mano.
- *
- * Todo acá es puro (sin red, sin Prisma, sin reloj propio): la fecha de
- * referencia entra siempre por parámetro.
- */
-
 import type { PagadoCon, SaleDe, TipoRetiro } from "@prisma/client";
 import { startOfDayUTC, toISODate } from "./dates";
 import { formatCOP } from "./format";
 
-/** Por debajo de esta confianza (0-100) la línea se marca para revisar. */
 export const UMBRAL_CONFIANZA = 70;
 
 export type TipoRegistro = "GASTO" | "RETIRO" | "TRANSFERENCIA";
 
-/** Una línea tal como la devuelve el modelo: todo opcional, puede no leerla. */
 export type LineaCruda = {
   tipo?: string;
   fecha?: string;
@@ -32,14 +18,12 @@ export type LineaCruda = {
   confianza?: number;
 };
 
-/** La respuesta cruda del modelo de visión. */
 export type LecturaCruda = {
   resumen: string;
   lineas: LineaCruda[];
   preguntas: string[];
 };
 
-/** Una línea ya normalizada, lista para guardarse como `IngestaLinea`. */
 export type LineaNormalizada = {
   orden: number;
   tipo: TipoRegistro;
@@ -63,8 +47,7 @@ export type LecturaNormalizada = {
   estado: EstadoLectura;
 };
 
-/** Minúsculas y sin acentos, para comparar texto suelto del modelo. */
-function clave(texto: unknown): string {
+function minusculasSinAcento(texto: unknown): string {
   if (typeof texto !== "string") return "";
   return texto
     .normalize("NFD")
@@ -93,8 +76,6 @@ export function parsearValorCOP(raw: unknown): number | null {
   if (!texto) return null;
   if (texto.startsWith("-")) return null;
 
-  // Una coma seguida de 1 o 2 dígitos al final son centavos; con 3 es
-  // separador de miles ("45,000").
   const conCentavos = texto.match(/^(.*),(\d{1,2})$/);
   const enteroTexto = conCentavos ? conCentavos[1] : texto;
   const centavos = conCentavos ? Number(`0.${conCentavos[2]}`) : 0;
@@ -107,7 +88,6 @@ export function parsearValorCOP(raw: unknown): number | null {
   return Math.round(n);
 }
 
-/** Construye una fecha UTC validando que el día exista de verdad. */
 function fechaUTCValida(anio: number, mes: number, dia: number): Date | null {
   if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
   const d = new Date(Date.UTC(anio, mes - 1, dia));
@@ -149,14 +129,14 @@ export function parsearFechaIngesta(raw: unknown, hoy: Date): Date | null {
 
   if (!fecha) return null;
 
-  const limite = startOfDayUTC(hoy).getTime() + 86_400_000; // hasta mañana
+  const limite = startOfDayUTC(hoy).getTime() + 86_400_000;
   if (fecha.getTime() > limite) return null;
 
   return fecha;
 }
 
 export function normalizaTipo(raw: unknown): TipoRegistro | null {
-  const k = clave(raw);
+  const k = minusculasSinAcento(raw);
   if (!k) return null;
   if (/(gasto|compra|factura|proveedor)/.test(k)) return "GASTO";
   if (/(retiro|pago de|egreso)/.test(k)) return "RETIRO";
@@ -167,7 +147,7 @@ export function normalizaTipo(raw: unknown): TipoRegistro | null {
 }
 
 export function normalizaPagadoCon(raw: unknown): PagadoCon | null {
-  const k = clave(raw);
+  const k = minusculasSinAcento(raw);
   if (!k) return null;
   if (k.includes("caja")) return "CAJA";
   if (k.includes("efectivo")) return "EFECTIVO";
@@ -178,7 +158,7 @@ export function normalizaPagadoCon(raw: unknown): PagadoCon | null {
 }
 
 export function normalizaSaleDe(raw: unknown): SaleDe | null {
-  const k = clave(raw);
+  const k = minusculasSinAcento(raw);
   if (!k) return null;
   if (k.includes("caja")) return "CAJA";
   if (k.includes("efectivo")) return "EFECTIVO";
@@ -188,12 +168,8 @@ export function normalizaSaleDe(raw: unknown): SaleDe | null {
   return null;
 }
 
-/**
- * Tipo de retiro. Si el texto existe pero no se reconoce cae en `OTRO`:
- * el tipo es una etiqueta, no un dato que se pueda inventar mal.
- */
 export function normalizaTipoRetiro(raw: unknown): TipoRetiro | null {
-  const k = clave(raw);
+  const k = minusculasSinAcento(raw);
   if (!k) return null;
   if (k.includes("arriendo") || k.includes("alquiler")) return "ARRIENDO";
   if (k.includes("nomina") || k.includes("sueldo") || k.includes("salario")) {
@@ -216,14 +192,6 @@ function textoOVacio(raw: unknown): string {
   return typeof raw === "string" ? raw.trim() : "";
 }
 
-/**
- * Convierte la lectura cruda en una propuesta de registros + las preguntas
- * que hay que hacerle a la persona.
- *
- * Nunca completa un hueco con un valor inventado: o queda `null` y se
- * pregunta, o (solo para la forma de pago de un gasto, que casi siempre es
- * caja) se propone un valor por defecto y se pregunta igual.
- */
 export function normalizaLectura(
   cruda: LecturaCruda,
   hoy: Date,
@@ -271,8 +239,6 @@ export function normalizaLectura(
     if (tipo === "GASTO") {
       pagadoCon = normalizaPagadoCon(cr.pagadoCon);
       if (!pagadoCon) {
-        // La caja del día es lo normal en el minimarket, pero sigue siendo
-        // una suposición: se propone y se pregunta.
         pagadoCon = "CAJA";
         pregunta(nro, "no vi con qué se pagó, propuse caja del día, ¿está bien?");
       }
@@ -283,9 +249,6 @@ export function normalizaLectura(
       if (!saleDe) {
         pregunta(nro, "¿de dónde sale la plata: efectivo, caja o transferencia?");
       }
-      // El tipo se infiere de la descripción cuando el modelo no lo dijo
-      // ("Pago arriendo" → ARRIENDO). Si ni así se reconoce, queda OTRO,
-      // pero se pregunta: una etiqueta puesta al azar también ensucia.
       const tipoExplicito = normalizaTipoRetiro(cr.tipoRetiro);
       const inferido = tipoExplicito ?? normalizaTipoRetiro(cr.descripcion);
       tipoRetiro = inferido ?? "OTRO";
@@ -296,7 +259,7 @@ export function normalizaLectura(
 
     const confianza = confianzaValida(cr.confianza);
     if (confianza < UMBRAL_CONFIANZA) {
-      pregunta(nro, "no estoy seguro de esta lectura, revisala antes de confirmar.");
+      pregunta(nro, "no estoy seguro de esta lectura, revísela antes de confirmar.");
     }
 
     lineas.push({
@@ -314,7 +277,6 @@ export function normalizaLectura(
     });
   }
 
-  // Las preguntas que trajo el modelo se respetan tal cual.
   for (const p of cruda.preguntas ?? []) {
     const texto = textoOVacio(p);
     if (texto) preguntas.push(texto);
@@ -330,11 +292,6 @@ export function normalizaLectura(
   };
 }
 
-/**
- * Lo mínimo que necesita una línea para poder convertirse en un registro
- * real. Es un subconjunto de `IngestaLinea`, así sirve igual para lo que
- * viene de la base que para lo recién normalizado.
- */
 export type LineaConfirmable = {
   orden: number;
   tipo: TipoRegistro;
@@ -346,12 +303,6 @@ export type LineaConfirmable = {
   incluir: boolean;
 };
 
-/**
- * Qué le falta a una línea para poder confirmarse. Lista vacía = está lista.
- *
- * No arregla nada: solo dice qué falta, porque completar un hueco es
- * decisión de la persona (S2, S6).
- */
 export function faltantesDeLinea(linea: LineaConfirmable): string[] {
   const faltan: string[] = [];
   if (!linea.fecha) faltan.push("la fecha");
@@ -368,16 +319,36 @@ export function faltantesDeLinea(linea: LineaConfirmable): string[] {
   return faltan;
 }
 
+export type LineaListaParaCargar = Omit<LineaConfirmable, "fecha" | "valor" | "incluir"> & {
+  fecha: Date;
+  valor: number;
+  incluir: true;
+};
+
 export type ResultadoValidacion =
-  | { ok: true; lineas: LineaConfirmable[] }
+  | { ok: true; lineas: LineaListaParaCargar[] }
   | { ok: false; errores: string[] };
 
-/**
- * Valida el borrador completo antes de crear registros reales.
- *
- * Solo mira las líneas marcadas para incluir; si no queda ninguna, falla:
- * confirmar un borrador vacío sería un no-op silencioso.
- */
+function aLineaLista(linea: LineaConfirmable): LineaListaParaCargar | string {
+  const faltan = faltantesDeLinea(linea);
+  if (faltan.length > 0) {
+    return `Línea ${linea.orden + 1}: falta ${faltan.join(", ")}.`;
+  }
+  if (!linea.fecha || linea.valor === null) {
+    return `Línea ${linea.orden + 1}: falta la fecha, el valor.`;
+  }
+  return {
+    orden: linea.orden,
+    tipo: linea.tipo,
+    fecha: linea.fecha,
+    descripcion: linea.descripcion,
+    valor: linea.valor,
+    pagadoCon: linea.pagadoCon,
+    saleDe: linea.saleDe,
+    incluir: true,
+  };
+}
+
 export function validaConfirmacion(
   lineas: LineaConfirmable[],
 ): ResultadoValidacion {
@@ -386,23 +357,17 @@ export function validaConfirmacion(
     return { ok: false, errores: ["No hay ninguna línea marcada para cargar."] };
   }
 
+  const listas: LineaListaParaCargar[] = [];
   const errores: string[] = [];
   for (const l of incluidas) {
-    const faltan = faltantesDeLinea(l);
-    if (faltan.length > 0) {
-      errores.push(`Línea ${l.orden + 1}: falta ${faltan.join(", ")}.`);
-    }
+    const r = aLineaLista(l);
+    if (typeof r === "string") errores.push(r);
+    else listas.push(r);
   }
 
-  return errores.length > 0 ? { ok: false, errores } : { ok: true, lineas: incluidas };
+  return errores.length > 0 ? { ok: false, errores } : { ok: true, lineas: listas };
 }
 
-/**
- * Quita las preguntas que apuntaban a una línea que la persona ya corrigió.
- *
- * Sin esto el borrador sigue mostrando "no pude leer el valor" después de
- * que el valor fue escrito a mano.
- */
 export function preguntasSinLinea(
   preguntas: string[],
   nroLinea: number,
@@ -423,10 +388,6 @@ function fechaCorta(fecha: Date | null): string {
   return `${d}/${m}/${a}`;
 }
 
-/**
- * Resumen en texto de los registros propuestos, para el mensaje de Telegram
- * y la vista previa de la app.
- */
 export function resumenLineas(lineas: LineaNormalizada[]): string {
   return lineas
     .map((l, i) => {

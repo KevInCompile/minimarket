@@ -1,12 +1,4 @@
-/**
- * Cliente mínimo de la API de Telegram (solo lo que usa el bot).
- *
- * Sin SDK: son tres endpoints. Todo sale por `fetch` con timeout, para que
- * una caída de Telegram no deje la función colgada en Vercel.
- */
-
 const TIMEOUT_MS = 20_000;
-/** Mismo tope que la subida desde la app: una foto más grande no se lee. */
 export const MAX_BYTES_FOTO = 8 * 1024 * 1024;
 
 function tokenBot(): string {
@@ -39,7 +31,6 @@ async function llamar<T>(metodo: string, cuerpo: unknown): Promise<T> {
 
 export type BotonInline = { texto: string; data: string };
 
-/** Manda un mensaje al chat, con botones opcionales en una sola fila. */
 export async function enviarMensaje(
   chatId: string,
   texto: string,
@@ -74,7 +65,6 @@ export type ArchivoDescargado = {
   mimeType: string;
 };
 
-/** Mime a partir de la extensión que devuelve Telegram en `file_path`. */
 function mimeDeRuta(ruta: string): string {
   const ext = ruta.split(".").pop()?.toLowerCase();
   if (ext === "png") return "image/png";
@@ -83,7 +73,6 @@ function mimeDeRuta(ruta: string): string {
   return "image/jpeg";
 }
 
-/** Baja la foto que mandaron al chat. Se usa en memoria y se descarta (S7). */
 export async function descargarArchivo(fileId: string): Promise<ArchivoDescargado> {
   const info = await llamar<{ file_path?: string; file_size?: number }>("getFile", {
     file_id: fileId,
@@ -94,7 +83,7 @@ export async function descargarArchivo(fileId: string): Promise<ArchivoDescargad
   // Se corta antes de bajar nada: Telegram permite hasta 20 MB por archivo y
   // no hay por qué traer eso a memoria ni mandárselo al modelo.
   if (typeof info.file_size === "number" && info.file_size > MAX_BYTES_FOTO) {
-    throw new Error("La foto pesa más de 8 MB, mandala más liviana.");
+    throw new Error("La foto pesa más de 8 MB. Envíela más liviana.");
   }
 
   const control = new AbortController();
@@ -110,7 +99,7 @@ export async function descargarArchivo(fileId: string): Promise<ArchivoDescargad
     const bytes = Buffer.from(await r.arrayBuffer());
     // Segundo control, por si `getFile` no informó el tamaño.
     if (bytes.byteLength > MAX_BYTES_FOTO) {
-      throw new Error("La foto pesa más de 8 MB, mandala más liviana.");
+      throw new Error("La foto pesa más de 8 MB. Envíela más liviana.");
     }
     return { bytes, mimeType: mimeDeRuta(info.file_path) };
   } finally {

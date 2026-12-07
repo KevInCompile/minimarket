@@ -17,8 +17,6 @@ export default async function ConfiguracionPage() {
   const [tienda, user] = await Promise.all([requireTienda(), requireValidUser()]);
   const { diaCorte } = tienda;
 
-  // Vínculos del bot: el código pendiente de esta persona y los chats ya
-  // habilitados de la tienda.
   const filas = await prisma.telegramVinculo.findMany({
     where: { tiendaId: tienda.id },
     orderBy: { createdAt: "desc" },
@@ -50,7 +48,7 @@ export default async function ConfiguracionPage() {
             Configuración
           </h1>
           <p className="text-sm text-muted-foreground">
-            Ajustes de la tienda {tienda.id === "tienda-default" ? "" : ""}
+            Ajustes de {tienda.nombre}
           </p>
         </div>
       </header>
@@ -77,12 +75,16 @@ export default async function ConfiguracionPage() {
         <CardHeader>
           <CardTitle>Bot de Telegram</CardTitle>
           <CardDescription>
-            Para cargar gastos mandando una foto al chat. El bot solo acepta
-            fotos de chats vinculados, y nada se guarda sin tu confirmación.
+            Envíe la foto al chat. El bot solo atiende teléfonos vinculados, y
+            nada entra a la caja hasta que lo confirme en la app.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <TelegramCard codigo={pendiente?.codigo ?? null} vinculos={vinculos} />
+          <TelegramCard
+            codigo={pendiente?.codigo ?? null}
+            vinculos={vinculos}
+            botUsername={process.env.TELEGRAM_BOT_USERNAME ?? null}
+          />
         </CardContent>
       </Card>
     </div>

@@ -1,12 +1,3 @@
-/**
- * Núcleo de la ingesta de fotos, sin sesión HTTP.
- *
- * Vive fuera de `actions/` a propósito: la página de la app llega acá con el
- * usuario de la sesión, y el webhook de Telegram con el usuario del vínculo.
- * Las dos rutas comparten exactamente las mismas reglas, incluida la de oro:
- * **nada se guarda como registro real sin una confirmación humana** (S6).
- */
-
 import { prisma } from "@/lib/db";
 import { toISODate } from "@/lib/dates";
 import {
@@ -19,20 +10,12 @@ import {
 import { lectorActivo } from "@/lib/vision";
 import type { EstadoIngesta, OrigenIngesta, Prisma } from "@prisma/client";
 
-/** Cuántos proveedores conocidos se le pasan al modelo como contexto. */
 const MAX_PROVEEDORES_CONTEXTO = 60;
 
 export type BorradorConLineas = Prisma.IngestaBorradorGetPayload<{
   include: { lineas: true };
 }>;
 
-/**
- * Lee una foto y guarda el borrador propuesto.
- *
- * La imagen NO se persiste (S7): se usa en memoria y se descarta. Si la
- * lectura falla, igual queda un borrador en estado ERROR para que la persona
- * vea qué pasó en vez de un silencio.
- */
 export async function crearBorradorDesdeImagen(args: {
   imagen: Buffer | Uint8Array;
   mimeType: string;
@@ -110,7 +93,6 @@ export async function crearBorradorDesdeImagen(args: {
   });
 }
 
-/** Trae un borrador validando que sea de esta tienda. */
 export async function borradorDeLaTienda(
   id: string,
   tiendaId: string,
@@ -125,13 +107,6 @@ export type ResultadoConfirmacion =
   | { ok: true; creados: number; resumen: string }
   | { ok: false; errores: string[] };
 
-/**
- * Convierte un borrador en registros reales.
- *
- * Todo pasa en una transacción: o entran todas las líneas incluidas, o no
- * entra ninguna. El borrador queda CONFIRMADO y cada línea guarda el id del
- * registro que creó, para poder auditar de dónde salió cada movimiento.
- */
 export async function confirmarBorrador(args: {
   borradorId: string;
   tiendaId: string;
@@ -160,24 +135,26 @@ export async function confirmarBorrador(args: {
   const validacion = validaConfirmacion(confirmables);
   if (!validacion.ok) return { ok: false, errores: validacion.errores };
 
-  const incluidas = borrador.lineas.filter((l) => l.incluir);
+  const porOrden = new Map(borrador.lineas.map((l) => [l.orden, l]));
 
   await prisma.$transaction(async (tx) => {
-    for (const linea of incluidas) {
-      // El `!` es seguro: validaConfirmacion ya rechazó las líneas sin estos datos.
-      const fecha = linea.fecha!;
-      const valor = linea.valor!;
+    for (const lista of validacion.lineas) {
+      const linea = porOrden.get(lista.orden);
+      if (!linea) continue;
+      const fecha = lista.fecha;
+      const valor = lista.valor;
 
-      if (linea.tipo === "GASTO") {
+      if (lista.tipo === "GASTO") {
+        if (!lista.pagadoCon) continue;
         const proveedor = await tx.proveedor.upsert({
           where: {
             nombre_tiendaId: {
-              nombre: linea.descripcion.trim(),
+              nombre: lista.descripcion.trim(),
               tiendaId: args.tiendaId,
             },
           },
           update: {},
-          create: { nombre: linea.descripcion.trim(), tiendaId: args.tiendaId },
+          create: { nombre: lista.descripcion.trim(), tiendaId: args.tiendaId },
         });
 
         const gasto = await tx.gasto.create({
@@ -185,7 +162,7 @@ export async function confirmarBorrador(args: {
             fecha,
             proveedorId: proveedor.id,
             valor,
-            pagadoCon: linea.pagadoCon!,
+            pagadoCon: lista.pagadoCon,
             nota: linea.nota,
             tiendaId: args.tiendaId,
             userId: args.userId,
@@ -197,14 +174,15 @@ export async function confirmarBorrador(args: {
         });
       }
 
-      if (linea.tipo === "RETIRO") {
+      if (lista.tipo === "RETIRO") {
+        if (!lista.saleDe) continue;
         const retiro = await tx.retiro.create({
           data: {
             fecha,
             tipo: linea.tipoRetiro ?? "OTRO",
-            concepto: linea.descripcion.trim(),
+            concepto: lista.descripcion.trim(),
             valor,
-            saleDe: linea.saleDe!,
+            saleDe: lista.saleDe,
             nota: linea.nota,
             tiendaId: args.tiendaId,
             userId: args.userId,
@@ -216,9 +194,7 @@ export async function confirmarBorrador(args: {
         });
       }
 
-      if (linea.tipo === "TRANSFERENCIA") {
-        // El total del día es único por (fecha, tienda): la foto lo reemplaza,
-        // igual que al escribirlo a mano en /transferencia.
+      if (lista.tipo === "TRANSFERENCIA") {
         const transferencia = await tx.transferenciaDia.upsert({
           where: { fecha_tiendaId: { fecha, tiendaId: args.tiendaId } },
           update: { total: valor, userId: args.userId },
@@ -244,23 +220,21 @@ export async function confirmarBorrador(args: {
 
   return {
     ok: true,
-    creados: incluidas.length,
-    resumen: `Se cargaron ${incluidas.length} registro${incluidas.length === 1 ? "" : "s"}.`,
+    creados: validacion.lineas.length,
+    resumen: `Se cargaron ${validacion.lineas.length} registro${validacion.lineas.length === 1 ? "" : "s"}.`,
   };
 }
 
-/** Marca el borrador como descartado (foto ilegible, repetida, etc.). */
 export async function descartarBorrador(args: {
   borradorId: string;
   tiendaId: string;
 }): Promise<boolean> {
-  const { count } = await prisma.ingestaBorrador.updateMany({
+  const { count } = await prisma.ingestaBorrador.deleteMany({
     where: {
       id: args.borradorId,
       tiendaId: args.tiendaId,
       estado: { notIn: ["CONFIRMADO"] satisfies EstadoIngesta[] },
     },
-    data: { estado: "DESCARTADO" },
   });
   return count > 0;
 }
@@ -276,10 +250,6 @@ export type CambiosLinea = {
   incluir?: boolean;
 };
 
-/**
- * Corrige una línea del borrador. Es la forma de "responder" lo que el
- * modelo no pudo leer, y solo funciona mientras el borrador no se confirmó.
- */
 export async function editarLinea(args: {
   lineaId: string;
   tiendaId: string;
@@ -301,13 +271,12 @@ export async function editarLinea(args: {
     data: args.cambios,
   });
 
-  // La línea se corrigió a mano: sus preguntas ya no aplican, y el borrador
-  // vuelve a estar listo para confirmarse.
+  const preguntas = preguntasSinLinea(linea.borrador.preguntas, linea.orden + 1);
   await prisma.ingestaBorrador.update({
     where: { id: linea.borrador.id },
     data: {
-      estado: "PENDIENTE",
-      preguntas: preguntasSinLinea(linea.borrador.preguntas, linea.orden + 1),
+      estado: preguntas.length > 0 ? "NECESITA_DATOS" : "PENDIENTE",
+      preguntas,
     },
   });
 

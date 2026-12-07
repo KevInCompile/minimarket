@@ -84,16 +84,18 @@ export async function requireTiendaId(): Promise<string> {
  */
 export async function requireTienda(): Promise<{
   id: string;
+  nombre: string;
   diaCorte: number;
 }> {
   const tiendaId = await getTiendaId();
   if (!tiendaId) redirect("/login");
   const tienda = await prisma.tienda.findUnique({
     where: { id: tiendaId },
-    select: { id: true, diaCorte: true },
+    select: { id: true, nombre: true, diaCorte: true },
   });
   return {
     id: tiendaId,
+    nombre: tienda?.nombre ?? "la tienda",
     diaCorte: normalizarDiaCorte(tienda?.diaCorte),
   };
 }

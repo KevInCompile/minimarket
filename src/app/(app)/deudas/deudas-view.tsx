@@ -90,7 +90,7 @@ export function DeudasView({
             <SheetHeader className="px-6 py-4 border-b bg-amber-50/50 dark:bg-amber-950/20">
               <SheetTitle>Nueva deuda</SheetTitle>
               <SheetDescription>
-                Registrá la plata que tomaste prestada y que todavía debés
+                Registre la plata que tomó prestada y que todavía debe
                 devolver.
               </SheetDescription>
             </SheetHeader>
@@ -133,8 +133,8 @@ export function DeudasView({
           <div className="min-w-0">
             <CardTitle>Deudas</CardTitle>
             <CardDescription>
-              Las pendientes arriba. Marcá &quot;Pagada&quot; cuando la
-              devuelvas.
+              Las pendientes arriba. Marque &quot;Pagada&quot; cuando la
+              devuelva.
             </CardDescription>
           </div>
         </CardHeader>

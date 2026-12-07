@@ -15,15 +15,43 @@ import { okState, errState, type ActionState } from "./_state";
 
 export type IngestaState = ActionState;
 
-/** Formatos que acepta el lector y tamaño máximo de la foto. */
-const MIMES_PERMITIDOS = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MIMES_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 8 * 1024 * 1024;
 
 function revalidarIngesta() {
   revalidatePath("/ingesta");
 }
 
-/** Revalida todo lo que cambia cuando entran registros reales. */
+function cambiosDeLinea(formData: FormData, lineaId: string): CambiosLinea {
+  const campo = (nombre: string) => `${nombre}:${lineaId}`;
+  const cambios: CambiosLinea = {};
+
+  if (formData.has(campo("fecha"))) {
+    const fechaStr = formData.get(campo("fecha"))?.toString().trim() ?? "";
+    cambios.fecha = fechaStr ? fromISODate(fechaStr) : null;
+  }
+  if (formData.has(campo("descripcion"))) {
+    cambios.descripcion = formData.get(campo("descripcion"))?.toString().trim() ?? "";
+  }
+  if (formData.has(campo("valor"))) {
+    cambios.valor = parsearValorCOP(formData.get(campo("valor"))?.toString() ?? "");
+  }
+  if (formData.has(campo("pagadoCon"))) {
+    cambios.pagadoCon = normalizaPagadoCon(formData.get(campo("pagadoCon"))?.toString());
+  }
+  if (formData.has(campo("saleDe"))) {
+    cambios.saleDe = normalizaSaleDe(formData.get(campo("saleDe"))?.toString());
+  }
+  if (formData.has(campo("tipoRetiro"))) {
+    cambios.tipoRetiro = normalizaTipoRetiro(formData.get(campo("tipoRetiro"))?.toString());
+  }
+  if (formData.has(campo("incluir"))) {
+    const valores = formData.getAll(campo("incluir"));
+    cambios.incluir = valores[valores.length - 1]?.toString() === "true";
+  }
+  return cambios;
+}
+
 function revalidarRegistros() {
   revalidatePath("/ingesta");
   revalidatePath("/gastos");
@@ -33,10 +61,6 @@ function revalidarRegistros() {
   revalidatePath("/");
 }
 
-/**
- * Sube una foto desde la app y guarda el borrador propuesto (S3).
- * No crea ningún registro real: solo la propuesta.
- */
 export async function subirFotoAction(
   _prev: IngestaState,
   formData: FormData,
@@ -48,13 +72,13 @@ export async function subirFotoAction(
 
   const archivo = formData.get("foto");
   if (!(archivo instanceof File) || archivo.size === 0) {
-    return errState("Subí una foto.", "foto");
+    return errState("Suba una foto.", "foto");
   }
   if (!MIMES_PERMITIDOS.includes(archivo.type)) {
-    return errState("La foto tiene que ser JPG, PNG, WebP o GIF.", "foto");
+    return errState("La foto tiene que ser JPG, PNG o WebP.", "foto");
   }
   if (archivo.size > MAX_BYTES) {
-    return errState("La foto pesa más de 8 MB, probá con una más liviana.", "foto");
+    return errState("La foto pesa más de 8 MB. Pruebe con una más liviana.", "foto");
   }
 
   const imagen = Buffer.from(await archivo.arrayBuffer());
@@ -75,7 +99,6 @@ export async function subirFotoAction(
   return okState();
 }
 
-/** Confirma un borrador: acá sí se crean los registros reales (S6). */
 export async function confirmarBorradorAction(
   _prev: IngestaState,
   formData: FormData,
@@ -88,6 +111,16 @@ export async function confirmarBorradorAction(
   const borradorId = formData.get("borradorId")?.toString() ?? "";
   if (!borradorId) return errState("Falta el borrador.");
 
+  const lineaIds = formData.getAll("lineaId").map((id) => id.toString()).filter(Boolean);
+  for (const lineaId of lineaIds) {
+    const ok = await editarLinea({
+      lineaId,
+      tiendaId,
+      cambios: cambiosDeLinea(formData, lineaId),
+    });
+    if (!ok) return errState("No se pudo cargar: el borrador ya fue cargado.");
+  }
+
   const r = await confirmarBorrador({ borradorId, tiendaId, userId: user.id });
   if (!r.ok) return errState(r.errores.join(" "));
 
@@ -95,7 +128,6 @@ export async function confirmarBorradorAction(
   return okState();
 }
 
-/** Descarta un borrador sin crear nada. */
 export async function descartarBorradorAction(
   _prev: IngestaState,
   formData: FormData,
@@ -113,10 +145,6 @@ export async function descartarBorradorAction(
   return okState();
 }
 
-/**
- * Corrige una línea del borrador: es la respuesta humana a lo que el modelo
- * no pudo leer. Solo se tocan los campos que vienen en el formulario.
- */
 export async function editarLineaAction(
   _prev: IngestaState,
   formData: FormData,
@@ -127,37 +155,7 @@ export async function editarLineaAction(
   const lineaId = formData.get("lineaId")?.toString() ?? "";
   if (!lineaId) return errState("Falta la línea.");
 
-  const cambios: CambiosLinea = {};
-
-  if (formData.has("fecha")) {
-    const fechaStr = formData.get("fecha")?.toString().trim() ?? "";
-    cambios.fecha = fechaStr ? fromISODate(fechaStr) : null;
-  }
-  if (formData.has("descripcion")) {
-    cambios.descripcion = formData.get("descripcion")?.toString().trim() ?? "";
-  }
-  if (formData.has("valor")) {
-    cambios.valor = parsearValorCOP(formData.get("valor")?.toString() ?? "");
-  }
-  if (formData.has("pagadoCon")) {
-    cambios.pagadoCon = normalizaPagadoCon(formData.get("pagadoCon")?.toString());
-  }
-  if (formData.has("saleDe")) {
-    cambios.saleDe = normalizaSaleDe(formData.get("saleDe")?.toString());
-  }
-  if (formData.has("tipoRetiro")) {
-    cambios.tipoRetiro = normalizaTipoRetiro(formData.get("tipoRetiro")?.toString());
-  }
-  if (formData.has("nota")) {
-    const nota = formData.get("nota")?.toString().trim() ?? "";
-    cambios.nota = nota || null;
-  }
-  if (formData.has("incluir")) {
-    // El checkbox viaja con un hidden "false" delante, para que al
-    // destildarlo igual llegue un valor. Manda el último.
-    const valores = formData.getAll("incluir");
-    cambios.incluir = valores[valores.length - 1]?.toString() === "true";
-  }
+  const cambios = cambiosDeLinea(formData, lineaId);
 
   const ok = await editarLinea({ lineaId, tiendaId, cambios });
   if (!ok) return errState("No se pudo editar: el borrador ya fue cargado.");

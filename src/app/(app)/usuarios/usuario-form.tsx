@@ -224,7 +224,7 @@ function UsuarioToggleButton({ u, esActual }: { u: UsuarioView; esActual: boolea
         size="default"
         onClick={() => setOpen(true)}
         disabled={esActual}
-        title={esActual ? "No podés desactivarte a vos mismo" : undefined}
+        title={esActual ? "No puede desactivarse a sí mismo" : undefined}
       >
         {u.activo ? "Desactivar" : "Activar"}
       </Button>
@@ -234,7 +234,7 @@ function UsuarioToggleButton({ u, esActual }: { u: UsuarioView; esActual: boolea
         title={u.activo ? `Desactivar ${u.nombre}` : `Activar ${u.nombre}`}
         description={
           u.activo
-            ? "El usuario no podrá iniciar sesión hasta que lo actives de nuevo."
+            ? "El usuario no podrá iniciar sesión hasta que lo active de nuevo."
             : "El usuario podrá volver a iniciar sesión."
         }
         confirmLabel={u.activo ? "Desactivar" : "Activar"}

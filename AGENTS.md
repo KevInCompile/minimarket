@@ -21,6 +21,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Páginas autenticadas** viven en `src/app/(app)/` con sidebar y theme provider.
 - **RBAC**: rutas `/retiros`, `/pedidos`, `/proveedores`, `/usuarios`, `/configuracion` son solo ADMIN. El proxy redirige a `/forbidden` si el cajero intenta entrar. `/registro` es público (alta de tienda).
 - **Multi-tenant**: todo registro operativo lleva `tiendaId`. Toda consulta a Prisma filtra por `tiendaId` (sacalo del `where` y el dato se fuga entre tiendas).
+- **Textos de la interfaz**: español neutro, con **usted**. Sin voseo (`sacá`, `tocá`, `vos`, `mandame`). Ejemplo: "Tome la foto, complete lo que falte y toque Cargar. Nada entra a la caja hasta que usted lo confirme."
 
 ## Comandos frecuentes
 
@@ -235,7 +236,7 @@ confirmar.
     mapeo a los enums, generación de preguntas, `faltantesDeLinea`,
     `validaConfirmacion`). Testeado en `tests/ingesta.test.ts`.
   - `src/lib/vision/`: seam del proveedor (`LectorDeFotos`, prompt,
-    adaptador Anthropic por `fetch`, sin SDK). `lectorActivo()` es el único
+    adaptador Grok por `fetch`, sin SDK). `lectorActivo()` es el único
     punto de entrada; nadie importa el adaptador directo.
   - `src/server/ingesta-core.ts`: núcleo **sin sesión HTTP**, usado por las
     server actions y por el webhook. Acá vive la transacción de
@@ -256,7 +257,7 @@ confirmar.
   vínculo activo el bot no acepta fotos.
 - **Aislamiento**: todo filtra por `tiendaId`; el webhook saca la tienda del
   vínculo del chat, nunca del update.
-- Variables: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (opcional),
+- Variables: `GROK_API_KEY`, `GROK_MODEL` (opcional, default `grok-4.6`), `GROK_REASONING_EFFORT` (opcional, default `low`),
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`.
 
 ## Próximas fases

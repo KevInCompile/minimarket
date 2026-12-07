@@ -17,13 +17,13 @@ export async function GET() {
   } else if (authSecret.length < 32) {
     checks.AUTH_SECRET = {
       ok: false,
-      message: `AUTH_SECRET tiene ${authSecret.length} chars (mínimo 32). Generá uno nuevo con: openssl rand -base64 32`,
+      message: `AUTH_SECRET tiene ${authSecret.length} chars (mínimo 32). Genere uno nuevo con: openssl rand -base64 32`,
     };
   } else if (authSecret.startsWith("change-me")) {
     checks.AUTH_SECRET = {
       ok: false,
       message:
-        "AUTH_SECRET es el placeholder del .env.example. Generá uno real con: openssl rand -base64 32",
+        "AUTH_SECRET es el placeholder del .env.example. Genere uno real con: openssl rand -base64 32",
     };
   } else {
     checks.AUTH_SECRET = {

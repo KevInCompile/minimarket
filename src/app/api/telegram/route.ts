@@ -1,14 +1,3 @@
-/**
- * Webhook del bot de Telegram.
- *
- * Esta ruta no tiene sesión de NextAuth (está excluida del proxy): se
- * autentica con el secreto que Telegram manda en cada request y con el
- * vínculo chat → usuario+tienda que se creó desde la app (S8).
- *
- * Siempre responde 200: si devolviera error, Telegram reintentaría el mismo
- * update una y otra vez y la foto se leería varias veces.
- */
-
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { resumenLineas } from "@/lib/ingesta";
@@ -35,20 +24,19 @@ export const runtime = "nodejs";
 
 const AYUDA = `Hola. Soy el bot del minimarket.
 
-Mandame la foto de una factura, un recibo o un comprobante y te propongo los
-registros para cargar. Nada se guarda hasta que vos lo confirmes.
+Envíeme la foto de una factura, un recibo o un comprobante y le propongo los
+registros para cargar. Nada se guarda hasta que usted lo confirme.
 
-Si todavía no vinculaste este chat, entrá a Configuración en la app, generá el
-código y mandámelo acá.`;
+Si todavía no vinculó este chat, entre a Configuración en la app, genere el
+código y envíemelo aquí.`;
 
 const SIN_VINCULO = `Este chat no está vinculado a ninguna tienda.
 
-Entrá a Configuración en la app, generá un código de vinculación y mandámelo
-acá (son 6 caracteres).`;
+Entre a Configuración en la app, genere un código de vinculación y envíemelo
+aquí (son 6 caracteres).`;
 
 type Vinculo = { id: string; tiendaId: string; userId: string };
 
-/** Vínculo activo del chat, o null si el chat no está habilitado. */
 async function vinculoDelChat(chatId: string): Promise<Vinculo | null> {
   return prisma.telegramVinculo.findFirst({
     where: { chatId, activo: true, vinculadoAt: { not: null } },
@@ -56,17 +44,16 @@ async function vinculoDelChat(chatId: string): Promise<Vinculo | null> {
   });
 }
 
-/** Canjea un código de la app y deja el chat vinculado. */
 async function vincularChat(chatId: string, codigo: string): Promise<string> {
   const yaVinculado = await vinculoDelChat(chatId);
-  if (yaVinculado) return "Este chat ya estaba vinculado. Mandame una foto.";
+  if (yaVinculado) return "Este chat ya estaba vinculado. Envíeme una foto.";
 
   const candidato = await prisma.telegramVinculo.findFirst({
     where: { codigo, chatId: null },
     select: { id: true, codigoExpiraAt: true },
   });
   if (!candidato || !codigoVigente(candidato.codigoExpiraAt, new Date())) {
-    return "Ese código no sirve o ya venció. Generá uno nuevo en Configuración.";
+    return "Ese código no sirve o ya venció. Genere uno nuevo en Configuración.";
   }
 
   await prisma.telegramVinculo.update({
@@ -74,10 +61,9 @@ async function vincularChat(chatId: string, codigo: string): Promise<string> {
     data: { chatId, codigo: null, codigoExpiraAt: null, vinculadoAt: new Date() },
   });
 
-  return "Listo, este chat quedó vinculado. Mandame la foto de una factura y te propongo los registros.";
+  return "Listo, este chat quedó vinculado. Envíeme la foto de una factura y le propongo los registros.";
 }
 
-/** Texto que se le manda al chat con la propuesta de la foto. */
 function mensajeDeBorrador(
   resumen: string,
   lineas: Parameters<typeof resumenLineas>[0],
@@ -87,7 +73,7 @@ function mensajeDeBorrador(
   if (lineas.length > 0) partes.push("", resumenLineas(lineas));
   if (preguntas.length > 0) {
     partes.push("", "Necesito que me confirmes:", ...preguntas.map((p) => `• ${p}`));
-    partes.push("", "Podés corregirlo en la app, en Cargar por foto.");
+    partes.push("", "Puede corregirlo en la app, en Cargar por foto.");
   }
   return partes.join("\n");
 }
@@ -139,7 +125,6 @@ async function manejarFoto(
   );
 }
 
-/** Botones "Cargar" / "Descartar" del mensaje de propuesta. */
 async function manejarCallback(update: {
   callback_query: { id: string; data?: string; message?: { chat?: { id?: number | string } } };
 }): Promise<void> {
@@ -180,7 +165,7 @@ async function manejarCallback(update: {
       chatId,
       r.ok
         ? r.resumen
-        : `No pude cargarlo todavía:\n${r.errores.map((e) => `• ${e}`).join("\n")}\n\nCorregilo en la app, en Cargar por foto.`,
+        : `No pude cargarlo todavía:\n${r.errores.map((e) => `• ${e}`).join("\n")}\n\nCorrijalo en la app, en Cargar por foto.`,
     );
   }
 }
@@ -188,7 +173,6 @@ async function manejarCallback(update: {
 export async function POST(request: Request): Promise<Response> {
   const secreto = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (!secreto) {
-    // Sin secreto configurado el bot queda apagado, no abierto.
     return NextResponse.json({ ok: false }, { status: 503 });
   }
   if (request.headers.get("x-telegram-bot-api-secret-token") !== secreto) {
@@ -243,7 +227,7 @@ export async function POST(request: Request): Promise<Response> {
     } else {
       await enviarMensaje(
         chatId,
-        "Mandame la foto de una factura, un recibo o un comprobante y te propongo los registros.",
+        "Envíeme la foto de una factura, un recibo o un comprobante y le propongo los registros.",
       );
     }
   } catch (e) {

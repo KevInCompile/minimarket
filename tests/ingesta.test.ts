@@ -62,7 +62,7 @@ describe("parsearFechaIngesta", () => {
   });
 
   it("rechaza una fecha muy futura (más de un día)", () => {
-    expect(parsearFechaIngesta("05/12/2026", HOY)).not.toBeNull(); // mañana pasa
+    expect(parsearFechaIngesta("05/12/2026", HOY)).not.toBeNull();
     expect(parsearFechaIngesta("10/12/2026", HOY)).toBeNull();
   });
 });

@@ -220,35 +220,19 @@ model Deuda {
   @@index([fecha])
 }
 
-// ---------------------------------------------------------------------------
-// Ingesta de fotos (Telegram + app)
-//
-// Una foto NUNCA escribe directo en la base: produce un borrador con líneas
-// propuestas que una persona confirma. La imagen no se persiste: solo queda lo
-// que el modelo leyó.
-// ---------------------------------------------------------------------------
-
-/// Por dónde entró la foto.
 enum OrigenIngesta {
   TELEGRAM
   APP
 }
 
-/// Estado del borrador.
 enum EstadoIngesta {
-  /// Leído y listo para que una persona lo confirme.
   PENDIENTE
-  /// El modelo no pudo leer algo clave y dejó preguntas abiertas.
   NECESITA_DATOS
-  /// Ya se crearon los registros reales a partir de él.
   CONFIRMADO
-  /// La persona lo descartó (foto ilegible, duplicada, etc.).
   DESCARTADO
-  /// La lectura falló (error del proveedor de visión, imagen inválida).
   ERROR
 }
 
-/// Qué registro real propone crear una línea del borrador.
 enum TipoRegistro {
   GASTO
   RETIRO
@@ -259,17 +243,11 @@ model IngestaBorrador {
   id         String        @id @default(cuid())
   origen     OrigenIngesta
   estado     EstadoIngesta @default(PENDIENTE)
-  /// Resumen en texto de lo que el modelo vio en la foto.
   resumen    String
-  /// Preguntas abiertas cuando la lectura quedó incompleta o ambigua.
   preguntas  String[]      @default([])
-  /// Respuestas que dio la persona a esas preguntas, en el mismo orden.
   respuestas String[]      @default([])
-  /// Identificador del modelo que leyó la foto (para auditar lecturas malas).
   modelo     String
-  /// Chat de Telegram que mandó la foto, para poder responderle. Null si vino de la app.
   chatId     String?
-  /// Mensaje de error cuando `estado = ERROR`.
   error      String?
 
   tiendaId     String
@@ -286,41 +264,29 @@ model IngestaBorrador {
   @@index([createdAt])
 }
 
-/// Un registro propuesto por la lectura de una foto. Se edita antes de confirmar.
 model IngestaLinea {
   id          String          @id @default(cuid())
   borradorId  String
   borrador    IngestaBorrador @relation(fields: [borradorId], references: [id], onDelete: Cascade)
-  /// Orden en que se muestran las líneas del borrador.
   orden       Int             @default(0)
   tipo        TipoRegistro
   fecha       DateTime?       @db.Date
-  /// Proveedor (gasto) o concepto (retiro). Vacío si el modelo no lo leyó.
   descripcion String
   valor       Int?
   pagadoCon   PagadoCon?
   saleDe      SaleDe?
   tipoRetiro  TipoRetiro?
   nota        String?
-  /// Confianza del modelo en esta línea, 0-100. Por debajo del umbral se marca para revisar.
   confianza   Int             @default(0)
-  /// `false` cuando la persona decide no crear este registro al confirmar.
   incluir     Boolean         @default(true)
-  /// Id del registro real creado al confirmar. Null mientras es solo propuesta.
   registroId  String?
 
   @@index([borradorId])
 }
 
-/// Vínculo entre un chat de Telegram y un usuario+tienda.
-///
-/// Se crea en la app con un código de un solo uso; el chat queda atado cuando
-/// ese código se envía al bot. Sin vínculo activo el bot ignora los mensajes.
 model TelegramVinculo {
   id             String    @id @default(cuid())
-  /// Chat de Telegram ya vinculado. Null mientras el código no se canjeó.
   chatId         String?   @unique
-  /// Código de un solo uso. Se borra al canjearlo.
   codigo         String?   @unique
   codigoExpiraAt DateTime?
   vinculadoAt    DateTime?

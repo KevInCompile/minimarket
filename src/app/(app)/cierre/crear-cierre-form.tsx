@@ -53,7 +53,7 @@ export function CrearCierreForm({
       if (state.error) {
         toast.error(state.error);
       } else if (state.ok) {
-        toast.success("Cierre creado. Editá sus valores abajo.");
+        toast.success("Cierre creado. Edite sus valores abajo.");
         onSuccess?.();
         onClose?.();
         // Solo navega si la fecha quedó fuera del período visible.

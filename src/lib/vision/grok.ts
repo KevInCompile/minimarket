@@ -1,10 +1,3 @@
-/**
- * Adaptador de Anthropic (Claude con visión) para leer fotos.
- *
- * Se habla con la API por `fetch` a propósito: no hace falta un SDK para un
- * solo endpoint, y así el bundle de Vercel no crece.
- */
-
 import type { LecturaCruda } from "../ingesta";
 import {
   contextoATexto,
@@ -13,16 +6,15 @@ import {
   type LectorDeFotos,
 } from "./lector";
 
-const URL_MENSAJES = "https://api.anthropic.com/v1/messages";
-const VERSION_API = "2023-06-01";
-const TIMEOUT_MS = 45_000;
-const MAX_TOKENS = 2000;
-const MODELO_POR_DEFECTO = "claude-sonnet-4-5";
+const URL_RESPUESTAS = "https://api.x.ai/v1/responses";
+const TIMEOUT_MS = 90_000;
+const MAX_TOKENS = 4000;
+const MODELO_POR_DEFECTO = "grok-4.6";
+const ESFUERZO_POR_DEFECTO = "low";
 
 const MIMES_SOPORTADOS = new Set([
   "image/jpeg",
   "image/png",
-  "image/gif",
   "image/webp",
 ]);
 
@@ -30,7 +22,6 @@ function aBase64(imagen: Buffer | Uint8Array): string {
   return Buffer.from(imagen).toString("base64");
 }
 
-/** Normaliza la respuesta cruda del modelo a la forma que espera la app. */
 function aLecturaCruda(datos: unknown): LecturaCruda {
   if (typeof datos !== "object" || datos === null) {
     throw new Error("El modelo devolvió algo que no es un objeto JSON.");
@@ -45,26 +36,53 @@ function aLecturaCruda(datos: unknown): LecturaCruda {
   };
 }
 
-export function creaLectorAnthropic(opts?: {
+function textoDeRespuesta(cuerpo: {
+  output_text?: unknown;
+  output?: Array<{
+    type?: string;
+    content?: Array<{ type?: string; text?: string }>;
+  }>;
+}): string {
+  if (typeof cuerpo.output_text === "string" && cuerpo.output_text.trim()) {
+    return cuerpo.output_text;
+  }
+  const partes: string[] = [];
+  for (const item of cuerpo.output ?? []) {
+    if (item.type === "reasoning") continue;
+    for (const bloque of item.content ?? []) {
+      if (
+        (bloque.type === "output_text" || bloque.type === "text") &&
+        typeof bloque.text === "string"
+      ) {
+        partes.push(bloque.text);
+      }
+    }
+  }
+  return partes.join("\n");
+}
+
+export function creaLectorGrok(opts?: {
   apiKey?: string;
   modelo?: string;
+  esfuerzo?: string;
 }): LectorDeFotos {
-  const modelo =
-    opts?.modelo ?? process.env.ANTHROPIC_MODEL ?? MODELO_POR_DEFECTO;
+  const modelo = opts?.modelo ?? process.env.GROK_MODEL ?? MODELO_POR_DEFECTO;
+  const esfuerzo =
+    opts?.esfuerzo ?? process.env.GROK_REASONING_EFFORT ?? ESFUERZO_POR_DEFECTO;
 
   return {
-    nombre: `anthropic:${modelo}`,
+    nombre: `grok:${modelo}:${esfuerzo}`,
 
     async leer({ imagen, mimeType, contexto }) {
-      const apiKey = opts?.apiKey ?? process.env.ANTHROPIC_API_KEY;
+      const apiKey = opts?.apiKey ?? process.env.GROK_API_KEY;
       if (!apiKey) {
         throw new Error(
-          "Falta la variable ANTHROPIC_API_KEY: sin ella no se pueden leer las fotos.",
+          "Falta la variable GROK_API_KEY: sin ella no se pueden leer las fotos.",
         );
       }
       if (!MIMES_SOPORTADOS.has(mimeType)) {
         throw new Error(
-          `Formato de imagen no soportado (${mimeType}). Usá JPG, PNG, GIF o WebP.`,
+          `Formato de imagen no soportado (${mimeType}). Use JPG, PNG o WebP.`,
         );
       }
 
@@ -73,31 +91,28 @@ export function creaLectorAnthropic(opts?: {
 
       let respuesta: Response;
       try {
-        respuesta = await fetch(URL_MENSAJES, {
+        respuesta = await fetch(URL_RESPUESTAS, {
           method: "POST",
           signal: control.signal,
           headers: {
             "content-type": "application/json",
-            "x-api-key": apiKey,
-            "anthropic-version": VERSION_API,
+            authorization: `Bearer ${apiKey}`,
           },
           body: JSON.stringify({
             model: modelo,
-            max_tokens: MAX_TOKENS,
-            system: PROMPT_LECTURA,
-            messages: [
+            instructions: PROMPT_LECTURA,
+            max_output_tokens: MAX_TOKENS,
+            reasoning: { effort: esfuerzo },
+            input: [
               {
                 role: "user",
                 content: [
                   {
-                    type: "image",
-                    source: {
-                      type: "base64",
-                      media_type: mimeType,
-                      data: aBase64(imagen),
-                    },
+                    type: "input_image",
+                    image_url: `data:${mimeType};base64,${aBase64(imagen)}`,
+                    detail: "high",
                   },
-                  { type: "text", text: contextoATexto(contexto) },
+                  { type: "input_text", text: contextoATexto(contexto) },
                 ],
               },
             ],
@@ -105,7 +120,7 @@ export function creaLectorAnthropic(opts?: {
         });
       } catch (e) {
         if (e instanceof Error && e.name === "AbortError") {
-          throw new Error("La lectura de la foto tardó demasiado, probá de nuevo.");
+          throw new Error("La lectura de la foto tardó demasiado. Intente de nuevo.");
         }
         throw new Error(
           `No se pudo contactar al servicio de lectura: ${e instanceof Error ? e.message : "error desconocido"}`,
@@ -122,12 +137,13 @@ export function creaLectorAnthropic(opts?: {
       }
 
       const cuerpo = (await respuesta.json()) as {
-        content?: Array<{ type: string; text?: string }>;
+        output_text?: string;
+        output?: Array<{
+          type?: string;
+          content?: Array<{ type?: string; text?: string }>;
+        }>;
       };
-      const texto = (cuerpo.content ?? [])
-        .filter((c) => c.type === "text" && typeof c.text === "string")
-        .map((c) => c.text as string)
-        .join("\n");
+      const texto = textoDeRespuesta(cuerpo);
 
       if (!texto.trim()) {
         throw new Error("El modelo no devolvió texto con la lectura de la foto.");

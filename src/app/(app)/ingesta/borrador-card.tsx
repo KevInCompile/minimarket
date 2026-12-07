@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Check, Loader2, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -16,10 +16,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { faltantesDeLinea, UMBRAL_CONFIANZA } from "@/lib/ingesta";
 import { formatCOP } from "@/lib/format";
+import { ETIQUETA_TIPO_RETIRO } from "@/components/status-badge";
 import {
   confirmarBorradorAction,
   descartarBorradorAction,
-  editarLineaAction,
   type IngestaState,
 } from "@/server/actions/ingesta";
 import type { BorradorView, LineaView } from "./ingesta-view";
@@ -32,7 +32,11 @@ const ETIQUETA_TIPO: Record<LineaView["tipo"], string> = {
   TRANSFERENCIA: "Transferencia",
 };
 
-/** Avisa por toast cada vez que la action devuelve un resultado nuevo. */
+const TIPOS_RETIRO = Object.entries(ETIQUETA_TIPO_RETIRO) as [
+  LineaView["tipoRetiro"] & string,
+  string,
+][];
+
 function useToastDeAction(state: IngestaState, mensajeOk: string) {
   const lastTs = useRef(0);
   useEffect(() => {
@@ -44,7 +48,6 @@ function useToastDeAction(state: IngestaState, mensajeOk: string) {
   }, [state, mensajeOk]);
 }
 
-/** Qué le falta a la línea para poder cargarse, calculado igual que en el server. */
 function faltantes(linea: LineaView): string[] {
   return faltantesDeLinea({
     orden: linea.orden,
@@ -58,26 +61,16 @@ function faltantes(linea: LineaView): string[] {
   });
 }
 
-function LineaForm({ linea, soloLectura }: { linea: LineaView; soloLectura: boolean }) {
-  const [state, action, pending] = useActionState(editarLineaAction, INITIAL);
-  useToastDeAction(state, "Línea actualizada");
-
+function LineaCampos({
+  linea,
+  onChange,
+}: {
+  linea: LineaView;
+  onChange: (proxima: LineaView) => void;
+}) {
   const falta = faltantes(linea);
   const dudosa = linea.confianza < UMBRAL_CONFIANZA;
-
-  if (soloLectura) {
-    return (
-      <li className="flex flex-wrap items-center gap-2 border-t py-2 text-sm">
-        <span className="font-medium">{ETIQUETA_TIPO[linea.tipo]}</span>
-        <span>{linea.descripcion || "sin descripción"}</span>
-        <span className="tabular-nums">
-          {linea.valor === null ? "sin valor" : formatCOP(linea.valor)}
-        </span>
-        <span className="text-muted-foreground">{linea.fecha ?? "sin fecha"}</span>
-        {!linea.incluir && <Badge variant="outline">no cargada</Badge>}
-      </li>
-    );
-  }
+  const name = (campo: string) => `${campo}:${linea.id}`;
 
   return (
     <li className="space-y-2 border-t py-3">
@@ -85,7 +78,7 @@ function LineaForm({ linea, soloLectura }: { linea: LineaView; soloLectura: bool
         <Badge variant="secondary">{ETIQUETA_TIPO[linea.tipo]}</Badge>
         {dudosa && (
           <Badge variant="outline" className="text-amber-600 dark:text-amber-400">
-            revisar
+            revise esta
           </Badge>
         )}
         {falta.length > 0 && (
@@ -96,55 +89,67 @@ function LineaForm({ linea, soloLectura }: { linea: LineaView; soloLectura: bool
         )}
       </div>
 
-      <form action={action} className="grid grid-cols-2 gap-2 sm:grid-cols-6 sm:items-end">
-        <input type="hidden" name="lineaId" value={linea.id} />
+      <input type="hidden" name="lineaId" value={linea.id} />
 
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-6 sm:items-end">
         <div className="space-y-1">
-          <Label htmlFor={`fecha-${linea.id}`} className="text-xs">
+          <Label htmlFor={name("fecha")} className="text-xs">
             Fecha
           </Label>
           <Input
-            id={`fecha-${linea.id}`}
-            name="fecha"
+            id={name("fecha")}
+            name={name("fecha")}
             type="date"
-            defaultValue={linea.fecha ?? ""}
+            value={linea.fecha ?? ""}
+            onChange={(e) => onChange({ ...linea, fecha: e.target.value || null })}
           />
         </div>
 
         <div className="col-span-2 space-y-1">
-          <Label htmlFor={`descripcion-${linea.id}`} className="text-xs">
+          <Label htmlFor={name("descripcion")} className="text-xs">
             {linea.tipo === "GASTO" ? "Proveedor" : "Descripción"}
           </Label>
           <Input
-            id={`descripcion-${linea.id}`}
-            name="descripcion"
-            defaultValue={linea.descripcion}
+            id={name("descripcion")}
+            name={name("descripcion")}
+            value={linea.descripcion}
             placeholder={linea.tipo === "GASTO" ? "Proveedor" : "Concepto"}
+            onChange={(e) => onChange({ ...linea, descripcion: e.target.value })}
           />
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`valor-${linea.id}`} className="text-xs">
+          <Label htmlFor={name("valor")} className="text-xs">
             Valor
           </Label>
           <Input
-            id={`valor-${linea.id}`}
-            name="valor"
+            id={name("valor")}
+            name={name("valor")}
             inputMode="numeric"
             className="tabular-nums"
-            defaultValue={linea.valor ?? ""}
+            value={linea.valor ?? ""}
+            onChange={(e) => {
+              const n = e.target.value.replace(/[^\d]/g, "");
+              onChange({ ...linea, valor: n ? Number(n) : null });
+            }}
           />
         </div>
 
         {linea.tipo === "GASTO" && (
           <div className="space-y-1">
-            <Label htmlFor={`pagadoCon-${linea.id}`} className="text-xs">
+            <Label htmlFor={name("pagadoCon")} className="text-xs">
               Pagado con
             </Label>
             <select
-              id={`pagadoCon-${linea.id}`}
-              name="pagadoCon"
-              defaultValue={linea.pagadoCon ?? ""}
+              id={name("pagadoCon")}
+              name={name("pagadoCon")}
+              value={linea.pagadoCon ?? ""}
+              onChange={(e) =>
+                onChange({
+                  ...linea,
+                  pagadoCon: (e.target.value || null) as LineaView["pagadoCon"],
+                })
+              }
               className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
             >
               <option value="">—</option>
@@ -156,54 +161,77 @@ function LineaForm({ linea, soloLectura }: { linea: LineaView; soloLectura: bool
         )}
 
         {linea.tipo === "RETIRO" && (
-          <div className="space-y-1">
-            <Label htmlFor={`saleDe-${linea.id}`} className="text-xs">
-              Sale de
-            </Label>
-            <select
-              id={`saleDe-${linea.id}`}
-              name="saleDe"
-              defaultValue={linea.saleDe ?? ""}
-              className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
-            >
-              <option value="">—</option>
-              <option value="CAJA">Caja</option>
-              <option value="EFECTIVO">Efectivo</option>
-              <option value="TRANSFERENCIA">Transferencia</option>
-            </select>
-          </div>
+          <>
+            <div className="space-y-1">
+              <Label htmlFor={name("saleDe")} className="text-xs">
+                Sale de
+              </Label>
+              <select
+                id={name("saleDe")}
+                name={name("saleDe")}
+                value={linea.saleDe ?? ""}
+                onChange={(e) =>
+                  onChange({
+                    ...linea,
+                    saleDe: (e.target.value || null) as LineaView["saleDe"],
+                  })
+                }
+                className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
+              >
+                <option value="">—</option>
+                <option value="CAJA">Caja</option>
+                <option value="EFECTIVO">Efectivo</option>
+                <option value="TRANSFERENCIA">Transferencia</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={name("tipoRetiro")} className="text-xs">
+                Tipo
+              </Label>
+              <select
+                id={name("tipoRetiro")}
+                name={name("tipoRetiro")}
+                value={linea.tipoRetiro ?? "OTRO"}
+                onChange={(e) =>
+                  onChange({
+                    ...linea,
+                    tipoRetiro: e.target.value as LineaView["tipoRetiro"],
+                  })
+                }
+                className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
+              >
+                {TIPOS_RETIRO.map(([valor, etiqueta]) => (
+                  <option key={valor} value={valor}>
+                    {etiqueta}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
         )}
 
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-xs">
-            <input type="hidden" name="incluir" value="false" />
-            <input
-              type="checkbox"
-              name="incluir"
-              value="true"
-              defaultChecked={linea.incluir}
-              className="size-4"
-            />
-            Cargar
-          </label>
-          <Button type="submit" variant="outline" size="sm" disabled={pending}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : "Guardar"}
-          </Button>
-        </div>
-      </form>
+        <label className="flex h-9 items-center gap-2 text-xs sm:pb-0">
+          <input type="hidden" name={name("incluir")} value="false" />
+          <input
+            type="checkbox"
+            name={name("incluir")}
+            value="true"
+            checked={linea.incluir}
+            onChange={(e) => onChange({ ...linea, incluir: e.target.checked })}
+            className="size-4"
+          />
+          Incluir
+        </label>
+      </div>
     </li>
   );
 }
 
-function BotonesBorrador({
-  borradorId,
-  conFaltantes,
-  soloDescartar,
-}: {
-  borradorId: string;
-  conFaltantes: boolean;
-  soloDescartar: boolean;
-}) {
+export function BorradorCard({ borrador }: { borrador: BorradorView }) {
+  const soloLectura = borrador.estado === "CONFIRMADO";
+  const esError = borrador.estado === "ERROR";
+  const [lineas, setLineas] = useState(borrador.lineas);
+
   const [cargar, accionCargar, cargando] = useActionState(
     confirmarBorradorAction,
     INITIAL,
@@ -212,58 +240,25 @@ function BotonesBorrador({
     descartarBorradorAction,
     INITIAL,
   );
-  useToastDeAction(cargar, "Registros cargados");
-  useToastDeAction(descartar, "Borrador descartado");
+  useToastDeAction(cargar, "Cargado en la caja");
+  useToastDeAction(descartar, "Foto descartada");
 
-  return (
-    <div className="flex flex-wrap items-center gap-2 pt-2">
-      {!soloDescartar && (
-        <form action={accionCargar}>
-          <input type="hidden" name="borradorId" value={borradorId} />
-          <Button type="submit" disabled={cargando}>
-            {cargando ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-            Cargar
-          </Button>
-        </form>
-      )}
-
-      <form action={accionDescartar}>
-        <input type="hidden" name="borradorId" value={borradorId} />
-        <Button type="submit" variant="ghost" disabled={descartando}>
-          <Trash2 className="size-4" />
-          Descartar
-        </Button>
-      </form>
-
-      {!soloDescartar && conFaltantes && (
-        <span className="text-xs text-amber-600 dark:text-amber-400">
-          Hay líneas incompletas: completalas antes de cargar.
-        </span>
-      )}
-    </div>
-  );
-}
-
-/**
- * Un borrador: lo que el modelo leyó, lo que no entendió (preguntas) y los
- * registros que propone. Nada entra a la base hasta tocar "Cargar".
- */
-export function BorradorCard({ borrador }: { borrador: BorradorView }) {
-  const soloLectura = borrador.estado === "CONFIRMADO" || borrador.estado === "DESCARTADO";
-  const esError = borrador.estado === "ERROR";
-  const conFaltantes = borrador.lineas.some(
-    (l) => l.incluir && faltantes(l).length > 0,
-  );
+  const conFaltantes = lineas.some((l) => l.incluir && faltantes(l).length > 0);
+  const soloDescartar = esError || lineas.length === 0;
+  const etiquetaEstado =
+    esError ? "No se pudo leer" : conFaltantes ? "Faltan datos" : "Lista para cargar";
 
   return (
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="text-base">{borrador.resumen}</CardTitle>
+          <CardTitle className="text-base">{borrador.resumen || "Foto"}</CardTitle>
           <Badge variant={soloLectura ? "outline" : "secondary"}>
-            {borrador.estado.toLowerCase().replace("_", " ")}
+            {soloLectura ? "Cargada" : etiquetaEstado}
           </Badge>
-          <Badge variant="outline">{borrador.origen.toLowerCase()}</Badge>
+          {borrador.origen === "TELEGRAM" && (
+            <Badge variant="outline">Telegram</Badge>
+          )}
         </div>
         <CardDescription>
           {new Date(borrador.creado).toLocaleString("es-CO")}
@@ -275,37 +270,86 @@ export function BorradorCard({ borrador }: { borrador: BorradorView }) {
           <p className="text-destructive text-sm">{borrador.error}</p>
         )}
 
-        {borrador.preguntas.length > 0 && (
-          <div className="bg-muted/50 rounded-md p-3">
-            <p className="mb-1 text-sm font-medium">Necesito que me confirmes:</p>
-            <ul className="list-disc space-y-1 pl-5 text-sm">
-              {borrador.preguntas.map((p) => (
-                <li key={p}>{p}</li>
+        {soloLectura ? (
+          lineas.length > 0 ? (
+            <ul>
+              {lineas.map((linea) => (
+                <li
+                  key={linea.id}
+                  className="flex flex-wrap items-center gap-2 border-t py-2 text-sm"
+                >
+                  <span className="font-medium">{ETIQUETA_TIPO[linea.tipo]}</span>
+                  <span>{linea.descripcion || "sin descripción"}</span>
+                  <span className="tabular-nums">
+                    {linea.valor === null ? "sin valor" : formatCOP(linea.valor)}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {linea.fecha ?? "sin fecha"}
+                  </span>
+                  {!linea.incluir && <Badge variant="outline">no cargada</Badge>}
+                </li>
               ))}
             </ul>
-          </div>
-        )}
-
-        {borrador.lineas.length > 0 ? (
-          <ul>
-            {borrador.lineas.map((l) => (
-              <LineaForm key={l.id} linea={l} soloLectura={soloLectura} />
-            ))}
-          </ul>
+          ) : null
         ) : (
-          !esError && (
-            <p className="text-muted-foreground text-sm">
-              No encontré registros para cargar en esta foto.
-            </p>
-          )
-        )}
+          <>
+            {borrador.preguntas.length > 0 && conFaltantes && (
+              <p className="text-muted-foreground text-sm">
+                Complete lo marcado en ámbar. Si un dato no está en la foto,
+                escríbalo.
+              </p>
+            )}
 
-        {!soloLectura && (
-          <BotonesBorrador
-            borradorId={borrador.id}
-            conFaltantes={conFaltantes}
-            soloDescartar={esError || borrador.lineas.length === 0}
-          />
+            {lineas.length > 0 ? (
+              <form action={accionCargar} className="space-y-3">
+                <input type="hidden" name="borradorId" value={borrador.id} />
+                <ul>
+                  {lineas.map((linea) => (
+                    <LineaCampos
+                      key={linea.id}
+                      linea={linea}
+                      onChange={(proxima) =>
+                        setLineas((prev) =>
+                          prev.map((l) => (l.id === proxima.id ? proxima : l)),
+                        )
+                      }
+                    />
+                  ))}
+                </ul>
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                  {!soloDescartar && (
+                    <Button type="submit" disabled={cargando || conFaltantes}>
+                      {cargando ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Check className="size-4" />
+                      )}
+                      Cargar
+                    </Button>
+                  )}
+                  {conFaltantes && (
+                    <span className="text-xs text-amber-600 dark:text-amber-400">
+                      Complete lo que falta para cargar.
+                    </span>
+                  )}
+                </div>
+              </form>
+            ) : (
+              !esError && (
+                <p className="text-muted-foreground text-sm">
+                  No encontré nada para cargar en esta foto.
+                </p>
+              )
+            )}
+
+            <form action={accionDescartar}>
+              <input type="hidden" name="borradorId" value={borrador.id} />
+              <Button type="submit" variant="ghost" disabled={descartando}>
+                <Trash2 className="size-4" />
+                Descartar
+              </Button>
+            </form>
+          </>
         )}
       </CardContent>
     </Card>

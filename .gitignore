@@ -50,6 +50,10 @@ prisma/schema.prisma.bak
 prisma/backups/
 .atl/
 
+# Verification run state and UI proof images (keep the skills, not the runs)
+.cursor/skills/verify-mi-caja/.run/
+.cursor/skills/verify-mi-caja/artifacts/
+
 # Feature documents de ODD (son temporales por fase)
 odd/
 cmp.ts

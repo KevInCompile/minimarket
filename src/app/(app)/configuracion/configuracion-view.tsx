@@ -29,12 +29,6 @@ const DIAS = [
   { valor: 28, texto: "28" },
 ];
 
-/**
- * Formulario del día de corte del período contable.
- *
- * El día de corte define cuándo se reinician los datos que se ven en el
- * balance. Con corte 15, el período va del 15 de un mes al 14 del siguiente.
- */
 export function DiaCorteForm({ diaCorteActual }: { diaCorteActual: number }) {
   const [state, action, pending] = useActionState(
     guardarDiaCorteAction,

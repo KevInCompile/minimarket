@@ -3,23 +3,19 @@ import { requireTiendaId, requireValidUser } from "@/lib/auth-guard";
 import { toISODate } from "@/lib/dates";
 import { IngestaView, type BorradorView } from "./ingesta-view";
 
-/** Cuántos borradores se traen: es una bandeja de trabajo, no un histórico. */
 const MAX_BORRADORES = 30;
 
 export default async function IngestaPage() {
-  // Cualquier usuario válido puede mandar la foto: el cajero es justamente
-  // quien tiene la factura en la mano.
   await requireValidUser();
   const tiendaId = await requireTiendaId();
 
   const borradores = await prisma.ingestaBorrador.findMany({
-    where: { tiendaId },
+    where: { tiendaId, estado: { not: "DESCARTADO" } },
     include: { lineas: { orderBy: { orden: "asc" } } },
     orderBy: { createdAt: "desc" },
     take: MAX_BORRADORES,
   });
 
-  // Las fechas se serializan a ISO: los client components no reciben Date.
   const rows: BorradorView[] = borradores.map((b) => ({
     id: b.id,
     origen: b.origen,

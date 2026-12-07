@@ -77,9 +77,11 @@ pnpm dev
 | `DATABASE_URL` | Connection string de Postgres (local o Neon) | `postgresql://user:pwd@host/db?sslmode=require` |
 | `AUTH_SECRET` | String aleatorio de 32+ chars para firmar JWTs | Generar con `openssl rand -base64 32` |
 | `AUTH_TRUST_HOST` | Requerido en deploys no-locales (Vercel, etc.) | `true` |
-| `ANTHROPIC_API_KEY` | Clave de Anthropic para leer las fotos (`/ingesta` y el bot) | `sk-ant-...` |
-| `ANTHROPIC_MODEL` | Modelo de visión a usar (opcional) | `claude-sonnet-4-5` |
+| `GROK_API_KEY` | Clave de Grok (xAI) para leer las fotos (`/ingesta` y el bot) | `xai-...` |
+| `GROK_MODEL` | Modelo de visión a usar (opcional) | `grok-4.6` |
+| `GROK_REASONING_EFFORT` | Esfuerzo de razonamiento (opcional) | `low` |
 | `TELEGRAM_BOT_TOKEN` | Token del bot, lo da @BotFather (opcional: sin él, solo la app) | `123456:ABC-DEF...` |
+| `TELEGRAM_BOT_USERNAME` | Usuario del bot, para el enlace “Abrir el bot” en Configuración (opcional) | `mi_caja_bot` |
 | `TELEGRAM_WEBHOOK_SECRET` | Secreto que Telegram manda en cada request al webhook | Generar con `openssl rand -hex 16` |
 
 > **Importante:** `.env` está en `.gitignore`. NO commitear las credenciales.
@@ -253,7 +255,7 @@ persona toca "Cargar".
 - **Vincular el bot**: en Configuración se genera un código de 6 caracteres
   (vence en 15 minutos) y se le manda al bot. Un chat sin vincular no puede
   cargar nada.
-- **Modelo de visión**: Anthropic Claude, detrás de la interfaz
+- **Modelo de visión**: Grok (xAI), detrás de la interfaz
   `LectorDeFotos` (`src/lib/vision/`). Cambiar de proveedor es escribir otro
   adaptador.
 

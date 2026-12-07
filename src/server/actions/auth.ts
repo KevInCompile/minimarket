@@ -26,7 +26,7 @@ export async function loginAction(
       if (e.type === "CredentialsSignin") {
         return { ok: false, error: "Correo o contraseña incorrectos.", ts: Date.now() };
       }
-      return { ok: false, error: "No se pudo iniciar sesión. Intentá de nuevo.", ts: Date.now() };
+      return { ok: false, error: "No se pudo iniciar sesión. Intente de nuevo.", ts: Date.now() };
     }
     // signIn redirige con NEXT_REDIRECT cuando es exitoso — hay que relanzar.
     throw e;
