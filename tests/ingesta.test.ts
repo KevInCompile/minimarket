@@ -11,7 +11,10 @@ import {
   faltantesDeLinea,
   validaConfirmacion,
   preguntasSinLinea,
+  aplicarRespuesta,
+  aplicarRespuestas,
   UMBRAL_CONFIANZA,
+  type LineaNormalizada,
   type LineaConfirmable,
 } from "../src/lib/ingesta";
 import { PROMPT_LECTURA, extraeJSON } from "../src/lib/vision/lector";
@@ -473,11 +476,116 @@ describe("preguntasSinLinea", () => {
   });
 });
 
+function linea(parcial: Partial<LineaNormalizada> & Pick<LineaNormalizada, "tipo">): LineaNormalizada {
+  return {
+    orden: 0,
+    fecha: HOY,
+    descripcion: "Bavaria",
+    valor: 45000,
+    cajaApertura: null,
+    efectivoGuardado: null,
+    pagadoCon: "CAJA",
+    saleDe: null,
+    tipoRetiro: null,
+    nota: null,
+    confianza: 90,
+    incluir: true,
+    ...parcial,
+  };
+}
+
+describe("aplicarRespuesta", () => {
+  it("escribe el valor en la línea que se nombra", () => {
+    const base = linea({ tipo: "GASTO", valor: null });
+    const r = aplicarRespuesta([base], ["Línea 1: falta el valor."], "1 45000", HOY);
+    expect(r.cambio).toBe("Línea 1: 45000");
+    expect(r.lineas[0].valor).toBe(45000);
+    expect(r.preguntas).toEqual([]);
+  });
+
+  it("si solo hay una línea incompleta, acepta el dato sin número", () => {
+    const base = linea({ tipo: "GASTO", descripcion: "" });
+    const r = aplicarRespuesta([base], ["Línea 1: falta el proveedor."], "Alpina", HOY);
+    expect(r.lineas[0].descripcion).toBe("Alpina");
+    expect(r.preguntas).toEqual([]);
+  });
+
+  it("no adivina la línea cuando faltan varias", () => {
+    const a = linea({ tipo: "GASTO", valor: null });
+    const b = linea({ tipo: "RETIRO", orden: 1, descripcion: "", saleDe: null, pagadoCon: null });
+    const r = aplicarRespuesta(
+      [a, b],
+      ["Línea 1: falta el valor.", "Línea 2: falta la descripción."],
+      "45000",
+      HOY,
+    );
+    expect(r.cambio).toBeNull();
+    expect(r.lineas[0].valor).toBeNull();
+  });
+
+  it("aplica varias líneas en un solo mensaje", () => {
+    const a = linea({ tipo: "GASTO", valor: null });
+    const b = linea({ tipo: "TRANSFERENCIA", orden: 1, descripcion: "", valor: null, pagadoCon: null });
+    const r = aplicarRespuestas(
+      [a, b],
+      ["Línea 1: falta el valor.", "Línea 2: falta el valor."],
+      "1 45000\n2 120000",
+      HOY,
+    );
+    expect(r.lineas.map((l) => l.valor)).toEqual([45000, 120000]);
+    expect(r.preguntas).toEqual([]);
+  });
+
+  it("un sí no inventa el dato que falta", () => {
+    const base = linea({ tipo: "GASTO", valor: null });
+    const r = aplicarRespuesta([base], ["Línea 1: no vi con qué se pagó, propuse caja del día, ¿está bien?"], "sí", HOY);
+    expect(r.lineas[0].valor).toBeNull();
+    expect(r.preguntas).toEqual(["Línea 1: falta el valor."]);
+  });
+
+  it("completa el cierre: primero la caja y después el efectivo, incluso en cero", () => {
+    const base = linea({
+      tipo: "CIERRE",
+      descripcion: "Cierre de caja",
+      valor: null,
+      pagadoCon: null,
+      efectivoGuardado: null,
+    });
+    const caja = aplicarRespuesta([base], ["Línea 1: falta el valor."], "1 210000", HOY);
+    expect(caja.lineas[0].valor).toBe(210000);
+    const efectivo = aplicarRespuesta(caja.lineas, caja.preguntas, "1 0", HOY);
+    expect(efectivo.lineas[0].efectivoGuardado).toBe(0);
+    expect(efectivo.preguntas).toEqual([]);
+  });
+});
+
+describe("cierre en la lectura", () => {
+  it("reconoce el cuadre y pregunta lo que no se ve", () => {
+    const n = normalizaLectura(
+      {
+        resumen: "Cierre del jueves",
+        lineas: [{ tipo: "cierre de caja", fecha: "04/12/2026", valor: "210.000", confianza: 90 }],
+        preguntas: [],
+      },
+      HOY,
+    );
+    expect(n.lineas[0]).toMatchObject({
+      tipo: "CIERRE",
+      valor: 210000,
+      efectivoGuardado: null,
+      descripcion: "Cierre de caja",
+    });
+    expect(n.preguntas.join(" ")).toMatch(/efectivo guardado/i);
+  });
+});
+
 describe("prompt de lectura", () => {
   it("le prohíbe al modelo inventar datos y le exige preguntar", () => {
     expect(PROMPT_LECTURA.toLowerCase()).toContain("no inventes");
     expect(PROMPT_LECTURA.toLowerCase()).toContain("pregunta");
     expect(PROMPT_LECTURA).toContain("JSON");
+    expect(PROMPT_LECTURA).toContain("cierre");
+    expect(PROMPT_LECTURA).toContain("transferencia");
   });
 });
 

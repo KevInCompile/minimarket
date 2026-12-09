@@ -15,8 +15,9 @@ export type LectorDeFotos = {
 };
 
 export const PROMPT_LECTURA = `Es el asistente de carga de un minimarket colombiano.
-Recibe la foto de una factura, un recibo, un comprobante de transferencia o una
-anotación a mano, y tiene que proponer los registros que habría que cargar.
+Recibe la foto de la planilla del día, el cierre de caja, una factura, un
+recibo, un comprobante de transferencia o una anotación a mano, y tiene que
+proponer los registros que habría que cargar.
 
 Responda SOLO con un objeto JSON válido, sin texto alrededor, con esta forma:
 
@@ -24,10 +25,12 @@ Responda SOLO con un objeto JSON válido, sin texto alrededor, con esta forma:
   "resumen": "una frase de qué es la foto",
   "lineas": [
     {
-      "tipo": "gasto" | "retiro" | "transferencia",
+      "tipo": "gasto" | "retiro" | "transferencia" | "cierre",
       "fecha": "DD/MM/AAAA",
-      "descripcion": "proveedor del gasto o concepto del retiro",
+      "descripcion": "proveedor del gasto, concepto del retiro, o Cierre de caja",
       "valor": "45.000",
+      "cajaApertura": "plata con la que abrió la caja, solo en un cierre",
+      "efectivoGuardado": "efectivo que se guardó, solo en un cierre",
       "pagadoCon": "caja" | "efectivo" | "transferencia",
       "saleDe": "efectivo" | "caja" | "transferencia",
       "tipoRetiro": "arriendo" | "nomina" | "servicios" | "impuestos" | "prestamo" | "retiro_personal" | "otro",
@@ -45,6 +48,10 @@ Reglas:
 - "confianza" es un número de 0 a 100: qué tan seguro está de esa línea completa.
 - Los valores son pesos colombianos; cópielos tal como aparecen en la foto.
 - "pagadoCon" aplica solo a gastos; "saleDe" y "tipoRetiro" solo a retiros.
+- Si la foto es el registro del día, devuelva una línea por cada gasto, cada
+  retiro, la transferencia del día si aparece, y una línea "cierre" si se ve
+  el cuadre. En el cierre, "valor" es la caja al cierre. "efectivoGuardado" es
+  el efectivo que se guardó. "cajaApertura" es con cuánto abrió, solo si se ve.
 - Si el nombre del proveedor coincide con uno de los proveedores conocidos que le
   paso, use exactamente ese nombre.
 - Una foto puede tener varios registros: devuelva una línea por cada uno.

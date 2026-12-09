@@ -15,7 +15,8 @@ import { SubirFoto } from "./subir-foto";
 export type LineaView = {
   id: string;
   orden: number;
-  tipo: "GASTO" | "RETIRO" | "TRANSFERENCIA";
+  tipo: "GASTO" | "RETIRO" | "TRANSFERENCIA" | "CIERRE";
+  efectivoGuardado: number | null;
   /** ISO `YYYY-MM-DD`, o null si el modelo no la leyó. */
   fecha: string | null;
   descripcion: string;

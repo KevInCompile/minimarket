@@ -6,7 +6,7 @@ import {
 import type { PagadoCon, SaleDe } from "@prisma/client";
 
 const FECHA = new Date(Date.UTC(2026, 11, 4));
-const TIPOS: TipoRegistro[] = ["GASTO", "RETIRO", "TRANSFERENCIA"];
+const TIPOS: TipoRegistro[] = ["GASTO", "RETIRO", "TRANSFERENCIA", "CIERRE"];
 
 function completo(linea: LineaConfirmable): string[] {
   const faltan: string[] = [];
@@ -19,6 +19,9 @@ function completo(linea: LineaConfirmable): string[] {
   if (linea.tipo === "RETIRO") {
     if (!linea.descripcion.trim()) faltan.push("la descripción");
     if (!linea.saleDe) faltan.push("de dónde sale la plata");
+  }
+  if (linea.tipo === "CIERRE" && linea.efectivoGuardado == null) {
+    faltan.push("el efectivo guardado");
   }
   return faltan;
 }

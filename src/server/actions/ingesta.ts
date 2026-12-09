@@ -36,6 +36,13 @@ function cambiosDeLinea(formData: FormData, lineaId: string): CambiosLinea {
   if (formData.has(campo("valor"))) {
     cambios.valor = parsearValorCOP(formData.get(campo("valor"))?.toString() ?? "");
   }
+  if (formData.has(campo("efectivoGuardado"))) {
+    const digits = (formData.get(campo("efectivoGuardado"))?.toString() ?? "").replace(
+      /[^\d]/g,
+      "",
+    );
+    cambios.efectivoGuardado = digits === "" ? null : Number(digits);
+  }
   if (formData.has(campo("pagadoCon"))) {
     cambios.pagadoCon = normalizaPagadoCon(formData.get(campo("pagadoCon"))?.toString());
   }

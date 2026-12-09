@@ -30,6 +30,7 @@ const ETIQUETA_TIPO: Record<LineaView["tipo"], string> = {
   GASTO: "Gasto",
   RETIRO: "Retiro",
   TRANSFERENCIA: "Transferencia",
+  CIERRE: "Cierre",
 };
 
 const TIPOS_RETIRO = Object.entries(ETIQUETA_TIPO_RETIRO) as [
@@ -55,6 +56,7 @@ function faltantes(linea: LineaView): string[] {
     fecha: linea.fecha ? new Date(`${linea.fecha}T00:00:00Z`) : null,
     descripcion: linea.descripcion,
     valor: linea.valor,
+    efectivoGuardado: linea.efectivoGuardado,
     pagadoCon: linea.pagadoCon,
     saleDe: linea.saleDe,
     incluir: linea.incluir,
@@ -105,6 +107,7 @@ function LineaCampos({
           />
         </div>
 
+        {linea.tipo !== "CIERRE" && (
         <div className="col-span-2 space-y-1">
           <Label htmlFor={name("descripcion")} className="text-xs">
             {linea.tipo === "GASTO" ? "Proveedor" : "Descripción"}
@@ -117,10 +120,11 @@ function LineaCampos({
             onChange={(e) => onChange({ ...linea, descripcion: e.target.value })}
           />
         </div>
+        )}
 
         <div className="space-y-1">
           <Label htmlFor={name("valor")} className="text-xs">
-            Valor
+            {linea.tipo === "CIERRE" ? "Caja al cierre" : "Valor"}
           </Label>
           <Input
             id={name("valor")}
@@ -134,6 +138,28 @@ function LineaCampos({
             }}
           />
         </div>
+
+        {linea.tipo === "CIERRE" && (
+          <div className="space-y-1">
+            <Label htmlFor={name("efectivoGuardado")} className="text-xs">
+              Efectivo guardado
+            </Label>
+            <Input
+              id={name("efectivoGuardado")}
+              name={name("efectivoGuardado")}
+              inputMode="numeric"
+              className="tabular-nums"
+              value={linea.efectivoGuardado ?? ""}
+              onChange={(e) => {
+                const n = e.target.value.replace(/[^\d]/g, "");
+                onChange({
+                  ...linea,
+                  efectivoGuardado: n === "" ? null : Number(n),
+                });
+              }}
+            />
+          </div>
+        )}
 
         {linea.tipo === "GASTO" && (
           <div className="space-y-1">

@@ -4,13 +4,15 @@ import { formatCOP } from "./format";
 
 export const UMBRAL_CONFIANZA = 70;
 
-export type TipoRegistro = "GASTO" | "RETIRO" | "TRANSFERENCIA";
+export type TipoRegistro = "GASTO" | "RETIRO" | "TRANSFERENCIA" | "CIERRE";
 
 export type LineaCruda = {
   tipo?: string;
   fecha?: string;
   descripcion?: string;
   valor?: string | number;
+  cajaApertura?: string | number;
+  efectivoGuardado?: string | number;
   pagadoCon?: string;
   saleDe?: string;
   tipoRetiro?: string;
@@ -30,6 +32,8 @@ export type LineaNormalizada = {
   fecha: Date | null;
   descripcion: string;
   valor: number | null;
+  cajaApertura: number | null;
+  efectivoGuardado: number | null;
   pagadoCon: PagadoCon | null;
   saleDe: SaleDe | null;
   tipoRetiro: TipoRetiro | null;
@@ -135,9 +139,18 @@ export function parsearFechaIngesta(raw: unknown, hoy: Date): Date | null {
   return fecha;
 }
 
+function parsearPesos(raw: unknown): number | null {
+  const n = parsearValorCOP(raw);
+  if (n !== null) return n;
+  if (typeof raw === "number" && raw === 0) return 0;
+  if (typeof raw === "string" && /^[$€\s]*0+([.,]0+)?$/.test(raw.trim())) return 0;
+  return null;
+}
+
 export function normalizaTipo(raw: unknown): TipoRegistro | null {
   const k = minusculasSinAcento(raw);
   if (!k) return null;
+  if (/(cierre|arqueo|cuadre)/.test(k)) return "CIERRE";
   if (/(gasto|compra|factura|proveedor)/.test(k)) return "GASTO";
   if (/(retiro|pago de|egreso)/.test(k)) return "RETIRO";
   if (/(transferencia|nequi|daviplata|consignacion)/.test(k)) {
@@ -212,8 +225,8 @@ export function normalizaLectura(
       pregunta(
         nro,
         visto
-          ? `no reconocí el tipo "${visto}", ¿es gasto, retiro o transferencia?`
-          : "no pude ver si es gasto, retiro o transferencia, ¿cuál es?",
+          ? `no reconocí el tipo "${visto}", ¿es gasto, retiro, transferencia o cierre?`
+          : "no pude ver si es gasto, retiro, transferencia o cierre, ¿cuál es?",
       );
       continue;
     }
@@ -222,9 +235,20 @@ export function normalizaLectura(
     if (!fecha) pregunta(nro, "no pude leer la fecha, ¿de qué día es?");
 
     const valor = parsearValorCOP(cr.valor);
-    if (valor === null) pregunta(nro, "no pude leer el valor, ¿cuánto fue?");
+    const cajaApertura = parsearPesos(cr.cajaApertura);
+    const efectivoGuardado = parsearPesos(cr.efectivoGuardado);
+    if (valor === null && tipo !== "CIERRE") {
+      pregunta(nro, "no pude leer el valor, ¿cuánto fue?");
+    }
+    if (tipo === "CIERRE" && valor === null) {
+      pregunta(nro, "no pude leer la caja al cierre, ¿cuánto quedó?");
+    }
+    if (tipo === "CIERRE" && efectivoGuardado === null) {
+      pregunta(nro, "no pude leer el efectivo guardado, ¿cuánto es?");
+    }
 
-    const descripcion = textoOVacio(cr.descripcion);
+    const descripcion =
+      textoOVacio(cr.descripcion) || (tipo === "CIERRE" ? "Cierre de caja" : "");
     if (!descripcion && tipo === "GASTO") {
       pregunta(nro, "no pude leer el proveedor, ¿cuál es?");
     }
@@ -268,6 +292,8 @@ export function normalizaLectura(
       fecha,
       descripcion,
       valor,
+      cajaApertura,
+      efectivoGuardado,
       pagadoCon,
       saleDe,
       tipoRetiro,
@@ -298,6 +324,8 @@ export type LineaConfirmable = {
   fecha: Date | null;
   descripcion: string;
   valor: number | null;
+  cajaApertura?: number | null;
+  efectivoGuardado?: number | null;
   pagadoCon: PagadoCon | null;
   saleDe: SaleDe | null;
   incluir: boolean;
@@ -315,6 +343,9 @@ export function faltantesDeLinea(linea: LineaConfirmable): string[] {
   if (linea.tipo === "RETIRO") {
     if (!linea.descripcion.trim()) faltan.push("la descripción");
     if (!linea.saleDe) faltan.push("de dónde sale la plata");
+  }
+  if (linea.tipo === "CIERRE" && linea.efectivoGuardado == null) {
+    faltan.push("el efectivo guardado");
   }
   return faltan;
 }
@@ -380,7 +411,179 @@ const ETIQUETA_TIPO: Record<TipoRegistro, string> = {
   GASTO: "Gasto",
   RETIRO: "Retiro",
   TRANSFERENCIA: "Transferencia",
+  CIERRE: "Cierre",
 };
+
+const RESPUESTA_SI = /^(si|ok|esta bien|correcto|de acuerdo)$/;
+
+export type ResultadoRespuesta = {
+  lineas: LineaNormalizada[];
+  preguntas: string[];
+  cambio: string | null;
+};
+
+function esMedioDePago(dato: string): boolean {
+  return /^(caja|efectivo|transferencia|nequi|daviplata|consignacion)$/.test(
+    minusculasSinAcento(dato),
+  );
+}
+
+function tipoRetiroExplicito(dato: string): TipoRetiro | null {
+  const clave = minusculasSinAcento(dato);
+  if (clave === "otro") return "OTRO";
+  const tipo = normalizaTipoRetiro(dato);
+  if (!tipo || tipo === "OTRO") return null;
+  if (
+    clave === "arriendo" ||
+    clave === "alquiler" ||
+    clave === "nomina" ||
+    clave === "sueldo" ||
+    clave === "salario" ||
+    clave === "servicios" ||
+    clave === "servicio" ||
+    clave === "impuestos" ||
+    clave === "impuesto" ||
+    clave === "dian" ||
+    clave === "prestamo" ||
+    clave === "deuda" ||
+    clave === "personal" ||
+    clave === "retiro personal"
+  ) {
+    return tipo;
+  }
+  return null;
+}
+
+function huecoDeLinea(linea: LineaNormalizada, dato: string, hoy: Date): LineaNormalizada | null {
+  const siguiente = { ...linea };
+  const clave = minusculasSinAcento(dato);
+  if (RESPUESTA_SI.test(clave)) return siguiente;
+
+  const fecha = parsearFechaIngesta(dato, hoy);
+  const pesos = parsearPesos(dato);
+
+  if (!siguiente.fecha && fecha) {
+    siguiente.fecha = fecha;
+    return siguiente;
+  }
+  if (siguiente.tipo === "CIERRE") {
+    if (siguiente.valor == null && pesos != null) {
+      siguiente.valor = pesos;
+      return siguiente;
+    }
+    if (siguiente.efectivoGuardado == null && pesos != null) {
+      siguiente.efectivoGuardado = pesos;
+      return siguiente;
+    }
+    if (siguiente.cajaApertura == null && pesos != null) {
+      siguiente.cajaApertura = pesos;
+      return siguiente;
+    }
+    return null;
+  }
+  if ((siguiente.valor == null || siguiente.valor <= 0) && pesos != null) {
+    siguiente.valor = pesos;
+    return siguiente;
+  }
+  if (siguiente.tipo === "GASTO") {
+    const pago = normalizaPagadoCon(dato);
+    if (pago && esMedioDePago(dato)) {
+      siguiente.pagadoCon = pago;
+      return siguiente;
+    }
+    if (!siguiente.descripcion.trim() && !fecha && pesos == null) {
+      siguiente.descripcion = dato.trim();
+      return siguiente;
+    }
+  }
+  if (siguiente.tipo === "RETIRO") {
+    const sale = normalizaSaleDe(dato);
+    if (sale && esMedioDePago(dato) && !siguiente.saleDe) {
+      siguiente.saleDe = sale;
+      return siguiente;
+    }
+    if (!siguiente.descripcion.trim() && !fecha && pesos == null && !esMedioDePago(dato)) {
+      siguiente.descripcion = dato.trim();
+      return siguiente;
+    }
+    const tipo = tipoRetiroExplicito(dato);
+    if (tipo) {
+      siguiente.tipoRetiro = tipo;
+      return siguiente;
+    }
+    if (sale && esMedioDePago(dato)) {
+      siguiente.saleDe = sale;
+      return siguiente;
+    }
+  }
+  return null;
+}
+
+function preguntasDeLinea(linea: LineaNormalizada, nro: number): string[] {
+  return faltantesDeLinea(linea).map((falta) => `Línea ${nro}: falta ${falta}.`);
+}
+
+export function aplicarRespuesta(
+  lineas: LineaNormalizada[],
+  preguntas: string[],
+  texto: string,
+  hoy: Date,
+): ResultadoRespuesta {
+  const limpio = texto.trim();
+  if (!limpio) return { lineas, preguntas, cambio: null };
+
+  const marcado = limpio.match(/^(?:l[ií]nea\s*)?(\d+)\s*[:\-]?\s+(.+)$/i);
+  let nro = marcado ? Number(marcado[1]) : null;
+  const dato = (marcado ? marcado[2] : limpio).trim();
+
+  if (nro == null) {
+    const conPregunta = lineas
+      .map((linea, i) => i + 1)
+      .filter((n) => preguntas.some((p) => p.startsWith(`Línea ${n}:`)));
+    if (conPregunta.length === 1) nro = conPregunta[0];
+  }
+  if (nro == null || nro < 1 || nro > lineas.length) {
+    return { lineas, preguntas, cambio: null };
+  }
+
+  const actual = lineas[nro - 1];
+  const ajustada = huecoDeLinea(actual, dato, hoy);
+  if (!ajustada) return { lineas, preguntas, cambio: null };
+  if (JSON.stringify(ajustada) === JSON.stringify(actual) && !RESPUESTA_SI.test(minusculasSinAcento(dato))) {
+    return { lineas, preguntas, cambio: null };
+  }
+
+  const siguientes = lineas.map((linea, i) => (i === nro - 1 ? ajustada : linea));
+  const otras = preguntasSinLinea(preguntas, nro);
+  const propias = preguntasDeLinea(ajustada, nro);
+  return {
+    lineas: siguientes,
+    preguntas: [...otras, ...propias],
+    cambio: `Línea ${nro}: ${dato}`,
+  };
+}
+
+export function aplicarRespuestas(
+  lineas: LineaNormalizada[],
+  preguntas: string[],
+  texto: string,
+  hoy: Date,
+): ResultadoRespuesta {
+  const trozos = texto
+    .split(/\n+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const partes = trozos.length > 1 ? trozos : [texto.trim()];
+  let actual = { lineas, preguntas };
+  const cambios: string[] = [];
+  for (const parte of partes) {
+    const r = aplicarRespuesta(actual.lineas, actual.preguntas, parte, hoy);
+    if (!r.cambio) return { ...actual, cambio: null };
+    actual = { lineas: r.lineas, preguntas: r.preguntas };
+    cambios.push(r.cambio);
+  }
+  return { ...actual, cambio: cambios.join("\n") };
+}
 
 function fechaCorta(fecha: Date | null): string {
   if (!fecha) return "fecha pendiente";
@@ -399,6 +602,9 @@ export function resumenLineas(lineas: LineaNormalizada[]): string {
       ];
       if (l.pagadoCon) partes.push(l.pagadoCon.toLowerCase());
       if (l.saleDe) partes.push(`sale de ${l.saleDe.toLowerCase()}`);
+      if (l.tipo === "CIERRE" && l.efectivoGuardado != null) {
+        partes.push(`guardado ${formatCOP(l.efectivoGuardado)}`);
+      }
       partes.push(fechaCorta(l.fecha));
       return partes.join(" · ");
     })

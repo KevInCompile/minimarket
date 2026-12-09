@@ -31,6 +31,7 @@ export default async function IngestaPage() {
       fecha: l.fecha ? toISODate(l.fecha) : null,
       descripcion: l.descripcion,
       valor: l.valor,
+      efectivoGuardado: l.efectivoGuardado,
       pagadoCon: l.pagadoCon,
       saleDe: l.saleDe,
       tipoRetiro: l.tipoRetiro,

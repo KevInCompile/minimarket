@@ -237,6 +237,7 @@ enum TipoRegistro {
   GASTO
   RETIRO
   TRANSFERENCIA
+  CIERRE
 }
 
 model IngestaBorrador {
@@ -273,6 +274,8 @@ model IngestaLinea {
   fecha       DateTime?       @db.Date
   descripcion String
   valor       Int?
+  cajaApertura     Int?
+  efectivoGuardado Int?
   pagadoCon   PagadoCon?
   saleDe      SaleDe?
   tipoRetiro  TipoRetiro?

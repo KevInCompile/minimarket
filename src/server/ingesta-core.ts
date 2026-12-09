@@ -1,12 +1,16 @@
 import { prisma } from "@/lib/db";
 import { toISODate } from "@/lib/dates";
 import {
+  aplicarRespuestas,
   normalizaLectura,
   preguntasSinLinea,
+  resumenLineas,
   validaConfirmacion,
   type LecturaCruda,
   type LineaConfirmable,
+  type LineaNormalizada,
 } from "@/lib/ingesta";
+import { cajaAperturaPorDefecto, cierreEstaCargado } from "@/lib/cierre";
 import { lectorActivo } from "@/lib/vision";
 import type { EstadoIngesta, OrigenIngesta, Prisma } from "@prisma/client";
 
@@ -81,6 +85,8 @@ export async function crearBorradorDesdeImagen(args: {
           fecha: l.fecha,
           descripcion: l.descripcion,
           valor: l.valor,
+          cajaApertura: l.cajaApertura,
+          efectivoGuardado: l.efectivoGuardado,
           pagadoCon: l.pagadoCon,
           saleDe: l.saleDe,
           tipoRetiro: l.tipoRetiro,
@@ -127,6 +133,8 @@ export async function confirmarBorrador(args: {
     fecha: l.fecha,
     descripcion: l.descripcion,
     valor: l.valor,
+    cajaApertura: l.cajaApertura,
+    efectivoGuardado: l.efectivoGuardado,
     pagadoCon: l.pagadoCon,
     saleDe: l.saleDe,
     incluir: l.incluir,
@@ -194,6 +202,47 @@ export async function confirmarBorrador(args: {
         });
       }
 
+      if (lista.tipo === "CIERRE") {
+        const existente = await tx.cierreDiario.findUnique({
+          where: { fecha_tiendaId: { fecha, tiendaId: args.tiendaId } },
+        });
+        const previos = await tx.cierreDiario.findMany({
+          where: { tiendaId: args.tiendaId, fecha: { lt: fecha } },
+          select: {
+            fecha: true,
+            cajaApertura: true,
+            cajaCierre: true,
+            efectivoGuardado: true,
+            efectivoRealContado: true,
+          },
+        });
+        const sugerida = cajaAperturaPorDefecto(previos, fecha);
+        const apertura =
+          linea.cajaApertura ??
+          (existente && cierreEstaCargado(existente) ? existente.cajaApertura : sugerida);
+        const cierre = await tx.cierreDiario.upsert({
+          where: { fecha_tiendaId: { fecha, tiendaId: args.tiendaId } },
+          update: {
+            cajaCierre: valor,
+            efectivoGuardado: linea.efectivoGuardado ?? existente?.efectivoGuardado ?? 0,
+            cajaApertura: apertura,
+            userIdCierre: args.userId,
+          },
+          create: {
+            fecha,
+            cajaApertura: apertura,
+            cajaCierre: valor,
+            efectivoGuardado: linea.efectivoGuardado ?? 0,
+            tiendaId: args.tiendaId,
+            userIdCierre: args.userId,
+          },
+        });
+        await tx.ingestaLinea.update({
+          where: { id: linea.id },
+          data: { registroId: cierre.id },
+        });
+      }
+
       if (lista.tipo === "TRANSFERENCIA") {
         const transferencia = await tx.transferenciaDia.upsert({
           where: { fecha_tiendaId: { fecha, tiendaId: args.tiendaId } },
@@ -248,7 +297,128 @@ export type CambiosLinea = {
   tipoRetiro?: BorradorConLineas["lineas"][number]["tipoRetiro"];
   nota?: string | null;
   incluir?: boolean;
+  efectivoGuardado?: number | null;
+  cajaApertura?: number | null;
 };
+
+function lineaANormalizada(l: BorradorConLineas["lineas"][number]): LineaNormalizada {
+  return {
+    orden: l.orden,
+    tipo: l.tipo,
+    fecha: l.fecha,
+    descripcion: l.descripcion,
+    valor: l.valor,
+    cajaApertura: l.cajaApertura,
+    efectivoGuardado: l.efectivoGuardado,
+    pagadoCon: l.pagadoCon,
+    saleDe: l.saleDe,
+    tipoRetiro: l.tipoRetiro,
+    nota: l.nota,
+    confianza: l.confianza,
+    incluir: l.incluir,
+  };
+}
+
+export async function responderBorradorDelChat(args: {
+  chatId: string;
+  tiendaId: string;
+  texto: string;
+  hoy?: Date;
+}): Promise<
+  | { ok: false; motivo: "sin_borrador" }
+  | {
+      ok: true;
+      aplicado: boolean;
+      borradorId: string;
+      mensaje: string;
+      tieneLineas: boolean;
+    }
+> {
+  const borrador = await prisma.ingestaBorrador.findFirst({
+    where: {
+      chatId: args.chatId,
+      tiendaId: args.tiendaId,
+      estado: { in: ["PENDIENTE", "NECESITA_DATOS"] },
+    },
+    orderBy: { createdAt: "desc" },
+    include: { lineas: { orderBy: { orden: "asc" } } },
+  });
+  if (!borrador || borrador.lineas.length === 0) {
+    return { ok: false, motivo: "sin_borrador" };
+  }
+
+  const hoy = args.hoy ?? new Date();
+  const aplicado = aplicarRespuestas(
+    borrador.lineas.map(lineaANormalizada),
+    borrador.preguntas,
+    args.texto,
+    hoy,
+  );
+
+  if (!aplicado.cambio) {
+    return {
+      ok: true,
+      aplicado: false,
+      borradorId: borrador.id,
+      tieneLineas: true,
+      mensaje: [
+        "No entendí ese dato.",
+        "",
+        "Responda con el número de la línea y el dato. Ejemplo: 2 45000",
+        "Si falta un solo dato, puede escribirlo directo.",
+        "",
+        resumenLineas(borrador.lineas.map(lineaANormalizada)),
+        ...(borrador.preguntas.length
+          ? ["", ...borrador.preguntas.map((p) => `• ${p}`)]
+          : []),
+      ].join("\n"),
+    };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    for (const linea of aplicado.lineas) {
+      const original = borrador.lineas.find((l) => l.orden === linea.orden);
+      if (!original) continue;
+      await tx.ingestaLinea.update({
+        where: { id: original.id },
+        data: {
+          fecha: linea.fecha,
+          descripcion: linea.descripcion,
+          valor: linea.valor,
+          cajaApertura: linea.cajaApertura,
+          efectivoGuardado: linea.efectivoGuardado,
+          pagadoCon: linea.pagadoCon,
+          saleDe: linea.saleDe,
+          tipoRetiro: linea.tipoRetiro,
+        },
+      });
+    }
+    await tx.ingestaBorrador.update({
+      where: { id: borrador.id },
+      data: {
+        preguntas: aplicado.preguntas,
+        estado: aplicado.preguntas.length > 0 ? "NECESITA_DATOS" : "PENDIENTE",
+        respuestas: { push: args.texto.trim() },
+      },
+    });
+  });
+
+  const partes = ["Listo, actualicé el borrador.", "", resumenLineas(aplicado.lineas)];
+  if (aplicado.preguntas.length > 0) {
+    partes.push("", "Todavía falta:", ...aplicado.preguntas.map((p) => `• ${p}`));
+    partes.push("", "Responda con el número de la línea y el dato. Ejemplo: 2 45000");
+  } else {
+    partes.push("", "Está listo. Toque Cargar para guardarlo en la caja.");
+  }
+
+  return {
+    ok: true,
+    aplicado: true,
+    borradorId: borrador.id,
+    tieneLineas: aplicado.lineas.length > 0,
+    mensaje: partes.join("\n"),
+  };
+}
 
 export async function editarLinea(args: {
   lineaId: string;

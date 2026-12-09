@@ -12,6 +12,7 @@ import {
   confirmarBorrador,
   crearBorradorDesdeImagen,
   descartarBorrador,
+  responderBorradorDelChat,
 } from "@/server/ingesta-core";
 import {
   descargarArchivo,
@@ -24,8 +25,12 @@ export const runtime = "nodejs";
 
 const AYUDA = `Hola. Soy el bot del minimarket.
 
-Envíeme la foto de una factura, un recibo o un comprobante y le propongo los
-registros para cargar. Nada se guarda hasta que usted lo confirme.
+Envíeme la foto del día: la planilla, el cierre, una factura o un recibo.
+Le propongo los gastos, los retiros, la transferencia y el cierre de caja.
+Nada se guarda hasta que usted lo confirme.
+
+Si le pido un dato, responda con el número de la línea y el dato.
+Ejemplo: 2 45000
 
 Si todavía no vinculó este chat, entre a Configuración en la app, genere el
 código y envíemelo aquí.`;
@@ -61,7 +66,7 @@ async function vincularChat(chatId: string, codigo: string): Promise<string> {
     data: { chatId, codigo: null, codigoExpiraAt: null, vinculadoAt: new Date() },
   });
 
-  return "Listo, este chat quedó vinculado. Envíeme la foto de una factura y le propongo los registros.";
+  return "Listo, este chat quedó vinculado. Envíeme la foto del día y le propongo los registros.";
 }
 
 function mensajeDeBorrador(
@@ -72,8 +77,12 @@ function mensajeDeBorrador(
   const partes = [resumen];
   if (lineas.length > 0) partes.push("", resumenLineas(lineas));
   if (preguntas.length > 0) {
-    partes.push("", "Necesito que me confirmes:", ...preguntas.map((p) => `• ${p}`));
-    partes.push("", "Puede corregirlo en la app, en Cargar por foto.");
+    partes.push("", "Falta confirmar:", ...preguntas.map((p) => `• ${p}`));
+    partes.push(
+      "",
+      "Responda con el número de la línea y el dato. Ejemplo: 2 45000",
+      "Si falta un solo dato, puede escribirlo directo.",
+    );
   }
   return partes.join("\n");
 }
@@ -105,6 +114,8 @@ async function manejarFoto(
     fecha: l.fecha,
     descripcion: l.descripcion,
     valor: l.valor,
+    cajaApertura: l.cajaApertura,
+    efectivoGuardado: l.efectivoGuardado,
     pagadoCon: l.pagadoCon,
     saleDe: l.saleDe,
     tipoRetiro: l.tipoRetiro,
@@ -165,7 +176,7 @@ async function manejarCallback(update: {
       chatId,
       r.ok
         ? r.resumen
-        : `No pude cargarlo todavía:\n${r.errores.map((e) => `• ${e}`).join("\n")}\n\nCorrijalo en la app, en Cargar por foto.`,
+        : `No pude cargarlo todavía:\n${r.errores.map((e) => `• ${e}`).join("\n")}\n\nResponda con el número de la línea y el dato. Ejemplo: 2 45000`,
     );
   }
 }
@@ -224,11 +235,23 @@ export async function POST(request: Request): Promise<Response> {
       await enviarMensaje(chatId, await vincularChat(chatId, comando.codigo));
     } else if (!vinculo) {
       await enviarMensaje(chatId, SIN_VINCULO);
-    } else {
-      await enviarMensaje(
+    } else if (comando.tipo === "desconocido" && comando.texto) {
+      const respuesta = await responderBorradorDelChat({
         chatId,
-        "Envíeme la foto de una factura, un recibo o un comprobante y le propongo los registros.",
-      );
+        tiendaId: vinculo.tiendaId,
+        texto: comando.texto,
+      });
+      if (!respuesta.ok) {
+        await enviarMensaje(
+          chatId,
+          "Envíeme la foto del día: la planilla, el cierre, una factura o un recibo.",
+        );
+      } else {
+        await enviarMensaje(chatId, respuesta.mensaje, [
+          { texto: "✅ Cargar", data: `cargar:${respuesta.borradorId}` },
+          { texto: "🗑️ Descartar", data: `descartar:${respuesta.borradorId}` },
+        ]);
+      }
     }
   } catch (e) {
     console.error("[telegram] error procesando update:", e);
