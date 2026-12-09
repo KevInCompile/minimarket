@@ -467,6 +467,13 @@ function huecoDeLinea(linea: LineaNormalizada, dato: string, hoy: Date): LineaNo
     return siguiente;
   }
   if (siguiente.tipo === "CIERRE") {
+    const aperturaDicha = dato.match(/^(?:caja\s+(?:de\s+)?)?apertura\s+(.+)$/i);
+    if (aperturaDicha) {
+      const apertura = parsearPesos(aperturaDicha[1]);
+      if (apertura == null) return null;
+      siguiente.cajaApertura = apertura;
+      return siguiente;
+    }
     if (siguiente.valor == null && pesos != null) {
       siguiente.valor = pesos;
       return siguiente;
@@ -591,6 +598,13 @@ function fechaCorta(fecha: Date | null): string {
   return `${d}/${m}/${a}`;
 }
 
+/** Cómo corregir una apertura que la foto ya trajo y el resumen muestra. */
+export function pistaCajaApertura(lineas: LineaNormalizada[]): string | null {
+  const n = lineas.findIndex((l) => l.tipo === "CIERRE" && l.cajaApertura != null);
+  if (n < 0) return null;
+  return `Para cambiar la caja de apertura, responda con el número de la línea, la palabra apertura y el valor. Ejemplo: ${n + 1} apertura 180000`;
+}
+
 export function resumenLineas(lineas: LineaNormalizada[]): string {
   return lineas
     .map((l, i) => {
@@ -602,6 +616,9 @@ export function resumenLineas(lineas: LineaNormalizada[]): string {
       ];
       if (l.pagadoCon) partes.push(l.pagadoCon.toLowerCase());
       if (l.saleDe) partes.push(`sale de ${l.saleDe.toLowerCase()}`);
+      if (l.tipo === "CIERRE" && l.cajaApertura != null) {
+        partes.push(`apertura ${formatCOP(l.cajaApertura)}`);
+      }
       if (l.tipo === "CIERRE" && l.efectivoGuardado != null) {
         partes.push(`guardado ${formatCOP(l.efectivoGuardado)}`);
       }

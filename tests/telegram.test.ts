@@ -4,6 +4,7 @@ import {
   normalizaCodigo,
   expiracionCodigo,
   codigoVigente,
+  comandoEnChatVinculado,
   parseComandoTelegram,
   chatIdDeUpdate,
   textoDeUpdate,
@@ -77,6 +78,32 @@ describe("parseComandoTelegram", () => {
     expect(parseComandoTelegram("hola")).toEqual({ tipo: "desconocido", texto: "hola" });
     expect(parseComandoTelegram("")).toEqual({ tipo: "desconocido", texto: "" });
     expect(parseComandoTelegram(undefined)).toEqual({ tipo: "desconocido", texto: "" });
+  });
+});
+
+describe("comandoEnChatVinculado", () => {
+  it("trata como corrección lo que parece un código de 6 caracteres", () => {
+    for (const texto of ["2 45000", "210000", "Alpina"]) {
+      const leido = parseComandoTelegram(texto);
+      expect(leido.tipo).toBe("vincular");
+      expect(comandoEnChatVinculado(texto, leido)).toEqual({
+        tipo: "desconocido",
+        texto,
+      });
+    }
+  });
+
+  it("el comando /vincular sigue siendo vinculación", () => {
+    const leido = parseComandoTelegram("/vincular abc234");
+    expect(comandoEnChatVinculado("/vincular abc234", leido)).toEqual({
+      tipo: "vincular",
+      codigo: "ABC234",
+    });
+  });
+
+  it("deja igual un texto que no es código", () => {
+    const leido = parseComandoTelegram("hola");
+    expect(comandoEnChatVinculado("hola", leido)).toEqual(leido);
   });
 });
 

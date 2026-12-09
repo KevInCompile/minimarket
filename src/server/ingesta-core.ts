@@ -4,13 +4,14 @@ import {
   aplicarRespuestas,
   normalizaLectura,
   preguntasSinLinea,
+  pistaCajaApertura,
   resumenLineas,
   validaConfirmacion,
   type LecturaCruda,
   type LineaConfirmable,
   type LineaNormalizada,
 } from "@/lib/ingesta";
-import { cajaAperturaPorDefecto, cierreEstaCargado } from "@/lib/cierre";
+import { cajaAperturaPorDefecto, cierreConfirmadoDesdeLinea } from "@/lib/cierre";
 import { lectorActivo } from "@/lib/vision";
 import type { EstadoIngesta, OrigenIngesta, Prisma } from "@prisma/client";
 
@@ -217,22 +218,28 @@ export async function confirmarBorrador(args: {
           },
         });
         const sugerida = cajaAperturaPorDefecto(previos, fecha);
-        const apertura =
-          linea.cajaApertura ??
-          (existente && cierreEstaCargado(existente) ? existente.cajaApertura : sugerida);
+        const datos = cierreConfirmadoDesdeLinea({
+          cajaCierre: valor,
+          cajaAperturaLeida: linea.cajaApertura,
+          efectivoGuardadoLeido: linea.efectivoGuardado,
+          existente,
+          aperturaSugerida: sugerida,
+        });
         const cierre = await tx.cierreDiario.upsert({
           where: { fecha_tiendaId: { fecha, tiendaId: args.tiendaId } },
           update: {
-            cajaCierre: valor,
-            efectivoGuardado: linea.efectivoGuardado ?? existente?.efectivoGuardado ?? 0,
-            cajaApertura: apertura,
+            cajaCierre: datos.cajaCierre,
+            efectivoGuardado: datos.efectivoGuardado,
+            cajaApertura: datos.cajaApertura,
+            efectivoRealContado: datos.efectivoRealContado,
             userIdCierre: args.userId,
           },
           create: {
             fecha,
-            cajaApertura: apertura,
-            cajaCierre: valor,
-            efectivoGuardado: linea.efectivoGuardado ?? 0,
+            cajaApertura: datos.cajaApertura,
+            cajaCierre: datos.cajaCierre,
+            efectivoGuardado: datos.efectivoGuardado,
+            efectivoRealContado: datos.efectivoRealContado,
             tiendaId: args.tiendaId,
             userIdCierre: args.userId,
           },
@@ -300,6 +307,11 @@ export type CambiosLinea = {
   efectivoGuardado?: number | null;
   cajaApertura?: number | null;
 };
+
+function pistaDe(lineas: LineaNormalizada[]): string[] {
+  const pista = pistaCajaApertura(lineas);
+  return pista ? ["", pista] : [];
+}
 
 function lineaANormalizada(l: BorradorConLineas["lineas"][number]): LineaNormalizada {
   return {
@@ -371,6 +383,7 @@ export async function responderBorradorDelChat(args: {
         ...(borrador.preguntas.length
           ? ["", ...borrador.preguntas.map((p) => `• ${p}`)]
           : []),
+        ...pistaDe(borrador.lineas.map(lineaANormalizada)),
       ].join("\n"),
     };
   }
@@ -410,6 +423,7 @@ export async function responderBorradorDelChat(args: {
   } else {
     partes.push("", "Está listo. Toque Cargar para guardarlo en la caja.");
   }
+  partes.push(...pistaDe(aplicado.lineas));
 
   return {
     ok: true,

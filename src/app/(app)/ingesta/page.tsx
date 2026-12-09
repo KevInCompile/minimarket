@@ -32,6 +32,7 @@ export default async function IngestaPage() {
       descripcion: l.descripcion,
       valor: l.valor,
       efectivoGuardado: l.efectivoGuardado,
+      cajaApertura: l.cajaApertura,
       pagadoCon: l.pagadoCon,
       saleDe: l.saleDe,
       tipoRetiro: l.tipoRetiro,

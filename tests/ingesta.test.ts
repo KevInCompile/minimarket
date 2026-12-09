@@ -7,6 +7,7 @@ import {
   normalizaSaleDe,
   normalizaTipoRetiro,
   normalizaLectura,
+  pistaCajaApertura,
   resumenLineas,
   faltantesDeLinea,
   validaConfirmacion,
@@ -361,6 +362,30 @@ describe("resumenLineas", () => {
     expect(texto).toContain("45.000");
   });
 
+  it("muestra la caja de apertura de un cierre", () => {
+    const texto = resumenLineas([
+      linea({
+        tipo: "CIERRE",
+        descripcion: "Cierre de caja",
+        valor: 210000,
+        pagadoCon: null,
+        cajaApertura: 180000,
+        efectivoGuardado: 50000,
+      }),
+    ]);
+    expect(texto).toContain("apertura");
+    expect(texto).toContain("180.000");
+    expect(texto).toContain("guardado");
+    expect(pistaCajaApertura([
+      linea({
+        tipo: "CIERRE",
+        descripcion: "Cierre de caja",
+        pagadoCon: null,
+        cajaApertura: 180000,
+      }),
+    ])).toContain("1 apertura 180000");
+  });
+
   it("marca el valor pendiente en vez de mostrar cero", () => {
     const n = normalizaLectura(
       { ...CRUDA_LIMPIA, lineas: [{ tipo: "retiro", descripcion: "Arriendo", saleDe: "efectivo", confianza: 90 }] },
@@ -556,6 +581,20 @@ describe("aplicarRespuesta", () => {
     const efectivo = aplicarRespuesta(caja.lineas, caja.preguntas, "1 0", HOY);
     expect(efectivo.lineas[0].efectivoGuardado).toBe(0);
     expect(efectivo.preguntas).toEqual([]);
+  });
+
+  it("corrige la caja de apertura aunque ya tenga un valor", () => {
+    const base = linea({
+      tipo: "CIERRE",
+      descripcion: "Cierre de caja",
+      valor: 210000,
+      pagadoCon: null,
+      cajaApertura: 999000,
+      efectivoGuardado: 0,
+    });
+    const r = aplicarRespuesta([base], [], "1 apertura 180000", HOY);
+    expect(r.lineas[0].cajaApertura).toBe(180000);
+    expect(r.lineas[0].valor).toBe(210000);
   });
 });
 

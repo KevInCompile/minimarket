@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { resumenLineas } from "@/lib/ingesta";
+import { pistaCajaApertura, resumenLineas } from "@/lib/ingesta";
 import {
   chatIdDeUpdate,
   codigoVigente,
   fotoDeUpdate,
+  comandoEnChatVinculado,
   parseComandoTelegram,
   textoDeUpdate,
 } from "@/lib/telegram";
@@ -84,6 +85,8 @@ function mensajeDeBorrador(
       "Si falta un solo dato, puede escribirlo directo.",
     );
   }
+  const pista = pistaCajaApertura(lineas);
+  if (pista) partes.push("", pista);
   return partes.join("\n");
 }
 
@@ -227,7 +230,10 @@ export async function POST(request: Request): Promise<Response> {
       return NextResponse.json({ ok: true });
     }
 
-    const comando = parseComandoTelegram(textoDeUpdate(update));
+    const texto = textoDeUpdate(update);
+    const leido = parseComandoTelegram(texto);
+    const comando =
+      vinculo && texto != null ? comandoEnChatVinculado(texto, leido) : leido;
 
     if (comando.tipo === "ayuda") {
       await enviarMensaje(chatId, AYUDA);
@@ -244,7 +250,9 @@ export async function POST(request: Request): Promise<Response> {
       if (!respuesta.ok) {
         await enviarMensaje(
           chatId,
-          "Envíeme la foto del día: la planilla, el cierre, una factura o un recibo.",
+          leido.tipo === "vincular"
+            ? "Este chat ya estaba vinculado. Envíeme una foto."
+            : "Envíeme la foto del día: la planilla, el cierre, una factura o un recibo.",
         );
       } else {
         await enviarMensaje(chatId, respuesta.mensaje, [

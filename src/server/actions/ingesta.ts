@@ -43,6 +43,13 @@ function cambiosDeLinea(formData: FormData, lineaId: string): CambiosLinea {
     );
     cambios.efectivoGuardado = digits === "" ? null : Number(digits);
   }
+  if (formData.has(campo("cajaApertura"))) {
+    const digits = (formData.get(campo("cajaApertura"))?.toString() ?? "").replace(
+      /[^\d]/g,
+      "",
+    );
+    cambios.cajaApertura = digits === "" ? null : Number(digits);
+  }
   if (formData.has(campo("pagadoCon"))) {
     cambios.pagadoCon = normalizaPagadoCon(formData.get(campo("pagadoCon"))?.toString());
   }

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   cajaAperturaPorDefecto,
   aperturasPorDefecto,
+  cierreConfirmadoDesdeLinea,
   cierreEstaCargado,
   ordenarPorFechaDescendente,
 } from "../src/lib/cierre";
@@ -228,5 +229,80 @@ describe("ordenarPorFechaDescendente", () => {
 
   it("con lista vacía devuelve lista vacía", () => {
     expect(ordenarPorFechaDescendente([])).toEqual([]);
+  });
+});
+
+describe("cierreConfirmadoDesdeLinea", () => {
+  const contado = {
+    ...cargado("2026-09-27", 180000),
+    cajaApertura: 100000,
+    efectivoGuardado: 50000,
+    efectivoRealContado: 438000,
+  };
+
+  it("usa la apertura leída y descarta el conteo si cambia el guardado", () => {
+    expect(
+      cierreConfirmadoDesdeLinea({
+        cajaCierre: 210000,
+        cajaAperturaLeida: 90000,
+        efectivoGuardadoLeido: 80000,
+        existente: contado,
+        aperturaSugerida: 180000,
+      }),
+    ).toEqual({
+      cajaApertura: 90000,
+      cajaCierre: 210000,
+      efectivoGuardado: 80000,
+      efectivoRealContado: null,
+    });
+  });
+
+  it("sin apertura leída respeta la del día ya cerrado", () => {
+    expect(
+      cierreConfirmadoDesdeLinea({
+        cajaCierre: 210000,
+        cajaAperturaLeida: null,
+        efectivoGuardadoLeido: 50000,
+        existente: contado,
+        aperturaSugerida: 180000,
+      }),
+    ).toMatchObject({
+      cajaApertura: 100000,
+      efectivoRealContado: 438000,
+    });
+  });
+
+  it("un día vacío arranca con la caja del día anterior y sin conteo", () => {
+    expect(
+      cierreConfirmadoDesdeLinea({
+        cajaCierre: 210000,
+        cajaAperturaLeida: null,
+        efectivoGuardadoLeido: 0,
+        existente: enBlanco("2026-09-28"),
+        aperturaSugerida: 180000,
+      }),
+    ).toEqual({
+      cajaApertura: 180000,
+      cajaCierre: 210000,
+      efectivoGuardado: 0,
+      efectivoRealContado: null,
+    });
+  });
+
+  it("un día nuevo no inventa un conteo físico", () => {
+    expect(
+      cierreConfirmadoDesdeLinea({
+        cajaCierre: 210000,
+        cajaAperturaLeida: null,
+        efectivoGuardadoLeido: 50000,
+        existente: null,
+        aperturaSugerida: 180000,
+      }),
+    ).toEqual({
+      cajaApertura: 180000,
+      cajaCierre: 210000,
+      efectivoGuardado: 50000,
+      efectivoRealContado: null,
+    });
   });
 });

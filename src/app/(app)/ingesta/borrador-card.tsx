@@ -122,6 +122,32 @@ function LineaCampos({
         </div>
         )}
 
+        {linea.tipo === "CIERRE" && (
+          <div className="space-y-1">
+            <Label htmlFor={name("cajaApertura")} className="text-xs">
+              Caja apertura
+            </Label>
+            <Input
+              id={name("cajaApertura")}
+              name={name("cajaApertura")}
+              inputMode="numeric"
+              className="tabular-nums"
+              value={linea.cajaApertura ?? ""}
+              placeholder="Día anterior"
+              onChange={(e) => {
+                const n = e.target.value.replace(/[^\d]/g, "");
+                onChange({
+                  ...linea,
+                  cajaApertura: n === "" ? null : Number(n),
+                });
+              }}
+            />
+            <p className="text-muted-foreground text-xs">
+              Si la deja vacía, se usa la caja del día anterior.
+            </p>
+          </div>
+        )}
+
         <div className="space-y-1">
           <Label htmlFor={name("valor")} className="text-xs">
             {linea.tipo === "CIERRE" ? "Caja al cierre" : "Valor"}
@@ -309,6 +335,11 @@ export function BorradorCard({ borrador }: { borrador: BorradorView }) {
                   <span className="tabular-nums">
                     {linea.valor === null ? "sin valor" : formatCOP(linea.valor)}
                   </span>
+                  {linea.tipo === "CIERRE" && linea.cajaApertura != null && (
+                    <span className="text-muted-foreground">
+                      apertura {formatCOP(linea.cajaApertura)}
+                    </span>
+                  )}
                   <span className="text-muted-foreground">
                     {linea.fecha ?? "sin fecha"}
                   </span>

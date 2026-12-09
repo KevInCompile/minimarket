@@ -17,6 +17,7 @@ export type LineaView = {
   orden: number;
   tipo: "GASTO" | "RETIRO" | "TRANSFERENCIA" | "CIERRE";
   efectivoGuardado: number | null;
+  cajaApertura: number | null;
   /** ISO `YYYY-MM-DD`, o null si el modelo no la leyó. */
   fecha: string | null;
   descripcion: string;

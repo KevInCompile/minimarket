@@ -59,23 +59,11 @@ export const NAV_SECTIONS: NavSection[] = [
         keywords: ["balance", "resumen", "inicio", "dashboard", "total", "home"],
       },
       {
-        href: "/cierre",
-        label: "Cierre diario",
-        icon: ClipboardCheck,
-        iconClass: "text-sky-600 dark:text-sky-400",
-        keywords: ["cierre", "diario", "dia", "corte", "cuadre", "descuadre", "arqueo"],
-      },
-    ],
-  },
-  {
-    title: "Dinero",
-    items: [
-      {
-        href: "/transferencia",
-        label: "Transferencia",
-        icon: Smartphone,
-        iconClass: "text-violet-600 dark:text-violet-400",
-        keywords: ["transferencia", "transferencias", "nequi", "envio", "recibido"],
+        href: "/ingesta",
+        label: "Cargar por foto",
+        icon: Camera,
+        iconClass: "text-emerald-600 dark:text-emerald-400",
+        keywords: ["foto", "fotos", "camara", "factura", "recibo", "ingesta", "automatico", "telegram"],
       },
       {
         href: "/gastos",
@@ -85,11 +73,11 @@ export const NAV_SECTIONS: NavSection[] = [
         keywords: ["gasto", "gastos", "compras", "egreso", "salida", "pago", "pagos"],
       },
       {
-        href: "/ingesta",
-        label: "Cargar por foto",
-        icon: Camera,
-        iconClass: "text-emerald-600 dark:text-emerald-400",
-        keywords: ["foto", "fotos", "camara", "factura", "recibo", "ingesta", "automatico", "telegram"],
+        href: "/transferencia",
+        label: "Transferencia",
+        icon: Smartphone,
+        iconClass: "text-violet-600 dark:text-violet-400",
+        keywords: ["transferencia", "transferencias", "nequi", "envio", "recibido"],
       },
       {
         href: "/retiros",
@@ -99,19 +87,18 @@ export const NAV_SECTIONS: NavSection[] = [
         adminOnly: true,
         keywords: ["retiro", "retiros", "retirar", "retirada", "caja"],
       },
+      {
+        href: "/cierre",
+        label: "Cierre diario",
+        icon: ClipboardCheck,
+        iconClass: "text-sky-600 dark:text-sky-400",
+        keywords: ["cierre", "diario", "dia", "corte", "cuadre", "descuadre", "arqueo"],
+      },
     ],
   },
   {
     title: "Administracion",
     items: [
-      {
-        href: "/pedidos",
-        label: "Pedidos (nota)",
-        icon: StickyNote,
-        iconClass: "text-pink-600 dark:text-pink-400",
-        adminOnly: true,
-        keywords: ["pedido", "pedidos", "nota", "notas", "encargo", "orden", "ordenes"],
-      },
       {
         href: "/proveedores",
         label: "Proveedores",
@@ -127,6 +114,14 @@ export const NAV_SECTIONS: NavSection[] = [
         iconClass: "text-amber-600 dark:text-amber-400",
         adminOnly: true,
         keywords: ["deuda", "deudas", "prestar", "prestamo", "prestamos", "debo", "pagar"],
+      },
+      {
+        href: "/pedidos",
+        label: "Pedidos (nota)",
+        icon: StickyNote,
+        iconClass: "text-pink-600 dark:text-pink-400",
+        adminOnly: true,
+        keywords: ["pedido", "pedidos", "nota", "notas", "encargo", "orden", "ordenes"],
       },
       {
         href: "/usuarios",

@@ -53,6 +53,20 @@ export function parseComandoTelegram(texto: unknown): ComandoTelegram {
   return { tipo: "desconocido", texto: limpio };
 }
 
+/**
+ * En un chat ya vinculado, un texto de 6 caracteres no es un código nuevo:
+ * es una corrección del borrador (`2 45000`, `210000`, `Alpina`).
+ * Solo el comando `/vincular` sigue intentando vincular.
+ */
+export function comandoEnChatVinculado(
+  texto: string,
+  comando: ComandoTelegram,
+): ComandoTelegram {
+  if (comando.tipo !== "vincular") return comando;
+  if (/^\/vincular\b/i.test(texto.trim())) return comando;
+  return { tipo: "desconocido", texto: texto.trim() };
+}
+
 export type FotoDeUpdate = {
   chatId: string;
   fileId: string;

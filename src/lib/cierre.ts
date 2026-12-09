@@ -119,3 +119,41 @@ export function ordenarPorFechaDescendente<T extends { fecha: Date }>(
 ): T[] {
   return [...filas].sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
 }
+
+/**
+ * Valores del cierre que se escriben al confirmar una línea de foto.
+ *
+ * La apertura leída entra solo si la línea la trae: el usuario la ve y
+ * puede cambiarla antes de cargar. Si no viene, se deja la del día ya
+ * cerrado, o la caja del día anterior.
+ *
+ * Si el efectivo guardado cambia, el conteo físico anterior deja de
+ * servir: el descuadre es ese conteo menos el acumulado, y el acumulado
+ * incluye el guardado nuevo.
+ */
+export function cierreConfirmadoDesdeLinea(args: {
+  cajaCierre: number;
+  cajaAperturaLeida: number | null;
+  efectivoGuardadoLeido: number | null;
+  existente: CierreConEstado | null;
+  aperturaSugerida: number;
+}): Omit<CierreConEstado, "fecha"> {
+  const cajaApertura =
+    args.cajaAperturaLeida ??
+    (args.existente && cierreEstaCargado(args.existente)
+      ? args.existente.cajaApertura
+      : args.aperturaSugerida);
+  const efectivoGuardado =
+    args.efectivoGuardadoLeido ?? args.existente?.efectivoGuardado ?? 0;
+  const guardadoCambio =
+    args.existente != null && args.existente.efectivoGuardado !== efectivoGuardado;
+
+  return {
+    cajaApertura,
+    cajaCierre: args.cajaCierre,
+    efectivoGuardado,
+    efectivoRealContado: guardadoCambio
+      ? null
+      : (args.existente?.efectivoRealContado ?? null),
+  };
+}
