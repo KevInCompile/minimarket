@@ -274,3 +274,46 @@ describe("tipos", () => {
     expect(estados).toHaveLength(3);
   });
 });
+
+describe("validaDeuda · fecha de vencimiento", () => {
+  const hoy = new Date("2026-12-14T00:00:00.000Z");
+  const base = { fecha: "2026-12-10", acreedor: "Banco", valor: "180000" };
+
+  it("sin fecha de vencimiento la deuda sigue siendo válida", () => {
+    const r = validaDeuda(base, hoy);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.fechaVencimiento).toBeNull();
+  });
+
+  it("una cadena vacía cuenta como sin vencimiento", () => {
+    const r = validaDeuda({ ...base, fechaVencimiento: "" }, hoy);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.fechaVencimiento).toBeNull();
+  });
+
+  it("acepta un vencimiento futuro", () => {
+    const r = validaDeuda({ ...base, fechaVencimiento: "2026-12-31" }, hoy);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.fechaVencimiento?.toISOString().slice(0, 10)).toBe(
+        "2026-12-31",
+      );
+    }
+  });
+
+  it("acepta un vencimiento ya pasado: una deuda puede estar vencida", () => {
+    const r = validaDeuda({ ...base, fechaVencimiento: "2026-12-12" }, hoy);
+    expect(r.ok).toBe(true);
+  });
+
+  it("rechaza un vencimiento anterior a la fecha de la deuda", () => {
+    const r = validaDeuda({ ...base, fechaVencimiento: "2026-12-09" }, hoy);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.campo).toBe("fechaVencimiento");
+  });
+
+  it("rechaza una fecha de vencimiento que no existe", () => {
+    const r = validaDeuda({ ...base, fechaVencimiento: "2026-02-31" }, hoy);
+    expect(r.ok).toBe(false);
+  });
+});

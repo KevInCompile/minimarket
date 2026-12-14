@@ -32,6 +32,7 @@ export async function crearDeudaAction(
       acreedor: formData.get("acreedor")?.toString() ?? "",
       valor: formData.get("valor")?.toString() ?? "",
       nota: formData.get("nota")?.toString() ?? "",
+      fechaVencimiento: formData.get("fechaVencimiento")?.toString() ?? "",
     },
     new Date(),
   );
@@ -43,6 +44,7 @@ export async function crearDeudaAction(
       acreedor: parsed.data.acreedor,
       valor: parsed.data.valor,
       nota: parsed.data.nota,
+      fechaVencimiento: parsed.data.fechaVencimiento,
       userId: user.id,
       tiendaId,
     },

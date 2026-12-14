@@ -72,6 +72,14 @@ export function DeudaForm({
       </div>
 
       <div className="space-y-1.5">
+        <Label htmlFor="fechaVencimiento">Fecha de vencimiento (opcional)</Label>
+        <Input id="fechaVencimiento" name="fechaVencimiento" type="date" />
+        <p className="text-xs text-muted-foreground">
+          Si la deja vacía, esta deuda no genera avisos.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
         <Label htmlFor="nota">Nota (opcional)</Label>
         <Input
           id="nota"
