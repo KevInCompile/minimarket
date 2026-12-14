@@ -85,11 +85,11 @@ export function PageToolbar({
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-4">
       <div className="min-w-0 md:shrink">
         {kicker ? (
-          <p className="mb-2.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {kicker}
           </p>
         ) : null}
-        <h1 className="font-heading text-[1.75rem] font-bold tracking-[-0.03em] md:text-4xl">
+        <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] md:text-4xl">
           {/* El texto se recorta en vez de desbordar la caja: en un
               contenedor angosto (como /transferencia) el título se
               encogía y su texto se montaba encima del selector de mes. */}

@@ -176,7 +176,7 @@ function AcordeonPorDia({
                   {dia.items.length}{" "}
                   {dia.items.length === 1 ? "gasto" : "gastos"}
                 </span>
-                <span className="text-sm font-semibold tabular-nums">
+                <span className="text-sm font-semibold font-numeric tabular-nums">
                   {formatCOP(dia.total)}
                 </span>
               </span>
@@ -220,7 +220,7 @@ function TablaGastos({ items }: { items: GastoView[] }) {
           header: "Valor",
           align: "right",
           cell: (g) => (
-            <span className="tabular-nums font-semibold">
+            <span className="font-numeric tabular-nums font-semibold">
               {formatCOP(g.valor)}
             </span>
           ),
@@ -277,7 +277,7 @@ function TablaGastos({ items }: { items: GastoView[] }) {
           key: "valor",
           label: "Valor",
           render: (g) => (
-            <span className="tabular-nums font-semibold">
+            <span className="font-numeric tabular-nums font-semibold">
               {formatCOP(g.valor)}
             </span>
           ),
@@ -327,7 +327,7 @@ export function GastosTable({
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                   {mes.label}
                 </h3>
-                <span className="text-sm font-semibold tabular-nums">
+                <span className="text-sm font-semibold font-numeric tabular-nums">
                   {formatCOP(mes.total)}
                 </span>
               </header>

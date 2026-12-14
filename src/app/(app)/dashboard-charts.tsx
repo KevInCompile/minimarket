@@ -45,7 +45,7 @@ const COLOR_BARRA_MUDA = "var(--muted)";
 const COLOR_ACENTO = "var(--primary)";
 const COLOR_CAJA = "var(--primary)";
 const COLOR_EFECTIVO = "var(--success)";
-const COLOR_TRANSFERENCIA = "var(--ink-accent)";
+const COLOR_TRANSFERENCIA = "var(--mark)";
 
 const COMPACTO = new Intl.NumberFormat("es-CO", {
   notation: "compact",
@@ -258,7 +258,7 @@ export function EvolucionMensual({
 
       <CardContent>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold tracking-tight tabular-nums text-foreground xl:text-3xl">
+          <span className="text-2xl font-bold tracking-tight font-numeric tabular-nums text-foreground xl:text-3xl">
             {formatCOP(total)}
           </span>
           <span className="text-sm text-muted-foreground">Total de ventas</span>
@@ -294,7 +294,7 @@ export function EvolucionMensual({
                     return (
                       <div className="rounded-md border bg-popover p-2 text-xs shadow-md">
                         <div className="text-muted-foreground capitalize">{label}</div>
-                        <div className="font-medium tabular-nums">
+                        <div className="font-medium font-numeric tabular-nums">
                           {formatCOP(punto.total)}
                         </div>
                       </div>
@@ -405,7 +405,7 @@ function PanelDonut({
                   que no dependamos del API de labels de recharts. */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2">
                 <span
-                  className={`max-w-full truncate font-bold tabular-nums leading-tight ${tamanoCentro}`}
+                  className={`max-w-full truncate font-bold font-numeric tabular-nums leading-tight ${tamanoCentro}`}
                 >
                   {valorCentro}
                 </span>
@@ -455,13 +455,13 @@ function PanelDonut({
                         sin desplazar el porcentaje. */}
                     <span
                       className={cn(
-                        "w-0 shrink-0 overflow-hidden text-right text-xs tabular-nums transition-all",
+                        "w-0 shrink-0 overflow-hidden text-right text-xs font-numeric tabular-nums transition-all",
                         activo ? "w-20 opacity-100" : "w-0 opacity-0",
                       )}
                     >
                       {formatCOP(p.valor)}
                     </span>
-                    <span className="w-12 shrink-0 text-right text-sm font-medium tabular-nums">
+                    <span className="w-12 shrink-0 text-right text-sm font-medium font-numeric tabular-nums">
                       {formatPercent(total === 0 ? 0 : p.valor / total, 1)}
                     </span>
                   </button>

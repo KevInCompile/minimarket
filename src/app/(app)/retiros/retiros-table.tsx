@@ -111,7 +111,7 @@ export function RetirosTable({
           header: "Valor",
           align: "right",
           cell: (r) => (
-            <span className="tabular-nums font-semibold">
+            <span className="font-numeric tabular-nums font-semibold">
               {formatCOP(r.valor)}
             </span>
           ),
@@ -174,7 +174,7 @@ export function RetirosTable({
           key: "valor",
           label: "Valor",
           render: (r) => (
-            <span className="tabular-nums font-semibold">
+            <span className="font-numeric tabular-nums font-semibold">
               {formatCOP(r.valor)}
             </span>
           ),
@@ -255,7 +255,7 @@ export function RetirosTable({
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 {grupo.label}
               </h3>
-              <span className="text-sm font-semibold tabular-nums">
+              <span className="text-sm font-semibold font-numeric tabular-nums">
                 {subtotal.toLocaleString("es-CO", {
                   style: "currency",
                   currency: "COP",
@@ -320,7 +320,7 @@ export function RetirosTable({
                   header: "Valor",
                   align: "right",
                   cell: (r) => (
-                    <span className="font-medium tabular-nums">
+                    <span className="font-medium font-numeric tabular-nums">
                       {formatCOP(r.valor)}
                     </span>
                   ),

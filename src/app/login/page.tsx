@@ -30,25 +30,27 @@ export default async function LoginPage({ searchParams }: Props) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-ink pr-0.5 font-heading text-4xl tracking-[-3px] text-ink-foreground">
-            M<span className="text-ink-accent">.</span>
-          </div>
-          <h1 className="font-heading text-4xl font-medium tracking-tight">
-            Mi Caja
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            La tienda, en orden.
-          </p>
+          <Link href="/" className="inline-flex flex-col items-center rounded-lg">
+            <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-ink pr-0.5 font-heading text-4xl tracking-[-3px] text-ink-foreground">
+              M<span className="text-ink-accent">.</span>
+            </div>
+            <h1 className="font-heading text-4xl font-medium tracking-tight">
+              Mi Caja
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              La tienda, en orden.
+            </p>
+          </Link>
         </div>
 
         {registrado === "1" && (
-          <div className="mb-4 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-foreground">
+          <div className="mb-4 rounded-md border border-ring bg-accent px-3 py-2 text-sm text-foreground">
             Cuenta creada con éxito. Inicie sesión.
           </div>
         )}
 
         {notice && (
-          <div className="mb-4 rounded-md border border-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 dark:border-yellow-700 px-3 py-2 text-sm text-yellow-800 dark:text-yellow-300">
+          <div className="mb-4 rounded-md border border-pending-border bg-pending-soft px-3 py-2 text-sm text-pending">
             {notice}
           </div>
         )}
@@ -59,13 +61,18 @@ export default async function LoginPage({ searchParams }: Props) {
           ¿No tiene cuenta?{" "}
           <Link
             href="/registro"
-            className="font-medium text-primary hover:underline"
+            className="font-medium text-link underline-offset-4 hover:underline"
           >
             Crear una tienda
           </Link>
         </p>
         <p className="mt-2 text-center text-xs text-muted-foreground">
           ¿Tiene problemas para acceder? Contacte al administrador.
+        </p>
+        <p className="mt-4 text-center text-sm">
+          <Link href="/" className="inline-flex min-h-11 items-center font-medium text-link underline-offset-4 hover:underline">
+            Conocer Mi Caja
+          </Link>
         </p>
       </div>
     </div>

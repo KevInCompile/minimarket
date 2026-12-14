@@ -47,7 +47,7 @@ export function UsuariosView({
         description={`${usuarios.length} usuarios · ${usuarios.filter((u) => u.activo).length} activos`}
         actions={
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
+          <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary-hover">
             <Plus className="size-4" />
             Nuevo usuario
           </SheetTrigger>
@@ -55,7 +55,7 @@ export function UsuariosView({
             side="right"
             className="w-full sm:max-w-xl p-0 gap-0"
           >
-            <SheetHeader className="px-6 py-4 border-b bg-teal-50/50 dark:bg-teal-950/20">
+            <SheetHeader className="border-b bg-accent px-6 py-4">
               <SheetTitle>Nuevo usuario</SheetTitle>
               <SheetDescription>
                 Cree un usuario con rol ADMIN o CAJERO.
@@ -95,7 +95,7 @@ export function UsuariosView({
           type="button"
           onClick={() => setOpen(true)}
           size="icon"
-          className="size-14 rounded-full shadow-lg bg-teal-600 hover:bg-teal-700 text-white"
+          className="size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary-hover"
           aria-label="Nuevo usuario"
         >
           <Plus className="size-6" />

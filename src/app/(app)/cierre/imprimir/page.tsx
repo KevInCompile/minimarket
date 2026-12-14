@@ -34,7 +34,7 @@ export default async function ImprimirCierrePage({ searchParams }: Props) {
   return (
     <article className="mx-auto max-w-xl space-y-6 p-6 print:max-w-none print:p-0">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <Link href="/cierre" className="text-sm text-primary">
+        <Link href="/cierre" className="text-sm text-link underline-offset-4 hover:underline">
           Volver al cierre
         </Link>
         <ImprimirButton />
@@ -98,7 +98,7 @@ function Hoja({
           {filas.map(([etiqueta, valor]) => (
             <tr key={etiqueta} className="border-b border-border">
               <th className="py-2 text-left font-medium">{etiqueta}</th>
-              <td className="py-2 text-right tabular-nums">{valor}</td>
+              <td className="py-2 text-right font-numeric tabular-nums">{valor}</td>
             </tr>
           ))}
         </tbody>
@@ -114,7 +114,7 @@ function Hoja({
                 <th className="py-2 text-left font-normal text-muted-foreground">
                   {etiqueta}
                 </th>
-                <td className="py-2 text-right tabular-nums">{formatCOP(valor)}</td>
+                <td className="py-2 text-right font-numeric tabular-nums">{formatCOP(valor)}</td>
               </tr>
             ))}
           </tbody>

@@ -244,19 +244,19 @@ function CierreCard({
           <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-3 flex-wrap">
             <span>
               Caja cierre:{" "}
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="font-semibold text-foreground font-numeric tabular-nums">
                 {formatCOP(row.cajaCierre)}
               </span>
             </span>
             <span>
               Guardado:{" "}
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="font-semibold text-foreground font-numeric tabular-nums">
                 {formatCOP(row.efectivoGuardado)}
               </span>
             </span>
             <span title="efectivo guardado + retiros del dia (efectivo) + gastos de caja">
               Total venta:{" "}
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="font-semibold text-foreground font-numeric tabular-nums">
                 {formatCOP(row.totalVentaDelDia)}
               </span>
             </span>
@@ -281,7 +281,7 @@ function CierreCard({
         </div>
         <div className="text-right shrink-0">
           <div className="text-xs text-muted-foreground">Acum. efectivo</div>
-          <div className="text-base font-bold tabular-nums">
+          <div className="text-base font-bold font-numeric tabular-nums">
             {formatCOP(row.efectivoAcumulado)}
           </div>
         </div>
@@ -350,7 +350,7 @@ function CierreCard({
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="text-sm">
                 <span className="text-muted-foreground">Caja apertura:</span>{" "}
-                <span className="tabular-nums font-medium">
+                <span className="font-numeric tabular-nums font-medium">
                   {formatCOP(row.cajaApertura)}
                 </span>
                 {row.cajaAperturaEsSugerida && (
@@ -365,7 +365,7 @@ function CierreCard({
                 {row.efectivoRealContado != null && (
                   <>
                     <span className="text-muted-foreground ml-4">Conteo real:</span>{" "}
-                    <span className="tabular-nums font-medium">
+                    <span className="font-numeric tabular-nums font-medium">
                       {formatCOP(row.efectivoRealContado)}
                     </span>
                   </>
@@ -397,7 +397,7 @@ function CierreCard({
           ) : (
             <form
               action={handleSubmit}
-              className="rounded-md border-2 border-primary/40 bg-primary/5 p-4 space-y-4"
+              className="space-y-4 rounded-md border-2 border-ring bg-accent p-4"
             >
               <input type="hidden" name="fecha" value={fechaStr} />
 
@@ -442,7 +442,7 @@ function CierreCard({
                   inputMode="numeric"
                   defaultValue={row.efectivoRealContado ?? ""}
                   placeholder="Dejar vacío si no se contó"
-                  className="tabular-nums max-w-xs"
+                  className="font-numeric tabular-nums max-w-xs"
                 />
                 <p className="text-xs text-muted-foreground">
                   Si lo completa, se calcula el descuadre vs el acumulado.
@@ -585,13 +585,13 @@ function CierreDeHoy({
                 inputMode="numeric"
                 defaultValue={row.efectivoRealContado ?? ""}
                 placeholder="Lo que usted contó"
-                className="tabular-nums"
+                className="font-numeric tabular-nums"
               />
             </div>
             <Button
               type="submit"
               disabled={saving}
-              className="h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
+              className="h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover"
             >
               <Check className="size-4" />
               {saving ? "Guardando…" : "Confirmar cierre"}
@@ -666,7 +666,7 @@ function CierreDeHoy({
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="font-medium text-primary"
+                className="font-medium text-link underline-offset-4 hover:underline"
               >
                 corríjala aquí
               </button>
@@ -675,7 +675,7 @@ function CierreDeHoy({
             <Button
               type="button"
               onClick={() => setEditing(true)}
-              className="mt-3 h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
+              className="mt-3 h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover"
             >
               <Check className="size-4" />
               Confirmar cierre
@@ -710,7 +710,7 @@ function CierreDeHoy({
                 <p className="mt-1 text-sm text-muted-foreground">
                   Compare el efectivo con la planilla y revise que no falte un gasto.
                 </p>
-                <p className="mt-3 font-heading text-3xl font-bold tabular-nums">
+                <p className="mt-3 text-3xl font-bold font-numeric tabular-nums">
                   {formatCOP(Math.abs(row.descuadre))}
                 </p>
               </div>
@@ -772,7 +772,7 @@ function LineaCuenta({
       }
     >
       <dt className="text-muted-foreground">{etiqueta}</dt>
-      <dd className="tabular-nums">{formatCOP(valor)}</dd>
+      <dd className="font-numeric tabular-nums">{formatCOP(valor)}</dd>
     </div>
   );
 }
@@ -799,7 +799,7 @@ function FilaCierre({
         <span className="block text-sm font-medium">{titulo}</span>
         <span className="block text-xs text-muted-foreground">{detalle}</span>
       </span>
-      <span className={alerta ? "font-semibold tabular-nums text-danger" : "font-semibold tabular-nums"}>
+      <span className={alerta ? "font-semibold font-numeric tabular-nums text-danger" : "font-semibold font-numeric tabular-nums"}>
         {valor}
       </span>
       {accion}
@@ -825,7 +825,7 @@ function Metric({
       </div>
       <div
         className={
-          "tabular-nums " +
+          "font-numeric tabular-nums " +
           (bold ? "text-base font-bold" : "text-sm font-medium") +
           (muted ? " text-muted-foreground" : "")
         }
@@ -864,7 +864,7 @@ function MoneyField({
         inputMode="numeric"
         defaultValue={defaultValue}
         className={
-          "tabular-nums " + (highlight ? "border-primary font-semibold" : "")
+          "font-numeric tabular-nums " + (highlight ? "border-primary font-semibold" : "")
         }
       />
       <p className="text-xs text-muted-foreground">{help}</p>

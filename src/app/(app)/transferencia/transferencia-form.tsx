@@ -125,7 +125,7 @@ export function TransferenciaRegistroToolbar({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/90 md:inline-flex">
+      <SheetTrigger className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground hover:bg-primary-hover md:inline-flex">
         <Plus className="size-4" />
         Anotar transferencia
       </SheetTrigger>
@@ -162,7 +162,7 @@ export function TransferenciaRegistroFab({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
-        className="md:hidden fixed bottom-6 right-6 z-30 size-14 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center"
+        className="md:hidden fixed bottom-6 right-6 z-30 size-14 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary-hover inline-flex items-center justify-center"
         aria-label="Anotar transferencia"
       >
         <Plus className="size-6" />

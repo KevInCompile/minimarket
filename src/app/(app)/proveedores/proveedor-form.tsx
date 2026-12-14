@@ -79,7 +79,7 @@ export function ProveedorList({ proveedores }: { proveedores: ProveedorView[] })
           header: "Gastos",
           align: "right",
           cell: (p) => (
-            <span className="tabular-nums">{p.cantidadGastos}</span>
+            <span className="font-numeric tabular-nums">{p.cantidadGastos}</span>
           ),
         },
         {
@@ -109,7 +109,7 @@ export function ProveedorList({ proveedores }: { proveedores: ProveedorView[] })
           key: "gastos",
           label: "Gastos",
           render: (p) => (
-            <span className="tabular-nums">{p.cantidadGastos}</span>
+            <span className="font-numeric tabular-nums">{p.cantidadGastos}</span>
           ),
         },
         {

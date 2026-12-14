@@ -66,7 +66,7 @@ export function DeudaForm({
           name="valor"
           inputMode="numeric"
           placeholder="0"
-          className="tabular-nums"
+          className="font-numeric tabular-nums"
           required
         />
       </div>

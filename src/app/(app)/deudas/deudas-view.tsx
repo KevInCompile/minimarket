@@ -63,7 +63,7 @@ export function DeudasView({
         actions={
 
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
+          <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary-hover">
             <Plus className="size-4" />
             Anotar deuda
           </SheetTrigger>
@@ -93,7 +93,7 @@ export function DeudasView({
           </span>
           <div>
             <p className="text-sm text-muted-foreground">Total pendiente</p>
-            <p className="font-heading text-3xl font-bold tabular-nums">
+            <p className="text-3xl font-bold font-numeric tabular-nums">
               {formatCOP(totales.pendiente)}
             </p>
           </div>
@@ -161,7 +161,7 @@ function FiltroEstado({
             }
           >
             {opcion.label}
-            <span className="ml-1.5 tabular-nums text-muted-foreground">
+            <span className="ml-1.5 font-numeric tabular-nums text-muted-foreground">
               {conteo[opcion.valor]}
             </span>
           </Link>
@@ -209,7 +209,7 @@ function DeudasLista({ deudas }: { deudas: DeudaView[] }) {
             </p>
           </div>
           <EstadoDeudaBadge deuda={d} />
-          <p className="font-heading text-lg font-bold tabular-nums">
+          <p className="text-lg font-bold font-numeric tabular-nums">
             {formatCOP(d.valor)}
           </p>
           <div className="flex gap-1">

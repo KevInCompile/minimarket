@@ -13,14 +13,14 @@ import type { RankingProveedor } from "@/lib/calc";
 import { formatCOP, formatPercent } from "@/lib/format";
 
 const COLORS = [
-  "var(--primary)",
-  "var(--success)",
-  "var(--ink-accent)",
+  "var(--blue-700)",
+  "var(--blue-500)",
+  "var(--mark)",
   "var(--pending)",
-  "oklch(55% 0.07 161)",
-  "oklch(48% 0.05 155)",
-  "oklch(62% 0.06 150)",
-  "oklch(40% 0.04 161)",
+  "var(--blue-800)",
+  "var(--success)",
+  "var(--danger)",
+  "var(--blue-600)",
 ];
 
 export function ProveedoresChart({ data }: { data: RankingProveedor[] }) {
@@ -43,14 +43,14 @@ export function ProveedoresChart({ data }: { data: RankingProveedor[] }) {
             type="number"
             tickFormatter={(v) => formatCOP(v)}
             tick={{ fontSize: 11 }}
-            stroke="#ffffff"
+            stroke="var(--muted-foreground)"
           />
           <YAxis
             type="category"
             dataKey="proveedor"
             width={110}
             tick={{ fontSize: 11 }}
-            stroke="#ffffff"
+            stroke="var(--muted-foreground)"
           />
           <Tooltip
             content={({ active, payload }) => {
@@ -59,7 +59,7 @@ export function ProveedoresChart({ data }: { data: RankingProveedor[] }) {
               return (
                 <div className="rounded-md border bg-background p-3 shadow-sm text-sm">
                   <div className="font-medium">{item.proveedor}</div>
-                  <div className="tabular-nums">{formatCOP(item.total)}</div>
+                  <div className="font-numeric tabular-nums">{formatCOP(item.total)}</div>
                   <div className="text-muted-foreground">
                     {formatPercent(item.porcentaje, 1)}
                   </div>

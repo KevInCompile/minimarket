@@ -78,7 +78,7 @@ export function TransferenciaTable({
                     Anotó {entry.anotadoPor}
                   </span>
                 </span>
-                <span className="text-sm font-semibold tabular-nums">
+                <span className="text-sm font-semibold font-numeric tabular-nums">
                   {formatCOP(entry.total)}
                 </span>
               </button>
