@@ -26,6 +26,25 @@ export function hayDiaAbierto(
   return false;
 }
 
+/**
+ * Qué días quedaron abiertos, del más reciente al más viejo y sin repetidos.
+ *
+ * `hayDiaAbierto` responde si hay alguno, que es lo que necesita el punto
+ * rojo del menú. El centro de avisos necesita además *cuál*, para poder decir
+ * de qué día habla y llevar a esa fecha.
+ */
+export function diasAbiertos(
+  movimiento: Iterable<string>,
+  conCierre: Iterable<string>,
+): string[] {
+  const cerrados = new Set(conCierre);
+  const abiertos = new Set<string>();
+  for (const fecha of movimiento) {
+    if (!cerrados.has(fecha)) abiertos.add(fecha);
+  }
+  return [...abiertos].sort((a, b) => b.localeCompare(a));
+}
+
 /** Día UTC siguiente, a las 00:00. El saldo «hasta» esa fecha incluye el día anterior. */
 export function diaDespuesUTC(fecha: Date): Date {
   return new Date(
