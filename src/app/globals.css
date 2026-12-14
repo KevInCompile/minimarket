@@ -135,7 +135,7 @@
   --muted-foreground: oklch(45% 0.03 240);
   --accent: var(--blue-100);
   --accent-foreground: var(--blue-950);
-  --border: oklch(65% 0.028 240);
+  --border: oklch(52% 0.045 240);
   --input: var(--border);
   --ring: var(--blue-600);
   --link: var(--blue-700);

@@ -53,7 +53,7 @@ No forman parte de la marca.
 | `--primary-foreground` | `--blue-50` | `--blue-950` |
 | `--muted-foreground` | `oklch(45% 0.03 240)` | `oklch(78% 0.03 240)` |
 | `--link`, `--info` | `--blue-700` | `--blue-300` |
-| `--border`, `--input` | `oklch(65% 0.028 240)` | `oklch(52% 0.05 240)` |
+| `--border`, `--input` | `oklch(52% 0.045 240)` | `oklch(52% 0.05 240)` |
 | `--ring` | `--blue-600` | `--blue-300` |
 | `--sidebar` | `--blue-950` | `--blue-950` |
 | `--ink-surface` | `--blue-950` | `--blue-950` |
@@ -80,8 +80,8 @@ luminancia relativa de sRGB a partir de estos mismos valores.
 | Texto 300 de la barra sobre 950 | 10.75:1 | 4.5 |
 | Texto 50 sobre ítem activo 800 | 11.74:1 | 4.5 |
 | Texto 200 del hero sobre 950 | 14.40:1 | 4.5 |
-| Borde sobre azul 50 | 3.00:1 | 3 |
-| Borde sobre blanco | 3.22:1 | 3 |
+| Borde sobre azul 50 | 5.09:1 | 3 |
+| Borde sobre blanco | 5.46:1 | 3 |
 | Foco 600 sobre azul 50 | 5.28:1 | 3 |
 | Foco 600 sobre 950 | 3.51:1 | 3 |
 | Info 700 sobre acento 100 | 7.15:1 | 4.5 |
@@ -103,20 +103,20 @@ ratio al control inactivo.
 
 ## Tipografía
 
-Antes había dos familias de pantalla: **DM Sans** para texto y **Manrope** para
-títulos. En la rama principal, todo era **Inter**.
+Antes hubo DM Sans con Manrope, y en un paso intermedio Fraunces con Source
+Sans 3. En la rama principal, todo era Inter.
 
 Quedaron dos:
 
 | Rol | Familia | Dónde |
 |---|---|---|
-| Títulos | [Fraunces](https://fonts.google.com/specimen/Fraunces) | `--font-heading`. Títulos, marca y cifras grandes |
-| Texto y UI | [Source Sans 3](https://fonts.google.com/specimen/Source+Sans+3) | `--font-sans`. Formularios, tablas, botones |
+| Títulos | [Newsreader](https://fonts.google.com/specimen/Newsreader) | `--font-heading`. Títulos, marca y cifras grandes |
+| Texto y UI | [Nunito Sans](https://fonts.google.com/specimen/Nunito+Sans) | `--font-sans`. Formularios, tablas, botones |
 | Código | Pila del sistema (`ui-monospace`) | Solo el código de Telegram. No es una tercera fuente web |
 
-Fraunces da el tono de un letrero de tienda sin perder la lectura de un número
-grande. Source Sans 3 se queda quieta en tablas y formularios, que es donde se
-pasa el día. Precios y cantidades usan `tabular-nums` (cifras de ancho fijo).
+Newsreader es una serif pareja, de lectura, para el nombre y los montos
+grandes. Nunito Sans es redonda y clara en la caja. Precios y cantidades usan
+`tabular-nums` (cifras de ancho fijo).
 
 ### Escala
 

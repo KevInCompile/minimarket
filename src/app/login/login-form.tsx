@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { loginAction, type LoginState } from "@/server/actions/auth";
 
 const initial: LoginState = { ok: true, ts: 0 };
@@ -52,12 +52,10 @@ export function LoginForm({ from }: { from: string }) {
               required
             />
           </div>
-        </CardContent>
-        <CardFooter className="mt-4">
-          <Button type="submit" disabled={pending} className="w-full">
+          <Button type="submit" disabled={pending} className="mt-2 h-11 w-full">
             {pending ? "Entrando…" : "Entrar"}
           </Button>
-        </CardFooter>
+        </CardContent>
       </form>
     </Card>
   );
