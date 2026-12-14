@@ -45,7 +45,7 @@ const COLOR_BARRA_MUDA = "var(--muted)";
 const COLOR_ACENTO = "var(--primary)";
 const COLOR_CAJA = "var(--primary)";
 const COLOR_EFECTIVO = "var(--success)";
-const COLOR_TRANSFERENCIA = "var(--ink-accent)";
+const COLOR_TRANSFERENCIA = "var(--mark)";
 
 const COMPACTO = new Intl.NumberFormat("es-CO", {
   notation: "compact",

@@ -79,8 +79,8 @@ export function RegistroForm() {
         />
       </div>
 
-      <div className="space-y-3 rounded-md border border-primary/20 bg-primary/5 p-3">
-        <div className="flex items-center gap-2 text-sm font-medium text-primary">
+      <div className="space-y-3 rounded-md border border-ring bg-accent p-3">
+        <div className="flex items-center gap-2 text-sm font-medium text-link">
           <Store className="size-4" />
           Datos de la tienda
         </div>
@@ -132,7 +132,7 @@ export function RegistroForm() {
 
       <p className="text-center text-sm text-muted-foreground">
         ¿Ya tiene cuenta?{" "}
-        <Link href="/login" className="font-medium text-primary hover:underline">
+        <Link href="/login" className="font-medium text-link underline-offset-4 hover:underline">
           Iniciar sesión
         </Link>
       </p>

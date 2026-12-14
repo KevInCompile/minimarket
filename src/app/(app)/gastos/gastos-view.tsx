@@ -118,7 +118,7 @@ export function GastosView({
           <div className="flex flex-wrap items-center gap-2">
             <DescargarCsv href={hrefCsv} />
           <Sheet open={openPanel} onOpenChange={setOpenPanel}>
-            <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
+            <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary-hover">
               <Plus className="size-4" />
               Anotar gasto
             </SheetTrigger>
@@ -220,7 +220,7 @@ export function GastosView({
 
       <p className="text-sm text-muted-foreground">
         Los gastos indican cómo se pagaron.{" "}
-        <Link href="/ingesta" className="font-medium text-primary">
+        <Link href="/ingesta" className="font-medium text-link underline-offset-4 hover:underline">
           ¿Tiene la factura en papel? Cargue una foto y revísela antes de confirmar.
         </Link>
       </p>
@@ -228,7 +228,7 @@ export function GastosView({
       {/* ── Mobile: FAB + panel inferior (un solo toque) ── */}
       <Sheet open={openHoja} onOpenChange={setOpenHoja}>
         <SheetTrigger
-          className="md:hidden fixed bottom-6 right-6 z-30 size-14 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center"
+          className="md:hidden fixed bottom-6 right-6 z-30 size-14 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary-hover inline-flex items-center justify-center"
           aria-label="Nuevo gasto"
         >
           <Plus className="size-6" />

@@ -73,7 +73,7 @@ export function IngestaView({ borradores }: { borradores: BorradorView[] }) {
         ))}
       </ol>
 
-      <div className="rounded-xl bg-success-soft px-4 py-3 text-sm">
+      <div className="rounded-xl bg-accent px-4 py-3 text-sm">
         <p className="font-semibold">La misma revisión, aquí y en Telegram</p>
         <p className="text-muted-foreground">
           Su foto genera un borrador. No duplica los movimientos.

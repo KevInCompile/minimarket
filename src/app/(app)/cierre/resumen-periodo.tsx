@@ -56,7 +56,7 @@ export function ResumenPeriodo({ serie }: ResumenProps) {
           value={formatCOP(ultimo?.transferenciaAcumulado ?? 0)}
           sub={`Último día: ${ultimo ? formatCOP(ultimo.transferenciaDia) : "—"} recibido`}
           gradient="border-border bg-card"
-          iconBg="bg-primary/80 text-primary-foreground"
+          iconBg="bg-primary-hover text-primary-foreground"
         />
         <Stat
           icon={Coins}

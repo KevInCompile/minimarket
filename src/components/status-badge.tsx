@@ -12,7 +12,7 @@ import { cn } from "cn";
  * etiqueta con `ETIQUETA_*`.
  *
  * Los tonos usan los tokens del tema (`--info`, `--success`, `--warning`,
- * `--destructive`, `--chart-3`), así que el contraste se invierte solo en dark
+ * `--destructive`, `--mark`), así que el contraste se invierte solo en dark
  * mode sin reescribir las tablas.
  */
 
@@ -28,10 +28,8 @@ export type EstadoTono =
 /**
  * Clases por tono: fondo tenue + texto en el color fuerte del mismo tono.
  *
- * `alerta` y `destacado` necesitan el par claro/oscuro porque su token claro
- * (`--warning`, `--chart-3`) es demasiado pálido para texto de 11px sobre
- * blanco: en light usamos la variante `-foreground` (o un paso más oscuro) y
- * en dark el token brillante.
+ * `alerta` y `destacado` usan el par de tokens (`--pending`, `--mark`) que
+ * ya cambia entre claro y oscuro. Transferencia no usa el verde de éxito.
  */
 const CLASE_TONO: Record<EstadoTono, string> = {
   neutro: "bg-muted text-muted-foreground",
@@ -40,8 +38,7 @@ const CLASE_TONO: Record<EstadoTono, string> = {
   alerta:
     "border border-pending-border bg-pending-soft text-pending",
   peligro: "border border-danger-border bg-danger-soft text-danger",
-  destacado:
-    "bg-chart-3/12 text-[oklch(0.44_0.2_300)] dark:bg-chart-3/20 dark:text-chart-3",
+  destacado: "bg-mark-soft text-mark",
 };
 
 const CLASE_TAMANO = {

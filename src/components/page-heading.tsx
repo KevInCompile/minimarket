@@ -19,10 +19,10 @@ export function PageHeading({
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <p className="mb-2.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           {kicker}
         </p>
-        <h1 className="font-heading text-[1.75rem] font-bold tracking-[-0.03em] md:text-4xl">
+        <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] md:text-4xl">
           {title}
         </h1>
         {description ? (

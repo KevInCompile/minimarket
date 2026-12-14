@@ -82,7 +82,7 @@ export function CierreView({
               side="right"
               className="w-full sm:max-w-xl p-0 gap-0"
             >
-              <SheetHeader className="border-b bg-primary/5 px-6 py-4">
+              <SheetHeader className="border-b bg-accent px-6 py-4">
                 <SheetTitle>Crear cierre</SheetTitle>
                 <SheetDescription>
                   Útil si quiere registrar un día festivo o con caja inicial $0
@@ -146,7 +146,7 @@ export function CierreView({
           type="button"
           onClick={() => setOpen(true)}
           size="icon"
-          className="size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90"
+          className="size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary-hover"
           aria-label="Crear cierre"
         >
           <Plus className="size-6" />

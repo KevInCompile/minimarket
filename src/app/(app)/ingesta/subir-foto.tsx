@@ -28,11 +28,11 @@ export function SubirFoto() {
     <form ref={formRef} action={action}>
       <label
         htmlFor="foto"
-        className="border-primary/30 hover:border-primary hover:bg-primary/5 flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors"
+        className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ring bg-accent/40 px-4 py-8 text-center transition-colors hover:border-primary hover:bg-accent"
       >
         {pending ? (
           <>
-            <Loader2 className="size-8 animate-spin text-primary" />
+            <Loader2 className="size-8 animate-spin text-link" />
             <span className="font-medium">Leyendo la foto…</span>
             <span className="text-muted-foreground text-sm">
               Un momento, no cierres esta pantalla.
@@ -40,7 +40,7 @@ export function SubirFoto() {
           </>
         ) : (
           <>
-            <Camera className="size-8 text-primary" />
+            <Camera className="size-8 text-link" />
             <span className="font-medium">Tome una foto o elija una imagen</span>
             <span className="text-muted-foreground text-sm">
               Factura, recibo o comprobante. JPG, PNG o WebP.

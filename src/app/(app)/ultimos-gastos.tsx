@@ -37,7 +37,7 @@ export function UltimosGastos({ gastos }: { gastos: GastoView[] }) {
     <section className="rounded-xl border border-border bg-card p-5">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="font-heading text-lg font-bold">Últimos gastos</h2>
-        <Link href="/gastos" className="inline-flex items-center gap-1 text-sm text-primary">
+        <Link href="/gastos" className="inline-flex min-h-11 items-center gap-1 text-sm text-link">
           Ver todos
           <ChevronRight className="size-3.5" />
         </Link>

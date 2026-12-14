@@ -174,7 +174,7 @@ export default async function DashboardPage({ searchParams }: Props) {
         actions={
           <Link
             href="/ingesta"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
           >
             <Sparkles className="size-4" />
             Cargar por foto
@@ -208,7 +208,7 @@ export default async function DashboardPage({ searchParams }: Props) {
               Todavía no mueve su caja.
             </span>
           </span>
-          <span className="text-sm font-medium text-primary">Revisar borrador</span>
+          <span className="text-sm font-medium text-link">Revisar borrador</span>
         </Link>
       )}
 
@@ -337,7 +337,7 @@ function CierreReciente({ dia }: { dia: CierreDiarioComputed | undefined }) {
       </div>
       <Link
         href="/cierre"
-        className="mt-auto pt-4 text-sm font-medium text-primary"
+        className="mt-auto pt-4 text-sm font-medium text-link"
       >
         Revisar cierre
       </Link>

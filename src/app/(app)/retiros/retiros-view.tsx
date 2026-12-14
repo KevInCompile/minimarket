@@ -127,7 +127,7 @@ export function RetirosView({
           <div className="flex flex-wrap items-center gap-2">
             <DescargarCsv href={hrefCsv} />
           <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
+            <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary-hover">
               <Plus className="size-4" />
               Nuevo retiro
             </SheetTrigger>
@@ -191,7 +191,7 @@ export function RetirosView({
             label="Descontado del saldo Transferencia"
             value={porSaleDe.TRANSFERENCIA}
             color="border-border bg-card"
-            iconColor="bg-primary/80 text-primary-foreground"
+            iconColor="bg-primary-hover text-primary-foreground"
           />
           <StatCard
             label="Salido de la caja del día"

@@ -41,7 +41,7 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
       valor: formatCOP(bg.efectivoGuardadoPeriodo),
       detalle: "Separado de la caja disponible",
       icon: Wallet,
-      chip: "bg-success-soft text-success",
+      chip: "bg-accent text-info",
     },
     {
       titulo: "Gastos del periodo",
@@ -57,14 +57,14 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
       tendencia: t.transferenciaRecibido,
       subeEsBueno: true,
       icon: ArrowDownRight,
-      chip: "bg-success-soft text-success",
+      chip: "bg-mark-soft text-mark",
     },
   ];
 }
 
 export function BalanceHero({ bg }: { bg: BalanceGeneral }) {
   return (
-    <section className="h-full rounded-xl bg-ink px-7 py-6 text-ink-foreground">
+    <section className="h-full rounded-xl border border-blue-600 bg-ink px-7 py-6 text-ink-foreground">
       <div className="relative z-10 flex items-start justify-between gap-3">
         <p className="flex items-center gap-2.5 text-xs text-ink-muted">
           <Banknote className="size-4" />

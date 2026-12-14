@@ -397,7 +397,7 @@ function CierreCard({
           ) : (
             <form
               action={handleSubmit}
-              className="rounded-md border-2 border-primary/40 bg-primary/5 p-4 space-y-4"
+              className="space-y-4 rounded-md border-2 border-ring bg-accent p-4"
             >
               <input type="hidden" name="fecha" value={fechaStr} />
 
@@ -591,7 +591,7 @@ function CierreDeHoy({
             <Button
               type="submit"
               disabled={saving}
-              className="h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
+              className="h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover"
             >
               <Check className="size-4" />
               {saving ? "Guardando…" : "Confirmar cierre"}
@@ -666,7 +666,7 @@ function CierreDeHoy({
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="font-medium text-primary"
+                className="font-medium text-link underline-offset-4 hover:underline"
               >
                 corríjala aquí
               </button>
@@ -675,7 +675,7 @@ function CierreDeHoy({
             <Button
               type="button"
               onClick={() => setEditing(true)}
-              className="mt-3 h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
+              className="mt-3 h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover"
             >
               <Check className="size-4" />
               Confirmar cierre

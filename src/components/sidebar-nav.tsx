@@ -69,7 +69,7 @@ export function SidebarNav({
                 type="button"
                 onClick={() => setAdminCerrado((v) => !v)}
                 aria-expanded={!cerrado}
-                className="mb-3 flex w-full items-center justify-between px-3.5 text-[9px] font-semibold tracking-[0.18em] text-muted-foreground uppercase"
+                className="mb-3 flex min-h-11 w-full items-center justify-between px-3.5 text-xs font-semibold tracking-[0.18em] text-blue-300 uppercase"
               >
                 {section.title}
                 <ChevronDown
@@ -80,7 +80,7 @@ export function SidebarNav({
                 />
               </button>
             ) : (
-              <p className="mb-3 px-3.5 text-[9px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+              <p className="mb-3 px-3.5 text-xs font-semibold tracking-[0.18em] text-blue-300 uppercase">
                 {section.title}
               </p>
             )}
@@ -155,7 +155,7 @@ function NavItems({
             type="button"
             onClick={() => setMasAbierto((v) => !v)}
             aria-expanded={masAbierto || masActivo}
-            className="flex min-h-[46px] w-full items-center gap-3 rounded-[7px] px-[13px] text-left text-[13px] font-medium text-muted-foreground hover:bg-muted"
+            className="flex min-h-11 w-full items-center gap-3 rounded-[7px] px-[13px] text-left text-[13px] font-medium text-blue-300 hover:bg-blue-900 hover:text-blue-50"
           >
             <Settings2 className="size-[19px] shrink-0" />
             <span className="flex-1">Más opciones</span>
@@ -209,8 +209,8 @@ function SidebarNavLink({
       className={cn(
         "group flex min-h-[46px] items-center gap-3 rounded-[7px] px-[13px] text-[13px] font-medium transition-colors",
         active
-          ? "bg-success-soft font-semibold text-primary"
-          : "text-muted-foreground hover:bg-muted",
+          ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+          : "text-blue-300 hover:bg-blue-900 hover:text-blue-50",
       )}
     >
       <item.icon className="size-[19px] shrink-0" />
