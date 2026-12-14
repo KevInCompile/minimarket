@@ -57,3 +57,7 @@ prisma/backups/
 # Feature documents de ODD (son temporales por fase)
 odd/
 cmp.ts
+
+# Direcciones de diseño y tablero de tokens (gentle-design).
+# Viven en el disco de quien diseña: el canvas los sirve desde ahí.
+design/
