@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { Folio, Hoja, MarcaCuaderno } from "@/components/cuaderno";
+import { metadataPublica } from "@/lib/seo";
 import { RegistroForm } from "./registro-form";
+
+export const metadata = metadataPublica({
+  title: "Crear tienda · Mi Caja",
+  description:
+    "Abra el cuaderno de su tienda. Queda creada la tienda y su primer administrador. Cada negocio ve solo lo suyo.",
+  path: "/registro",
+});
 
 export default function RegistroPage() {
   return (

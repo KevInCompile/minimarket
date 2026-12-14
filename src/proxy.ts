@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { decode } from "next-auth/jwt";
 import { authConfig } from "@/auth.config";
+import { esArchivoDeIndice } from "@/lib/archivos-publicos";
 
 /**
  * Proxy edge-safe: usa authConfig (sin Prisma, sin bcrypt).
@@ -66,6 +67,8 @@ export default async function proxy(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const pathname = url.pathname;
 
+  if (esArchivoDeIndice(pathname)) return NextResponse.next();
+
   // Endpoints de API de auth (signin, callback, csrf, session) — pasan
   if (pathname.startsWith("/api/auth")) {
     return NextResponse.next();
@@ -103,7 +106,7 @@ export default async function proxy(request: Request): Promise<Response> {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/health|api/telegram|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/auth|api/health|api/telegram|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|opengraph-image|twitter-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
 

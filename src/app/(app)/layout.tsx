@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -20,6 +21,9 @@ import {
 } from "@/lib/dates";
 import { ChevronDown, LogOut, Store } from "lucide-react";
 import { hayAlertaCierre } from "@/server/alerta-cierre";
+import { metadataPrivada } from "@/lib/seo";
+
+export const metadata: Metadata = metadataPrivada;
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN: "Administrador",

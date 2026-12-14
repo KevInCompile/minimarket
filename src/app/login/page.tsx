@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -7,7 +8,13 @@ import {
   Hoja,
   MarcaCuaderno,
 } from "@/components/cuaderno";
+import { metadataPrivada } from "@/lib/seo";
 import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = {
+  ...metadataPrivada,
+  title: "Entrar",
+};
 
 type Props = {
   searchParams: Promise<{

@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { metadataPrivada } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  ...metadataPrivada,
+  title: "Sin permisos",
+};
 
 export default function ForbiddenPage() {
   return (

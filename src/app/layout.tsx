@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import { Inter, Newsreader } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import {
+  DESCRIPCION_SITIO,
+  NOMBRE_SITIO,
+  TITULO_INICIO,
+  urlDelSitio,
+} from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({
@@ -17,8 +23,26 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Mi Caja · Gestión de caja diaria",
-  description: "Sistema de gestión de caja diaria para tiendas",
+  metadataBase: urlDelSitio(),
+  applicationName: NOMBRE_SITIO,
+  title: {
+    default: TITULO_INICIO,
+    template: `%s · ${NOMBRE_SITIO}`,
+  },
+  description: DESCRIPCION_SITIO,
+  openGraph: {
+    type: "website",
+    locale: "es_CO",
+    siteName: NOMBRE_SITIO,
+    title: TITULO_INICIO,
+    description: DESCRIPCION_SITIO,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITULO_INICIO,
+    description: DESCRIPCION_SITIO,
+  },
 };
 
 export default function RootLayout({

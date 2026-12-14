@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -16,12 +15,20 @@ import {
 } from "lucide-react";
 import { Folio, Sello } from "@/components/cuaderno";
 import { RevelarAlDesplazar } from "@/components/revelar";
+import {
+  DESCRIPCION_SITIO,
+  TITULO_INICIO,
+  fichaDelProducto,
+  jsonLd,
+  metadataPublica,
+  urlDelSitio,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Mi Caja · La caja de su tienda, en orden",
-  description:
-    "Control de caja diaria para minimarkets: gastos, retiros, transferencia, cierre y cargue por foto. Usted confirma antes de que algo quede registrado.",
-};
+export const metadata = metadataPublica({
+  title: TITULO_INICIO,
+  description: DESCRIPCION_SITIO,
+  path: "/",
+});
 
 const ENLACE =
   "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]";
@@ -174,6 +181,12 @@ type IconoModulo =
 export default function BienvenidaPage() {
   return (
     <div className="min-h-screen bg-[#e7e0d4] text-[#1c1915] scheme-light">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(fichaDelProducto(urlDelSitio())),
+        }}
+      />
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:bg-[#f3efe6] focus:px-4 focus:text-[#1c1915] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#1c1915]"
