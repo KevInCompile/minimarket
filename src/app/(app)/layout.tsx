@@ -74,14 +74,14 @@ export default async function AppLayout({
   // Los avisos se derivan acá y viajan ya filtrados por rol: el componente
   // de la campanita no decide qué puede ver cada quien. La fecha se deja
   // afuera porque el cliente no la muestra y así no hay que serializarla.
-  const { avisos: avisosDerivados, noLeidos } = user?.tiendaId
+  const { avisos: avisosDerivados } = user?.tiendaId
     ? await avisosDeTienda(
         user.tiendaId,
         session.user.id,
         session.user.role,
         diaCorte,
       )
-    : { avisos: [], noLeidos: 0 };
+    : { avisos: [] };
   const avisos: AvisoVista[] = avisosDerivados.map((a) => ({
     clave: a.clave,
     titulo: a.titulo,
@@ -184,7 +184,7 @@ export default async function AppLayout({
               hoy={hoy}
               className="w-44 md:w-56"
             />
-            <Campanita avisos={avisos} noLeidos={noLeidos} />
+            <Campanita avisos={avisos} />
             <ThemeToggle />
           </div>
         </div>

@@ -33,13 +33,7 @@ export type AvisoVista = {
   leido: boolean;
 };
 
-export function Campanita({
-  avisos,
-  noLeidos,
-}: {
-  avisos: AvisoVista[];
-  noLeidos: number;
-}) {
+export function Campanita({ avisos }: { avisos: AvisoVista[] }) {
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
 
