@@ -6,7 +6,7 @@ import { RegistroForm } from "./registro-form";
 export const metadata = metadataPublica({
   title: "Crear tienda · Mi Caja",
   description:
-    "Abra el cuaderno de su tienda. Queda creada la tienda y su primer administrador. Cada negocio ve solo lo suyo.",
+    "Cree la tienda y empiece el cierre de caja. Queda su primer administrador. Cada negocio ve solo lo suyo.",
   path: "/registro",
 });
 

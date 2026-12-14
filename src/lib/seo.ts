@@ -3,10 +3,22 @@ import { NAV_SECTIONS } from "./nav";
 
 export const NOMBRE_SITIO = "Mi Caja";
 
-export const TITULO_INICIO = "Mi Caja · La caja de su tienda, en orden";
+export const TITULO_INICIO = "Cierre de caja para minimarkets · Mi Caja";
 
 export const DESCRIPCION_SITIO =
-  "Control de caja diaria para minimarkets. Gastos, retiros, transferencia y cierre. Nada queda registrado hasta que usted lo confirme.";
+  "Cierre de caja, cuadre y arqueo para minimarkets. Gastos, retiros, transferencia y el descuadre del día. Usted confirma antes de registrar.";
+
+export const PALABRAS_CLAVE = [
+  "cierre de caja",
+  "cuadre de caja",
+  "arqueo de caja",
+  "control de caja",
+  "hoja de caja",
+  "descuadre",
+  "cierre diario",
+  "control de gastos",
+  "minimarket",
+] as const;
 
 export const PAGINAS_INDEXABLES = [
   { path: "/", changeFrequency: "monthly", priority: 1 },
@@ -104,6 +116,7 @@ export function fichaDelProducto(origen: URL) {
     operatingSystem: "Web",
     inLanguage: "es",
     description: DESCRIPCION_SITIO,
+    keywords: PALABRAS_CLAVE.join(", "),
     url: new URL("/", origen).href,
   };
 }

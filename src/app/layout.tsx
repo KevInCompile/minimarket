@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import {
   DESCRIPCION_SITIO,
   NOMBRE_SITIO,
+  PALABRAS_CLAVE,
   TITULO_INICIO,
   urlDelSitio,
 } from "@/lib/seo";
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
     template: `%s · ${NOMBRE_SITIO}`,
   },
   description: DESCRIPCION_SITIO,
+  keywords: [...PALABRAS_CLAVE],
   openGraph: {
     type: "website",
     locale: "es_CO",

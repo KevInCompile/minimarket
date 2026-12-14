@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { esArchivoDeIndice } from "../src/lib/archivos-publicos";
 import { NAV_SECTIONS } from "../src/lib/nav";
 import {
+  DESCRIPCION_SITIO,
   PAGINAS_INDEXABLES,
+  PALABRAS_CLAVE,
+  TITULO_INICIO,
   fichaDelProducto,
   jsonLd,
   rutasQueNoSeIndexan,
@@ -77,5 +80,24 @@ describe("ficha del producto", () => {
     expect(ficha).not.toHaveProperty("offers");
     expect(ficha).not.toHaveProperty("aggregateRating");
     expect(jsonLd({ texto: "</script>" })).not.toContain("</");
+  });
+});
+
+describe("palabras de búsqueda", () => {
+  it("nombra el cierre de caja en el título, la descripción y la ficha", () => {
+    expect(TITULO_INICIO.toLowerCase()).toContain("cierre de caja");
+    expect(DESCRIPCION_SITIO.toLowerCase()).toContain("cuadre");
+    expect(DESCRIPCION_SITIO.toLowerCase()).toContain("arqueo");
+    expect(PALABRAS_CLAVE).toEqual(
+      expect.arrayContaining([
+        "cierre de caja",
+        "cuadre de caja",
+        "arqueo de caja",
+        "hoja de caja",
+        "descuadre",
+      ]),
+    );
+    const ficha = fichaDelProducto(new URL("https://caja.ejemplo.com"));
+    expect(ficha.keywords).toContain("cierre de caja");
   });
 });

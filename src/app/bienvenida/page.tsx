@@ -57,9 +57,9 @@ const MODULOS_DIA = [
   },
   {
     icon: Wallet,
-    titulo: "Cierre diario",
+    titulo: "Cierre de caja",
     texto:
-      "Cuenta la caja y el sistema arma el día: propone la apertura con el cierre anterior, muestra el descuadre y deja imprimir o descargar el corte.",
+      "Cuente la caja. El cierre propone la apertura con el día anterior, muestra el descuadre y deja imprimir o descargar el corte.",
   },
   {
     icon: Camera,
@@ -130,7 +130,7 @@ const PASOS = [
     n: "03",
     titulo: "Cuente y cierre",
     texto:
-      "Diga cuánto hay en la caja. Mi Caja le muestra si el día cuadra y deja el corte listo para imprimir.",
+      "Diga cuánto hay en la caja. El cierre de caja muestra el descuadre y deja el corte listo para imprimir.",
   },
   {
     n: "04",
@@ -143,7 +143,7 @@ const PASOS = [
 const PREGUNTAS = [
   {
     q: "¿Esto reemplaza el punto de venta o el inventario?",
-    a: "No. Mi Caja no lleva productos, existencias ni las ventas de mostrador. Lleva la caja: lo que salió, lo que entró y si el día cuadra. Es el reemplazo de la hoja de control, no de la caja registradora.",
+    a: "No. Mi Caja no lleva productos, existencias ni las ventas de mostrador. Lleva el cierre de caja: lo que salió, lo que entró y si el día cuadra. Es el reemplazo de la hoja de caja, no de la caja registradora.",
   },
   {
     q: "¿La foto guarda los gastos sola?",
@@ -246,8 +246,8 @@ export default function BienvenidaPage() {
               Suelte la hoja de caja.
             </h1>
             <p className="mt-4 max-w-[38ch] font-heading text-lg leading-snug sm:text-xl">
-              Mi Caja anota gastos, retiros, transferencia y el cierre. Nada
-              queda registrado hasta que usted lo confirme.
+              Cierre de caja, gastos, retiros y transferencia. Nada queda
+              registrado hasta que usted lo confirme.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
@@ -354,7 +354,7 @@ export default function BienvenidaPage() {
           </table>
 
             <div className="mt-8 border-t border-[#d9d0c2] pt-5">
-              <Folio className="mb-3">Cierre</Folio>
+              <Folio className="mb-3">Cierre de caja</Folio>
               <dl className="font-heading text-[15px] sm:text-base">
                 <div className="flex items-baseline justify-between gap-4 py-1.5">
                   <dt className="font-sans text-sm text-[#6d6458]">
@@ -370,7 +370,7 @@ export default function BienvenidaPage() {
                 </div>
                 <div className="mt-3 flex items-baseline justify-between gap-4 border-[1.5px] border-[#1c1915] px-3.5 py-3">
                   <dt className="font-sans text-[11px] font-semibold tracking-[0.14em] text-[#6d6458] uppercase">
-                    Diferencia
+                    Descuadre
                   </dt>
                   <dd className="font-heading text-2xl font-medium tabular-nums">
                     $0
@@ -452,7 +452,7 @@ export default function BienvenidaPage() {
           </section>
 
           <p className="mt-14 border-t-2 border-[#1c1915] pt-4 font-sans text-xs text-[#6d6458]">
-            COP, control de caja, no punto de venta, cada tienda ve solo lo suyo.
+            Cierre de caja, cuadre y arqueo. COP, no punto de venta, cada tienda ve solo lo suyo.
           </p>
         </article>
       </main>
