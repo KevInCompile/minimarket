@@ -27,28 +27,30 @@ export default async function LoginPage({ searchParams }: Props) {
         : null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/40 dark:from-slate-950 dark:via-slate-900/60 dark:to-slate-900/40 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto size-16 rounded-2xl bg-linear-to-br from-sky-600 to-blue-700 flex items-center justify-center text-white font-bold text-3xl shadow-lg mb-4">
-            M
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight bg-linear-to-br from-sky-700 to-blue-800 dark:from-sky-400 dark:to-blue-500 bg-clip-text text-transparent">
-            Mi Caja
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Gestión de caja diaria
-          </p>
+          <Link href="/" className="inline-flex flex-col items-center rounded-lg">
+            <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-ink pr-0.5 font-heading text-4xl tracking-[-3px] text-ink-foreground">
+              M<span className="text-ink-accent">.</span>
+            </div>
+            <h1 className="font-heading text-4xl font-medium tracking-tight">
+              Mi Caja
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              La tienda, en orden.
+            </p>
+          </Link>
         </div>
 
         {registrado === "1" && (
-          <div className="mb-4 rounded-md border border-sky-300 bg-sky-50 dark:bg-sky-950/30 dark:border-sky-700 px-3 py-2 text-sm text-sky-800 dark:text-sky-300">
+          <div className="mb-4 rounded-md border border-ring bg-accent px-3 py-2 text-sm text-foreground">
             Cuenta creada con éxito. Inicie sesión.
           </div>
         )}
 
         {notice && (
-          <div className="mb-4 rounded-md border border-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 dark:border-yellow-700 px-3 py-2 text-sm text-yellow-800 dark:text-yellow-300">
+          <div className="mb-4 rounded-md border border-pending-border bg-pending-soft px-3 py-2 text-sm text-pending">
             {notice}
           </div>
         )}
@@ -59,13 +61,18 @@ export default async function LoginPage({ searchParams }: Props) {
           ¿No tiene cuenta?{" "}
           <Link
             href="/registro"
-            className="text-sky-700 dark:text-sky-300 font-medium hover:underline"
+            className="font-medium text-link underline-offset-4 hover:underline"
           >
             Crear una tienda
           </Link>
         </p>
         <p className="mt-2 text-center text-xs text-muted-foreground">
           ¿Tiene problemas para acceder? Contacte al administrador.
+        </p>
+        <p className="mt-4 text-center text-sm">
+          <Link href="/" className="inline-flex min-h-11 items-center font-medium text-link underline-offset-4 hover:underline">
+            Conocer Mi Caja
+          </Link>
         </p>
       </div>
     </div>

@@ -1,64 +1,118 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { Menu } from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet";
-import { useState } from "react";
-import { SidebarNav } from "@/components/sidebar-nav";
+import { SidebarNav, type NavBadges } from "@/components/sidebar-nav";
+import { NAV_SECTIONS, rutaActiva } from "@/lib/nav";
+import { cn } from "@/lib/utils";
 
-/**
- * Trigger de mobile + panel `Sheet` con la misma navegación del `<aside>` de
- * desktop. El contenido del panel es el `SidebarNav` compartido, así que la
- * búsqueda y las secciones colapsables se comportan igual en las dos
- * superficies.
- */
-export function MobileSidebar({
+const TABS_ADMIN = ["/", "/ingesta", "/gastos", "/cierre"] as const;
+const TABS_CAJERO = ["/ingesta", "/gastos", "/cierre"] as const;
+
+export function MobileTabBar({
   isAdmin,
   nombreTienda,
+  badges,
 }: {
   isAdmin: boolean;
   nombreTienda: string;
+  badges: NavBadges;
 }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const hrefs = isAdmin ? TABS_ADMIN : TABS_CAJERO;
+  const items = NAV_SECTIONS.flatMap((s) => s.items).filter((i) =>
+    (hrefs as readonly string[]).includes(i.href),
+  );
 
   return (
-    <div className="sticky top-0 z-40 border-b border-sidebar-border bg-sidebar shadow-sm md:hidden">
-      <div className="flex items-center justify-between px-3 py-1.5">
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger
-            aria-label="Abrir menú"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-sidebar-border hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          >
-            <Menu />
-          </SheetTrigger>
-          <SheetContent
-            side="left"
-            className="w-72 overflow-y-auto border-r border-sidebar-border bg-sidebar p-0 md:w-72"
-          >
-            <SheetHeader className="flex-row items-center gap-3 space-y-0 bg-linear-to-br from-sky-700 via-blue-800 to-indigo-900 px-4 py-3 text-white">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/20 font-bold backdrop-blur-sm">
-                M
-              </div>
-              <SheetTitle className="flex flex-col leading-tight text-white">
-                <span className="text-base font-bold">Mi Caja</span>
-                <span className="max-w-[12rem] truncate text-xs font-normal text-sky-50/90">
+    <>
+      <nav
+        aria-label="Atajos"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur print:hidden md:hidden"
+      >
+        <ul
+          className={cn(
+            "grid",
+            items.length + 1 === 5 ? "grid-cols-5" : "grid-cols-4",
+          )}
+        >
+          {items.map((item) => {
+            const active = rutaActiva(pathname, item.href);
+            const cuenta = item.badge ? badges[item.badge] : 0;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs",
+                    active
+                      ? "font-medium text-sidebar-hover-foreground"
+                      : "text-sidebar-muted",
+                  )}
+                >
+                  <item.icon className="size-5" />
+                  <span className="truncate">{item.label.split(" ")[0]}</span>
+                  {item.href === "/cierre" && badges.alertaCierre ? (
+                    <span
+                      className="absolute top-2 right-3 size-1.5 rounded-full bg-danger"
+                      aria-label="Hay un cierre por revisar"
+                    />
+                  ) : null}
+                  {cuenta > 0 && (
+                    <span className="absolute right-2 top-1 rounded-md border border-pending-border bg-pending-soft px-1 text-[10px] font-semibold text-pending">
+                      {cuenta}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+          <li>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs text-sidebar-muted"
+            >
+              <Menu className="size-5" />
+              Menú
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side="left"
+          className="w-72 overflow-y-auto border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-sidebar-muted [&_[data-slot=sheet-close]]:hover:bg-sidebar-hover [&_[data-slot=sheet-close]]:hover:text-sidebar-hover-foreground"
+        >
+          <SheetHeader className="space-y-0 px-4 py-4 text-left">
+            <SheetTitle className="flex items-center text-sidebar-foreground">
+              <span className="flex min-w-0 flex-col">
+                <span className="font-heading text-base font-medium">Mi Caja</span>
+                <span className="truncate text-xs font-normal text-sidebar-muted">
                   {nombreTienda}
                 </span>
-              </SheetTitle>
-            </SheetHeader>
-            <SidebarNav
-              isAdmin={isAdmin}
-              onNavigate={() => setOpen(false)}
-              className="px-3 py-3"
-            />
-          </SheetContent>
-        </Sheet>
-      </div>
-    </div>
+              </span>
+            </SheetTitle>
+          </SheetHeader>
+          <SidebarNav
+            isAdmin={isAdmin}
+            badges={badges}
+            onNavigate={() => setOpen(false)}
+            className="px-3 pb-6"
+          />
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

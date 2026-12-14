@@ -773,6 +773,28 @@ export function serieMensual(args: SerieMensualArgs): PuntoMes[] {
   return serieMensualMetrica(args, "totalVenta");
 }
 
+export type PuntoMovimiento = {
+  key: string;
+  label: string;
+  entradas: number;
+  salidas: number;
+};
+
+export function movimientoDeSerie(
+  serie: CierreDiarioComputed[],
+): PuntoMovimiento[] {
+  return serie.map((dia) => ({
+    key: toISODate(dia.fecha),
+    label: `${String(dia.fecha.getUTCDate()).padStart(2, "0")} ${MESES_CORTOS[dia.fecha.getUTCMonth()]}`,
+    entradas: dia.totalVentaDelDia,
+    salidas:
+      dia.totalGastos +
+      dia.retirosEfectivo +
+      dia.retirosTransferencia +
+      dia.retirosCaja,
+  }));
+}
+
 /**
  * Re-export para utilidad.
  */

@@ -221,6 +221,11 @@ alguien", es "plata que hay que devolver".
   pendiente la borra. No hay pagos parciales (por ahora).
 - **Orden de la lista**: las pendientes primero y, dentro de cada grupo, de
   la más reciente a la más vieja (`ordenaDeudas`).
+- **Vencimiento opcional**: `fechaVencimiento` es nullable. Una deuda sin
+  vencimiento no genera avisos; una con vencimiento avisa en la campanita
+  cuando está vencida o faltan 3 días o menos. El vencimiento puede estar en
+  el pasado (una deuda vencida es justamente la que hay que avisar), pero no
+  antes de la fecha en que se contrajo la deuda.
 - La URL vieja `/prestamos` redirige a `/deudas` (`redirects()` en
   `next.config.ts`).
 
@@ -259,6 +264,35 @@ confirmar.
   vínculo del chat, nunca del update.
 - Variables: `GROK_API_KEY`, `GROK_MODEL` (opcional, default `grok-4.6`), `GROK_REASONING_EFFORT` (opcional, default `low`),
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`.
+
+## Centro de avisos (campanita)
+
+La campanita de la barra superior muestra lo que la tienda tiene pendiente.
+La regla que manda: **los avisos no se guardan**. Se derivan de los datos
+vigentes en cada consulta, así que un aviso desaparece solo cuando el hecho
+deja de ser cierto (se cierra la caja, se confirma el borrador, se paga la
+deuda). Nadie tiene que borrarlos y no hay trabajo de fondo que los genere.
+
+- **Capas**:
+  - `src/lib/avisos.ts`: reglas puras (clave estable por hecho, filtro por
+    rol, ventana de vencimiento, orden, conteo). Tests en `tests/avisos.test.ts`.
+  - `src/server/avisos.ts`: `avisosDeTienda(tiendaId, userId, role, diaCorte)`
+    arma la lista consultando Prisma. Único punto que decide qué se ve.
+  - `src/components/campanita.tsx`: solo presentación. Recibe los avisos ya
+    filtrados; no decide qué puede ver cada rol.
+  - `src/server/actions/avisos.ts`: `marcarAvisosLeidos(claves)`.
+- **Lo único que persiste es la lectura**: modelo `AvisoLeido`, con
+  `@@unique([userId, clave])`. La `clave` es determinista por hecho
+  (`TIPO:id`); si cambiara entre consultas, un aviso leído volvería a
+  aparecer como nuevo.
+- **RBAC**: el cajero recibe solo los borradores sin confirmar. El resto son
+  datos de páginas que `ADMIN_ONLY_PREFIXES` ya le prohíbe abrir; mostrárselos
+  en la campanita sería filtrarlos por la puerta de atrás. El filtro corre en
+  el servidor, antes de serializar.
+- **Aislamiento**: todo filtra por el `tiendaId` de la sesión, y
+  `marcarAvisosLeidos` lo saca de la sesión, nunca de sus argumentos.
+- **Qué avisa**: caja sin cerrar o descuadrada (`detalleAlertaCierre`),
+  borradores de foto sin confirmar, y deudas vencidas o por vencer.
 
 ## Próximas fases
 

@@ -19,7 +19,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 
 /** Props que el toolbar le inyecta al panel de filtros (`FiltrosBar`). */
 type PanelControl = {
@@ -51,12 +50,11 @@ type PanelControl = {
 export type PageToolbarProps = {
   /** Título de la página. Se renderiza como el `<h1>`. */
   title: string;
+  kicker?: string;
   /** Icono opcional a la izquierda del título. */
   icon?: LucideIcon;
   /** Clases extra para el icono (color, tamaño). */
   iconClassName?: string;
-  /** Línea meta sobre el título (conteo, total). Se renderiza dentro de un
-   *  `<p>`, así que pasa markup inline (`span`, fragmento), nunca bloques. */
   subtitle?: ReactNode;
   /** Acciones de página (ej. el `Sheet` de "Nuevo gasto"). Se renderizan en
    *  el grupo derecho, antes del botón "Filtros". */
@@ -70,8 +68,7 @@ export type PageToolbarProps = {
 
 export function PageToolbar({
   title,
-  icon: Icon,
-  iconClassName,
+  kicker,
   subtitle,
   actions,
   activeFilters = 0,
@@ -84,20 +81,20 @@ export function PageToolbar({
   return (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-4">
       <div className="min-w-0 md:shrink">
-        {subtitle ? (
-          <p className="truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            {subtitle}
+        {kicker ? (
+          <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            {kicker}
           </p>
         ) : null}
-        <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight md:text-2xl">
-          {Icon ? (
-            <Icon className={cn("size-6 shrink-0 md:size-7", iconClassName)} />
-          ) : null}
+        <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] md:text-4xl">
           {/* El texto se recorta en vez de desbordar la caja: en un
               contenedor angosto (como /transferencia) el título se
               encogía y su texto se montaba encima del selector de mes. */}
-          <span className="truncate">{title}</span>
+          <span className="block truncate">{title}</span>
         </h1>
+        {subtitle ? (
+          <p className="mt-1 truncate text-sm text-muted-foreground">{subtitle}</p>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">

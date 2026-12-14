@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Settings } from "lucide-react";
+import { PageHeading } from "@/components/page-heading";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DiaCorteForm } from "./configuracion-view";
 import { etiquetaPeriodo, periodoKeyDe } from "@/lib/dates";
@@ -45,17 +45,11 @@ export default async function ConfiguracionPage() {
 
   return (
     <div className="p-4 md:p-10 max-w-3xl space-y-6">
-      <header className="flex items-center gap-2">
-        <Settings className="size-7 text-slate-600 dark:text-slate-400" />
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-            Configuración
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Ajustes de {tienda.nombre}
-          </p>
-        </div>
-      </header>
+      <PageHeading
+        kicker="La tienda, a su medida"
+        title="Configuración"
+        description={`Ajustes de ${tienda.nombre}`}
+      />
 
       <Card className="gap-0 overflow-hidden py-0 shadow-sm">
         <Tabs defaultValue={pendiente ? "telegram" : "periodo"} className="gap-0">

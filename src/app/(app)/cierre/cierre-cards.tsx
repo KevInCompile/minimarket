@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
   AlertTriangle,
+  Check,
   ChevronDown,
   ChevronRight,
+  Pencil,
   Save,
   Trash2,
 } from "lucide-react";
@@ -47,6 +49,7 @@ type RowView = {
   transferenciaAcumulado: number;
   descuadre: number | null;
   totalVentaDelDia: number;
+  anotadoPor: string | null;
 };
 
 export function CierreCards({
@@ -65,11 +68,23 @@ export function CierreCards({
         </p>
       )}
 
+      {rows[0] ? (
+        <CierreCard
+          row={rows[0]}
+          hasMovimiento={pendientesSet.has(rows[0].fecha.slice(0, 10))}
+          destacado
+        />
+      ) : null}
+
       {pendientes.map((fecha) => (
         <PendienteCard key={fecha} fecha={fecha} />
       ))}
 
-      {rows.map((r) => (
+      {rows.length > 1 ? (
+        <h2 className="pt-2 font-heading text-lg font-bold">Días anteriores</h2>
+      ) : null}
+
+      {rows.slice(1).map((r) => (
         <CierreCard
           key={r.fecha}
           row={r}
@@ -85,7 +100,7 @@ function PendienteCard({ fecha }: { fecha: string }) {
   const date = new Date(fecha);
 
   return (
-    <Card className="border-yellow-300 bg-yellow-50/50 dark:bg-yellow-950/20 dark:border-yellow-700">
+    <Card className="border-pending-border bg-pending-soft">
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -96,7 +111,7 @@ function PendienteCard({ fecha }: { fecha: string }) {
         ) : (
           <ChevronRight className="size-4 shrink-0" />
         )}
-        <AlertTriangle className="size-4 text-yellow-600 shrink-0" />
+        <AlertTriangle className="size-4 shrink-0 text-pending" />
         <div className="flex-1">
           <div className="font-medium text-sm">
             {diaSemana(date)} {formatShortDate(date)}
@@ -123,9 +138,11 @@ function PendienteCard({ fecha }: { fecha: string }) {
 function CierreCard({
   row,
   hasMovimiento,
+  destacado = false,
 }: {
   row: RowView;
   hasMovimiento: boolean;
+  destacado?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -175,13 +192,34 @@ function CierreCard({
     toast.success("Cierre eliminado");
   }
 
+  if (destacado) {
+    return (
+      <CierreDeHoy
+        row={row}
+        date={date}
+        fechaStr={fechaStr}
+        tieneDescuadre={tieneDescuadre}
+        sinDescuadreYContado={sinDescuadreYContado}
+        editing={editing}
+        setEditing={setEditing}
+        saving={saving}
+        hasMovimiento={hasMovimiento}
+        onSubmit={handleSubmit}
+        onDelete={() => setDeleteOpen(true)}
+        deleteOpen={deleteOpen}
+        setDeleteOpen={setDeleteOpen}
+        onConfirmDelete={handleDelete}
+      />
+    );
+  }
+
   return (
     <Card
       className={
         tieneDescuadre
-          ? "border-amber-400 bg-amber-50/40 dark:bg-amber-950/15 dark:border-amber-700"
+          ? "border-danger-border bg-danger-soft"
           : sinDescuadreYContado
-            ? "border-sky-200 dark:border-sky-800"
+            ? "border-success/40"
             : undefined
       }
     >
@@ -205,26 +243,27 @@ function CierreCard({
           <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-3 flex-wrap">
             <span>
               Caja cierre:{" "}
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="font-semibold text-foreground font-numeric tabular-nums">
                 {formatCOP(row.cajaCierre)}
               </span>
             </span>
             <span>
               Guardado:{" "}
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="font-semibold text-foreground font-numeric tabular-nums">
                 {formatCOP(row.efectivoGuardado)}
               </span>
             </span>
             <span title="efectivo guardado + retiros del dia (efectivo) + gastos de caja">
               Total venta:{" "}
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="font-semibold text-foreground font-numeric tabular-nums">
                 {formatCOP(row.totalVentaDelDia)}
               </span>
             </span>
+            {row.anotadoPor ? <span>Anotó {row.anotadoPor}</span> : null}
             {tieneDescuadre && (
               <Badge
                 variant="outline"
-                className="font-normal border-amber-500 text-amber-700 dark:text-amber-400"
+                className="border-danger-border bg-danger-soft font-normal text-danger"
               >
                 Descuadre {formatCOP(row.descuadre!)}
               </Badge>
@@ -232,7 +271,7 @@ function CierreCard({
             {sinDescuadreYContado && (
               <Badge
                 variant="secondary"
-                className="font-normal bg-sky-100 dark:bg-sky-950/40"
+                className="bg-success-soft font-normal text-success"
               >
                 Cuadra ✓
               </Badge>
@@ -241,7 +280,7 @@ function CierreCard({
         </div>
         <div className="text-right shrink-0">
           <div className="text-xs text-muted-foreground">Acum. efectivo</div>
-          <div className="text-base font-bold tabular-nums">
+          <div className="text-base font-bold font-numeric tabular-nums">
             {formatCOP(row.efectivoAcumulado)}
           </div>
         </div>
@@ -251,26 +290,54 @@ function CierreCard({
         <CardContent className="pt-0 pb-4 space-y-4">
           <Separator />
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Metric label="Gastos caja" value={row.gastosCaja} />
-            <Metric label="Gastos efvo" value={row.gastosEfectivo} />
-            <Metric label="Gastos transf." value={row.gastosTransferencia} />
-            <Metric label="Total gastos" value={row.totalGastos} />
-          </div>
+          <ol className="divide-y divide-border rounded-xl border border-border">
+            <FilaCierre n="01" titulo="Caja de apertura" detalle="Con lo que empezó el día" valor={formatCOP(row.cajaApertura)} />
+            <FilaCierre n="02" titulo="Caja al cierre" detalle="Lo que quedó contado en caja" valor={formatCOP(row.cajaCierre)} />
+            <FilaCierre n="03" titulo="Efectivo guardado" detalle="Apartado de la caja del día" valor={formatCOP(row.efectivoGuardado)} />
+            <FilaCierre
+              n="04"
+              titulo="Conteo físico"
+              detalle="Lo que usted contó"
+              valor={row.efectivoRealContado == null ? "Sin conteo" : formatCOP(row.efectivoRealContado)}
+            />
+            <FilaCierre
+              n="05"
+              titulo="Descuadre"
+              detalle={
+                row.descuadre == null
+                  ? "Aparece cuando hay conteo"
+                  : row.descuadre < 0
+                    ? "Falta plata en la caja"
+                    : row.descuadre > 0
+                      ? "Sobra plata en la caja"
+                      : "La caja cuadra"
+              }
+              valor={row.descuadre == null ? "—" : formatCOP(row.descuadre)}
+              alerta={tieneDescuadre}
+            />
+          </ol>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Metric label="Retiros efvo" value={row.retirosEfectivo} />
-            <Metric label="Retiros Transferencia" value={row.retirosTransferencia} />
-            <Metric label="Transferencia recibido" value={row.transferenciaDia} />
+          <div>
+            <h3 className="font-heading text-base font-bold">Cómo llegamos al cierre</h3>
+            <p className="mb-2 text-xs text-muted-foreground">Movimientos del día</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Metric label="Gastos de caja" value={row.gastosCaja} />
+              <Metric label="Gastos en efectivo" value={row.gastosEfectivo} />
+              <Metric label="Gastos por transferencia" value={row.gastosTransferencia} />
+              <Metric label="Retiros en efectivo" value={row.retirosEfectivo} />
+              <Metric label="Retiros por transferencia" value={row.retirosTransferencia} />
+              <Metric label="Transferencia recibida" value={row.transferenciaDia} />
+              <Metric label="Efectivo esperado" value={row.efectivoAcumulado} bold />
+            </div>
           </div>
 
           {tieneDescuadre && (
-            <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700 p-3 text-sm">
-              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-medium">
+            <div className="rounded-md border border-danger-border bg-danger-soft p-3 text-sm">
+              <div className="flex items-center gap-2 font-medium text-danger">
                 <AlertTriangle className="size-4" />
                 Descuadre de {formatCOP(row.descuadre!)}
               </div>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Conteo físico: {formatCOP(row.efectivoRealContado ?? 0)} vs
                 acumulado: {formatCOP(row.efectivoAcumulado)}.
                 Revise si faltan gastos o retiros con Efectivo.
@@ -282,7 +349,7 @@ function CierreCard({
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="text-sm">
                 <span className="text-muted-foreground">Caja apertura:</span>{" "}
-                <span className="tabular-nums font-medium">
+                <span className="font-numeric tabular-nums font-medium">
                   {formatCOP(row.cajaApertura)}
                 </span>
                 {row.cajaAperturaEsSugerida && (
@@ -297,7 +364,7 @@ function CierreCard({
                 {row.efectivoRealContado != null && (
                   <>
                     <span className="text-muted-foreground ml-4">Conteo real:</span>{" "}
-                    <span className="tabular-nums font-medium">
+                    <span className="font-numeric tabular-nums font-medium">
                       {formatCOP(row.efectivoRealContado)}
                     </span>
                   </>
@@ -329,14 +396,14 @@ function CierreCard({
           ) : (
             <form
               action={handleSubmit}
-              className="rounded-md border-2 border-primary/40 bg-primary/5 p-4 space-y-4"
+              className="space-y-4 rounded-md border-2 border-ring bg-accent p-4"
             >
               <input type="hidden" name="fecha" value={fechaStr} />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <MoneyField
                   name="cajaApertura"
-                  label="Caja apertura"
+                  label="01 · Caja de apertura"
                   defaultValue={row.cajaApertura}
                   idKey={fechaStr}
                   help={
@@ -347,7 +414,7 @@ function CierreCard({
                 />
                 <MoneyField
                   name="cajaCierre"
-                  label="Caja cierre"
+                  label="02 · Caja al cierre"
                   defaultValue={row.cajaCierre}
                   idKey={fechaStr}
                   help="Lo que se contó al final del día."
@@ -355,7 +422,7 @@ function CierreCard({
                 />
                 <MoneyField
                   name="efectivoGuardado"
-                  label="Efectivo guardado"
+                  label="03 · Efectivo guardado"
                   defaultValue={row.efectivoGuardado}
                   idKey={fechaStr}
                   help="Lo que se guardó aparte de la caja."
@@ -365,7 +432,7 @@ function CierreCard({
 
               <div className="space-y-1.5">
                 <Label htmlFor={`real-${fechaStr}`}>
-                  Conteo físico de efectivo (opcional)
+                  04 · Conteo físico
                 </Label>
                 <Input
                   id={`real-${fechaStr}`}
@@ -374,7 +441,7 @@ function CierreCard({
                   inputMode="numeric"
                   defaultValue={row.efectivoRealContado ?? ""}
                   placeholder="Dejar vacío si no se contó"
-                  className="tabular-nums max-w-xs"
+                  className="font-numeric tabular-nums max-w-xs"
                 />
                 <p className="text-xs text-muted-foreground">
                   Si lo completa, se calcula el descuadre vs el acumulado.
@@ -417,6 +484,328 @@ function CierreCard({
   );
 }
 
+function CierreDeHoy({
+  row,
+  date,
+  fechaStr,
+  tieneDescuadre,
+  sinDescuadreYContado,
+  editing,
+  setEditing,
+  saving,
+  hasMovimiento,
+  onSubmit,
+  onDelete,
+  deleteOpen,
+  setDeleteOpen,
+  onConfirmDelete,
+}: {
+  row: RowView;
+  date: Date;
+  fechaStr: string;
+  tieneDescuadre: boolean;
+  sinDescuadreYContado: boolean;
+  editing: boolean;
+  setEditing: (v: boolean) => void;
+  saving: boolean;
+  hasMovimiento: boolean;
+  onSubmit: (formData: FormData) => void;
+  onDelete: () => void;
+  deleteOpen: boolean;
+  setDeleteOpen: (v: boolean) => void;
+  onConfirmDelete: () => void;
+}) {
+  const falta = row.descuadre != null && row.descuadre < 0;
+  const sobra = row.descuadre != null && row.descuadre > 0;
+  const previo =
+    row.efectivoAcumulado -
+    row.efectivoGuardado +
+    row.gastosEfectivo +
+    row.retirosEfectivo;
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[1.45fr_0.9fr]">
+      <section className="rounded-xl border border-border bg-card p-5">
+        <div className="mb-2 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold">La caja del día</h2>
+            <p className="text-sm text-muted-foreground">
+              Revise el efectivo antes de cerrar.
+            </p>
+            {row.anotadoPor ? (
+              <p className="text-xs text-muted-foreground">Anotó {row.anotadoPor}.</p>
+            ) : null}
+          </div>
+          <span
+            className={
+              sinDescuadreYContado
+                ? "rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-medium text-success"
+                : "rounded-full bg-pending-soft px-2.5 py-1 text-[11px] font-medium text-pending"
+            }
+          >
+            {sinDescuadreYContado ? "Cuadra" : "Por revisar"}
+          </span>
+        </div>
+
+        {editing ? (
+          <form action={onSubmit} className="mt-4 space-y-4">
+            <input type="hidden" name="fecha" value={fechaStr} />
+            <MoneyField
+              name="cajaApertura"
+              label="01 · Caja de apertura"
+              defaultValue={row.cajaApertura}
+              idKey={`${fechaStr}-hoy`}
+              help={
+                row.cajaAperturaEsSugerida
+                  ? "Propuesta: la caja de cierre del día anterior. Cámbiela si el día arrancó con otra plata."
+                  : "Con lo que empezó el día."
+              }
+            />
+            <MoneyField
+              name="cajaCierre"
+              label="02 · Caja al cierre"
+              defaultValue={row.cajaCierre}
+              idKey={`${fechaStr}-hoy`}
+              help="Lo que el sistema espera en caja."
+            />
+            <MoneyField
+              name="efectivoGuardado"
+              label="03 · Efectivo guardado"
+              defaultValue={row.efectivoGuardado}
+              idKey={`${fechaStr}-hoy`}
+              help="Apartado de la caja del día."
+            />
+            <div className="space-y-1.5">
+              <Label htmlFor={`real-${fechaStr}-hoy`}>04 · Conteo físico</Label>
+              <Input
+                id={`real-${fechaStr}-hoy`}
+                name="efectivoRealContado"
+                type="text"
+                inputMode="numeric"
+                defaultValue={row.efectivoRealContado ?? ""}
+                placeholder="Lo que usted contó"
+                className="font-numeric tabular-nums"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={saving}
+              className="h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover"
+            >
+              <Check className="size-4" />
+              {saving ? "Guardando…" : "Confirmar cierre"}
+            </Button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="w-full text-center text-sm text-muted-foreground"
+            >
+              Cancelar
+            </button>
+          </form>
+        ) : (
+          <>
+            <ol className="mt-2 divide-y divide-border">
+              <FilaCierre
+                n="01"
+                titulo="Caja de apertura"
+                detalle="Con lo que empezó el día"
+                valor={formatCOP(row.cajaApertura)}
+                accion={
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    aria-label="Corregir caja de apertura"
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <Pencil className="size-3.5" />
+                  </button>
+                }
+              />
+              <FilaCierre
+                n="02"
+                titulo="Caja al cierre"
+                detalle="Lo que el sistema espera en caja"
+                valor={formatCOP(row.cajaCierre)}
+              />
+              <FilaCierre
+                n="03"
+                titulo="Efectivo guardado"
+                detalle="Apartado de la caja del día"
+                valor={formatCOP(row.efectivoGuardado)}
+              />
+              <FilaCierre
+                n="04"
+                titulo="Conteo físico"
+                detalle="Lo que usted contó"
+                valor={
+                  row.efectivoRealContado == null
+                    ? "Sin conteo"
+                    : formatCOP(row.efectivoRealContado)
+                }
+              />
+              <FilaCierre
+                n="05"
+                titulo="Descuadre"
+                detalle={
+                  row.descuadre == null
+                    ? "Aparece cuando hay conteo"
+                    : falta
+                      ? "Falta plata en la caja"
+                      : sobra
+                        ? "Sobra plata en la caja"
+                        : "La caja cuadra"
+                }
+                valor={row.descuadre == null ? "—" : formatCOP(row.descuadre)}
+                alerta={tieneDescuadre}
+              />
+            </ol>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Si la apertura no es correcta,{" "}
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="font-medium text-link underline-offset-4 hover:underline"
+              >
+                corríjala aquí
+              </button>
+              .
+            </p>
+            <Button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="mt-3 h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover"
+            >
+              <Check className="size-4" />
+              Confirmar cierre
+            </Button>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              {tieneDescuadre
+                ? "La diferencia queda visible aunque confirme el cierre."
+                : "Al confirmar, el conteo queda guardado en este día."}
+            </p>
+            {!hasMovimiento ? (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="mt-2 w-full text-center text-xs text-muted-foreground hover:text-destructive"
+              >
+                Eliminar este cierre
+              </button>
+            ) : null}
+          </>
+        )}
+      </section>
+
+      <div className="space-y-4">
+        {tieneDescuadre && row.descuadre != null ? (
+          <section className="rounded-xl border border-danger-border bg-danger-soft p-5">
+            <div className="flex items-start gap-2 text-danger">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+              <div>
+                <h2 className="font-heading text-lg font-bold">
+                  {falta ? "Hay un faltante por revisar" : "Hay un sobrante por revisar"}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Compare el efectivo con la planilla y revise que no falte un gasto.
+                </p>
+                <p className="mt-3 text-3xl font-bold font-numeric tabular-nums">
+                  {formatCOP(Math.abs(row.descuadre))}
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        <section className="rounded-xl border border-border bg-card p-5">
+          <h2 className="font-heading text-lg font-bold">Cómo llegamos al cierre</h2>
+          <p className="mb-3 text-xs text-muted-foreground">
+            {diaSemana(date)} {formatShortDate(date)}
+          </p>
+          <dl className="space-y-2 text-sm">
+            <LineaCuenta etiqueta="Efectivo anterior" valor={previo} />
+            <LineaCuenta etiqueta="+ Efectivo guardado" valor={row.efectivoGuardado} />
+            <LineaCuenta etiqueta="− Gastos en efectivo" valor={row.gastosEfectivo} />
+            <LineaCuenta etiqueta="− Retiros en efectivo" valor={row.retirosEfectivo} />
+            <LineaCuenta
+              etiqueta="Efectivo esperado"
+              valor={row.efectivoAcumulado}
+              fuerte
+            />
+          </dl>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Para el día siguiente se propondrá {formatCOP(row.cajaCierre)} como
+            apertura. Usted debe revisarla y confirmarla.
+          </p>
+        </section>
+      </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Eliminar cierre"
+        description={`¿Eliminar el cierre del ${formatShortDate(date)}? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        variant="destructive"
+        onConfirm={onConfirmDelete}
+      />
+    </div>
+  );
+}
+
+function LineaCuenta({
+  etiqueta,
+  valor,
+  fuerte,
+}: {
+  etiqueta: string;
+  valor: number;
+  fuerte?: boolean;
+}) {
+  return (
+    <div
+      className={
+        fuerte
+          ? "flex items-baseline justify-between gap-3 border-t border-border pt-2 font-semibold"
+          : "flex items-baseline justify-between gap-3"
+      }
+    >
+      <dt className="text-muted-foreground">{etiqueta}</dt>
+      <dd className="font-numeric tabular-nums">{formatCOP(valor)}</dd>
+    </div>
+  );
+}
+
+function FilaCierre({
+  n,
+  titulo,
+  detalle,
+  valor,
+  alerta,
+  accion,
+}: {
+  n: string;
+  titulo: string;
+  detalle: string;
+  valor: string;
+  alerta?: boolean;
+  accion?: ReactNode;
+}) {
+  return (
+    <li className={alerta ? "flex items-center gap-3 bg-danger-soft px-1 py-3" : "flex items-center gap-3 px-1 py-3"}>
+      <span className="w-6 text-xs font-semibold text-muted-foreground">{n}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{titulo}</span>
+        <span className="block text-xs text-muted-foreground">{detalle}</span>
+      </span>
+      <span className={alerta ? "font-semibold font-numeric tabular-nums text-danger" : "font-semibold font-numeric tabular-nums"}>
+        {valor}
+      </span>
+      {accion}
+    </li>
+  );
+}
+
 function Metric({
   label,
   value,
@@ -435,7 +824,7 @@ function Metric({
       </div>
       <div
         className={
-          "tabular-nums " +
+          "font-numeric tabular-nums " +
           (bold ? "text-base font-bold" : "text-sm font-medium") +
           (muted ? " text-muted-foreground" : "")
         }
@@ -474,7 +863,7 @@ function MoneyField({
         inputMode="numeric"
         defaultValue={defaultValue}
         className={
-          "tabular-nums " + (highlight ? "border-primary font-semibold" : "")
+          "font-numeric tabular-nums " + (highlight ? "border-primary font-semibold" : "")
         }
       />
       <p className="text-xs text-muted-foreground">{help}</p>

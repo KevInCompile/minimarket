@@ -131,7 +131,7 @@ function LineaCampos({
               id={name("cajaApertura")}
               name={name("cajaApertura")}
               inputMode="numeric"
-              className="tabular-nums"
+              className="font-numeric tabular-nums"
               value={linea.cajaApertura ?? ""}
               placeholder="Día anterior"
               onChange={(e) => {
@@ -156,7 +156,7 @@ function LineaCampos({
             id={name("valor")}
             name={name("valor")}
             inputMode="numeric"
-            className="tabular-nums"
+            className="font-numeric tabular-nums"
             value={linea.valor ?? ""}
             onChange={(e) => {
               const n = e.target.value.replace(/[^\d]/g, "");
@@ -174,7 +174,7 @@ function LineaCampos({
               id={name("efectivoGuardado")}
               name={name("efectivoGuardado")}
               inputMode="numeric"
-              className="tabular-nums"
+              className="font-numeric tabular-nums"
               value={linea.efectivoGuardado ?? ""}
               onChange={(e) => {
                 const n = e.target.value.replace(/[^\d]/g, "");
@@ -332,7 +332,7 @@ export function BorradorCard({ borrador }: { borrador: BorradorView }) {
                 >
                   <span className="font-medium">{ETIQUETA_TIPO[linea.tipo]}</span>
                   <span>{linea.descripcion || "sin descripción"}</span>
-                  <span className="tabular-nums">
+                  <span className="font-numeric tabular-nums">
                     {linea.valor === null ? "sin valor" : formatCOP(linea.valor)}
                   </span>
                   {linea.tipo === "CIERRE" && linea.cajaApertura != null && (

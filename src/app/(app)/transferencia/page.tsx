@@ -4,7 +4,8 @@ import {
   fechaPorDefectoPara,
   parseFiltrosComunes,
 } from "@/lib/search-params";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { hrefExportar } from "@/lib/paginacion";
+import { DescargarCsv } from "@/components/descargar-csv";
 import { TransferenciaTable } from "./transferencia-table";
 import { TransferenciaFilters } from "./transferencia-filters";
 import {
@@ -21,60 +22,43 @@ type Props = {
 };
 
 export default async function TransferenciaPage({ searchParams }: Props) {
+  const params = await searchParams;
   const { id: tiendaId, diaCorte } = await requireTienda();
-  const filtros = await parseFiltrosComunes(searchParams, undefined, diaCorte);
+  const filtros = await parseFiltrosComunes(
+    Promise.resolve(params),
+    undefined,
+    diaCorte,
+  );
   const fechaInicial = fechaPorDefectoPara(filtros.hasta);
 
   const [transferencia] = await Promise.all([
     prisma.transferenciaDia.findMany({
       where: { tiendaId, fecha: { gte: filtros.desde, lte: filtros.hasta } },
       orderBy: { fecha: "desc" },
+      include: { user: { select: { nombre: true } } },
     }),
   ]);
 
-  const total = transferencia.reduce((s, n) => s + n.total, 0);
-
   return (
-    <div className="p-6 lg:p-10 space-y-6 max-w-3xl">
+    <div className="max-w-3xl space-y-6 p-6 lg:p-10">
       <TransferenciaFilters
-        desde={filtros.desde}
-        hasta={filtros.hasta}
-        mes={filtros.mes}
-        subtitulo={
+        subtitulo="Un solo registro por día de lo recibido por Nequi u otra transferencia."
+        actions={
           <>
-            {transferencia.length} días con Transferencia · Total recibido{" "}
-            <span className="font-semibold tabular-nums text-foreground">
-              {total.toLocaleString("es-CO", {
-                style: "currency",
-                currency: "COP",
-                maximumFractionDigits: 0,
-              })}
-            </span>
+            <DescargarCsv href={hrefExportar("transferencia", params)} />
+            <TransferenciaRegistroToolbar fechaInicial={fechaInicial} />
           </>
         }
-        actions={<TransferenciaRegistroToolbar fechaInicial={fechaInicial} />}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Transferencia recibido por día</CardTitle>
-          <CardDescription>
-            Un solo renglón por día. Edite el valor directamente, o use
-            «Registrar transferencia» para un día que no está en el rango.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TransferenciaTable
-            entries={transferencia.map((n) => ({
-              id: n.id,
-              fecha: n.fecha.toISOString(),
-              total: n.total,
-            }))}
-            desde={filtros.desde.toISOString()}
-            hasta={filtros.hasta.toISOString()}
-          />
-        </CardContent>
-      </Card>
+      <TransferenciaTable
+        entries={transferencia.map((n) => ({
+          id: n.id,
+          fecha: n.fecha.toISOString(),
+          total: n.total,
+          anotadoPor: n.user.nombre,
+        }))}
+      />
 
       {/* Mobile: FAB que abre la hoja inferior con el mismo formulario. */}
       <TransferenciaRegistroFab fechaInicial={fechaInicial} />

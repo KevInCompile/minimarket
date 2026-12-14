@@ -45,10 +45,16 @@ export type DeudaInput = {
   acreedor: string;
   valor: number;
   nota: string | null;
+  fechaVencimiento: Date | null;
 };
 
 /** Campo al que apunta un error de validación, para marcar el input. */
-export type CampoDeuda = "fecha" | "acreedor" | "valor" | "nota";
+export type CampoDeuda =
+  | "fecha"
+  | "acreedor"
+  | "valor"
+  | "nota"
+  | "fechaVencimiento";
 
 export type ResultadoValidacion =
   | { ok: true; data: DeudaInput }
@@ -77,6 +83,12 @@ const deudaSchema = z.object({
     .max(120, "Nombre demasiado largo."),
   valor: dinero.refine((v) => v > 0, "El valor debe ser mayor a cero."),
   nota: z.string().trim().max(500, "Nota demasiado larga.").optional(),
+  fechaVencimiento: z
+    .string()
+    .trim()
+    .refine((s) => s === "" || /^\d{4}-\d{2}-\d{2}$/.test(s), "Fecha inválida.")
+    .refine((s) => s === "" || esFechaReal(s), "Fecha inválida.")
+    .optional(),
 });
 
 /**
@@ -98,7 +110,13 @@ function esFechaReal(iso: string): boolean {
  * @param hoy "Hoy", para no dejar registrar deudas con fecha futura.
  */
 export function validaDeuda(
-  raw: { fecha: string; acreedor: string; valor: string; nota?: string },
+  raw: {
+    fecha: string;
+    acreedor: string;
+    valor: string;
+    nota?: string;
+    fechaVencimiento?: string;
+  },
   hoy: Date,
 ): ResultadoValidacion {
   const parsed = deudaSchema.safeParse(raw);
@@ -121,6 +139,22 @@ export function validaDeuda(
     };
   }
 
+  const vencimientoISO = parsed.data.fechaVencimiento?.trim();
+  let fechaVencimiento: Date | null = null;
+  if (vencimientoISO) {
+    fechaVencimiento = fromISODate(vencimientoISO);
+    if (
+      startOfDayUTC(fechaVencimiento).getTime() <
+      startOfDayUTC(fecha).getTime()
+    ) {
+      return {
+        ok: false,
+        error: "El vencimiento no puede ser anterior a la fecha de la deuda.",
+        campo: "fechaVencimiento",
+      };
+    }
+  }
+
   const nota = parsed.data.nota?.trim();
   return {
     ok: true,
@@ -129,6 +163,7 @@ export function validaDeuda(
       acreedor: parsed.data.acreedor,
       valor: parsed.data.valor,
       nota: nota ? nota : null,
+      fechaVencimiento,
     },
   };
 }

@@ -1,39 +1,33 @@
-import { Suspense } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import {
   balanceGeneral,
   rankingProveedores,
   compararFlujos,
-  serieMensual,
-  serieDiaria,
+  serieCierres,
+  movimientoDeSerie,
+  type CierreDiarioComputed,
   type CierreInput,
   type GastoForCalc,
   type RetiroForCalc,
   type TransferenciaForCalc,
+  type RankingProveedor,
 } from "@/lib/calc";
-import { startOfDayUTC, toISODate, etiquetaPeriodo, mesRange, periodoKeyDe } from "@/lib/dates";
+import { toISODate, etiquetaPeriodo, periodoKeyDe } from "@/lib/dates";
 import {
   parseFiltrosComunes,
   periodoComparacion,
 } from "@/lib/search-params";
 import { requireTienda } from "@/lib/auth-guard";
 import { saldosInicialesHasta } from "@/lib/saldos";
-import { BalanceCards } from "./balance-cards";
-import {
-  EvolucionMensual,
-  GastosPorFormaDePago,
-  RetirosPorOrigen,
-} from "./dashboard-charts";
-import { ProveedoresChart } from "./proveedores-chart";
+import { formatCOP } from "@/lib/format";
+import { PageHeading } from "@/components/page-heading";
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
+import { BalanceCards, BalanceHero } from "./balance-cards";
+import { GastosPorFormaDePago } from "./dashboard-charts";
 import { UltimosGastos } from "./ultimos-gastos";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { MovimientoCaja } from "./movimiento-caja";
 
 type Props = {
   searchParams: Promise<{ desde?: string; hasta?: string; mes?: string }>;
@@ -42,9 +36,6 @@ type Props = {
 export default async function DashboardPage({ searchParams }: Props) {
   await auth();
   const { id: tiendaId, diaCorte } = await requireTienda();
-  const params = await searchParams;
-  const hoy = startOfDayUTC(new Date());
-
   // Mismo motor de filtros que las páginas con listas: `?mes=YYYY-MM` gana
   // sobre `desde`/`hasta`, y si no hay nada se usa el mes actual.
   const filtros = await parseFiltrosComunes(searchParams, undefined, diaCorte);
@@ -66,7 +57,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   const hastaConsulta =
     filtros.hasta > ventana.hasta ? filtros.hasta : ventana.hasta;
 
-  const [gastos, retiros, transferencia, cierres, ultimosGastos] =
+  const [gastos, retiros, transferencia, cierres, ultimosGastos, fotosAbiertas] =
     await Promise.all([
       prisma.gasto.findMany({
         where: {
@@ -96,8 +87,14 @@ export default async function DashboardPage({ searchParams }: Props) {
       prisma.gasto.findMany({
         where: { tiendaId },
         orderBy: { createdAt: "desc" },
-        take: 8,
+        take: 4,
         include: { proveedor: { select: { nombre: true } } },
+      }),
+      prisma.ingestaBorrador.count({
+        where: {
+          tiendaId,
+          estado: { in: ["PENDIENTE", "NECESITA_DATOS", "ERROR"] },
+        },
       }),
     ]);
 
@@ -142,16 +139,9 @@ export default async function DashboardPage({ searchParams }: Props) {
 
   const ranking = rankingProveedores(
     enPeriodo(gastosForCalc, filtros.desde, filtros.hasta),
-    8,
+    5,
   );
 
-  // El gráfico de evolución sigue el RANGO SELECCIONADO, no una ventana
-  // fija: si su titular dijera 'Este período' y mostrara la suma de doce
-  // períodos, el número no coincidiría con las tarjetas de arriba.
-  //
-  // El grano es adaptativo: si el rango cae dentro de un solo período, una
-  // barra por período sería una barra solitaria, así que se desglosa por
-  // día. Si abarca varios períodos, va una barra por período.
   const argsRango = {
     desde: filtros.desde,
     hasta: filtros.hasta,
@@ -162,32 +152,40 @@ export default async function DashboardPage({ searchParams }: Props) {
     transferencia: enPeriodo(transferenciaForCalc, filtros.desde, filtros.hasta),
   };
 
-  const periodosEnRango = cuentaPeriodos(filtros.desde, filtros.hasta, diaCorte);
-  const evolucion =
-    periodosEnRango <= 1 ? serieDiaria(argsRango) : serieMensual(argsRango);
+  const seriePeriodo = serieCierres({
+    ...argsRango,
+    saldoInicial: saldoActual,
+  });
+  const movimiento = movimientoDeSerie(seriePeriodo);
+  const ultimoContado = [...seriePeriodo]
+    .reverse()
+    .find((d) => d.efectivoRealContado != null);
 
-  // El rótulo del periodo incluye el nombre del mes cuando el rango viene de
-  // un atajo de mes, para que se entienda de un vistazo qué se está viendo.
-  const rangoTexto = `${toISODate(filtros.desde)} al ${toISODate(filtros.hasta)}`;
-  const periodoTexto = filtros.mes
-    ? `${etiquetaPeriodo(filtros.mes, diaCorte) ?? filtros.mes} (${rangoTexto})`
-    : rangoTexto;
-
-  // El `mes` crudo de la URL (sólo si es una clave válida) es lo que le dice
-  // al dropdown de periodos del gráfico que el rango actual es un mes
-  // completo y no un preset.
-  const mesUrl = params.mes && mesRange(params.mes) ? params.mes : null;
+  const nombrePeriodo = (
+    etiquetaPeriodo(filtros.mes ?? "", diaCorte) ?? periodoTextoPlano(filtros.desde, filtros.hasta)
+  ).toLowerCase();
 
   return (
     <div className="max-w-7xl space-y-6 p-6 lg:p-10">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight">Balance general</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Periodo: {periodoTexto}
-          </p>
-        </div>
-      </header>
+      <PageHeading
+        kicker="El pulso de su tienda"
+        title="Su caja, de un vistazo"
+        description={`Esto es lo que tiene y lo que se ha movido en ${nombrePeriodo}.`}
+        actions={
+          <Link
+            href="/ingesta"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+          >
+            <Sparkles className="size-4" />
+            Cargar por foto
+          </Link>
+        }
+      />
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-[1.65fr_1fr]">
+        <BalanceHero bg={bg} />
+        <CierreReciente dia={ultimoContado} />
+      </div>
 
       <BalanceCards
         bg={bg}
@@ -195,79 +193,224 @@ export default async function DashboardPage({ searchParams }: Props) {
         etiquetaComparacion={etiquetaComparacion}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <EvolucionMensual
-          className="lg:col-span-2"
-          data={evolucion}
-          desde={toISODate(filtros.desde)}
-          hasta={toISODate(filtros.hasta)}
-          hoy={toISODate(hoy)}
-          mes={mesUrl}
-        />
+      {fotosAbiertas > 0 && (
+        <Link
+          href="/ingesta"
+          className="flex items-center justify-between gap-3 rounded-xl border border-pending-border bg-pending-soft px-4 py-3"
+        >
+          <span>
+            <span className="block text-sm font-semibold">
+              {fotosAbiertas === 1
+                ? "Una foto espera su confirmación"
+                : `${fotosAbiertas} fotos esperan su confirmación`}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Todavía no mueve su caja.
+            </span>
+          </span>
+          <span className="text-sm font-medium text-link">Revisar borrador</span>
+        </Link>
+      )}
 
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <MovimientoCaja puntos={movimiento} />
+        </div>
         <GastosPorFormaDePago
           gastosCaja={bg.gastosCaja}
           gastosEfectivo={bg.gastosEfectivo}
           gastosTransferencia={bg.gastosTransferencia}
         />
-
-        <RetirosPorOrigen
-          retirosEfectivo={bg.retirosEfectivo}
-          retirosTransferencia={bg.retirosTransferencia}
-          retirosCaja={bg.retirosCaja}
-        />
-
-        <Card className="border-border shadow-sm">
-          <CardHeader>
-            <div className="min-w-0">
-              <CardTitle>Últimos gastos</CardTitle>
-              <CardDescription>Registrados recientemente</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <UltimosGastos
-              gastos={ultimosGastos.map((g) => ({
-                id: g.id,
-                fecha: g.fecha.toISOString(),
-                proveedor: g.proveedor.nombre,
-                valor: g.valor,
-                pagadoCon: g.pagadoCon,
-              }))}
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="border-border shadow-sm">
-          <CardHeader>
-            <div className="min-w-0">
-              <CardTitle>Gastos por proveedor</CardTitle>
-              <CardDescription>Top del periodo</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Suspense fallback={null}>
-              <ProveedoresChart data={ranking} />
-            </Suspense>
-          </CardContent>
-        </Card>
+        <div className="lg:col-span-2">
+          <UltimosGastos
+            gastos={ultimosGastos.map((g) => ({
+              id: g.id,
+              fecha: g.fecha.toISOString(),
+              proveedor: g.proveedor.nombre,
+              nota: g.nota,
+              valor: g.valor,
+              pagadoCon: g.pagadoCon,
+            }))}
+          />
+        </div>
+        <div className="space-y-4">
+          <ProveedoresDelPeriodo ranking={ranking} />
+          <RetirosDelPeriodo bg={bg} />
+        </div>
       </div>
+
+      <p className="text-center text-xs text-muted-foreground">
+        Los saldos no se comparan con el mes anterior. Las variaciones
+        corresponden solo a movimientos.
+      </p>
     </div>
   );
 }
 
-/**
- * Ventana de los 12 meses que termina en el mes de `hasta`: el día 1 del mes
- * once meses antes hasta el último día del mes de `hasta` (UTC).
- */
-/**
- * Cuántos períodos distintos cubre un rango.
- */
-function cuentaPeriodos(desde: Date, hasta: Date, diaCorte: number): number {
-  const primero = periodoKeyDe(desde, diaCorte);
-  const ultimo = periodoKeyDe(hasta, diaCorte);
-  const [a1, m1] = primero.split("-").map(Number);
-  const [a2, m2] = ultimo.split("-").map(Number);
-  return (a2 - a1) * 12 + (m2 - m1) + 1;
+function periodoTextoPlano(desde: Date, hasta: Date): string {
+  return `${toISODate(desde)} al ${toISODate(hasta)}`;
+}
+
+const MES_CORTO = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+] as const;
+
+function CierreReciente({ dia }: { dia: CierreDiarioComputed | undefined }) {
+  if (!dia || dia.descuadre == null) {
+    return (
+      <section className="flex flex-col justify-center rounded-xl border border-border bg-card p-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Cierre más reciente
+        </p>
+        <p className="mt-2 font-heading text-xl font-bold">Sin conteo en este periodo</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Cuando cuente el efectivo, la diferencia aparece aquí.
+        </p>
+      </section>
+    );
+  }
+
+  const falta = dia.descuadre < 0;
+  const sobra = dia.descuadre > 0;
+  const fecha = `${dia.fecha.getUTCDate()} ${MES_CORTO[dia.fecha.getUTCMonth()]}`;
+
+  return (
+    <section
+      className={
+        falta || sobra
+          ? "flex flex-col rounded-xl border border-danger-border bg-danger-soft p-5"
+          : "flex flex-col rounded-xl border border-border bg-success-soft p-5"
+      }
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p
+          className={
+            falta || sobra
+              ? "text-[11px] font-semibold uppercase tracking-[0.16em] text-danger"
+              : "text-[11px] font-semibold uppercase tracking-[0.16em] text-success"
+          }
+        >
+          Cierre más reciente
+        </p>
+        <span className="text-xs text-muted-foreground">{fecha}</span>
+      </div>
+      <p
+        className={
+          falta || sobra
+            ? "mt-3 font-heading text-2xl font-bold tracking-tight text-danger"
+            : "mt-3 font-heading text-2xl font-bold tracking-tight text-success"
+        }
+      >
+        {falta
+          ? `Faltan ${formatCOP(Math.abs(dia.descuadre))}`
+          : sobra
+            ? `Sobran ${formatCOP(dia.descuadre)}`
+            : "El efectivo cuadra"}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {falta || sobra
+          ? "El efectivo contado no cuadra."
+          : "El conteo coincide con lo esperado."}
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <p className="text-xs text-muted-foreground">Esperado</p>
+          <p className="font-semibold font-numeric tabular-nums">{formatCOP(dia.efectivoAcumulado)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Contado</p>
+          <p className="font-semibold font-numeric tabular-nums">
+            {formatCOP(dia.efectivoRealContado)}
+          </p>
+        </div>
+      </div>
+      <Link
+        href="/cierre"
+        className="mt-auto pt-4 text-sm font-medium text-link"
+      >
+        Revisar cierre
+      </Link>
+    </section>
+  );
+}
+
+function ProveedoresDelPeriodo({ ranking }: { ranking: RankingProveedor[] }) {
+  const tope = Math.max(...ranking.map((p) => p.total), 1);
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <h2 className="font-heading text-lg font-bold">Proveedores del periodo</h2>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Dónde se concentra el gasto
+      </p>
+      {ranking.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Sin gastos en este periodo.</p>
+      ) : (
+        <ol className="space-y-3">
+          {ranking.map((p, i) => (
+            <li key={p.proveedor}>
+              <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-muted-foreground font-numeric tabular-nums">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">{p.proveedor}</span>
+                <span className="font-numeric tabular-nums">{formatCOP(p.total)}</span>
+              </div>
+              <div className="h-0.5 rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.max(4, (p.total / tope) * 100)}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function RetirosDelPeriodo({
+  bg,
+}: {
+  bg: {
+    totalRetiros: number;
+    retirosEfectivo: number;
+    retirosTransferencia: number;
+    retirosCaja: number;
+  };
+}) {
+  const total = bg.totalRetiros;
+  const parte = (valor: number) =>
+    total === 0 ? "0 %" : `${Math.round((valor / total) * 100)} %`;
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm text-muted-foreground">Retiros del periodo</p>
+          <p className="text-2xl font-bold font-numeric tabular-nums">
+            {formatCOP(total)}
+          </p>
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Efectivo · {parte(bg.retirosEfectivo)}
+        {" · "}
+        Transferencia · {parte(bg.retirosTransferencia)}
+        {bg.retirosCaja > 0 ? ` · Caja · ${parte(bg.retirosCaja)}` : ""}
+      </p>
+    </section>
+  );
 }
 
 function ultimos12Meses(hasta: Date, diaCorte = 1): {

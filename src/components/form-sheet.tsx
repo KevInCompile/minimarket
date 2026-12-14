@@ -76,12 +76,12 @@ export function FormSheet({
   return (
     <>
       {/* FAB: solo en mobile, hidden en md+ */}
-      <div className="md:hidden fixed bottom-6 right-6 z-30">
+      <div className="fixed right-6 bottom-24 z-50 md:hidden">
         <Button
           type="button"
           onClick={() => setOpen(true)}
           size="icon"
-          className="size-14 rounded-full shadow-lg bg-sky-600 hover:bg-sky-700 text-white"
+          className="size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary-hover"
           aria-label={fabLabel}
         >
           <Plus className="size-6" />
@@ -101,7 +101,7 @@ export function FormSheet({
           side="right"
           className="w-full sm:max-w-xl md:max-w-2xl p-0 gap-0"
         >
-          <SheetHeader className="px-6 py-4 border-b bg-sky-50/50 dark:bg-sky-950/20">
+          <SheetHeader className="border-b bg-accent px-6 py-4">
             <SheetTitle>{title}</SheetTitle>
             {description && <SheetDescription>{description}</SheetDescription>}
           </SheetHeader>

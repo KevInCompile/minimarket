@@ -66,10 +66,6 @@ export default async function proxy(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const pathname = url.pathname;
 
-  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-    return NextResponse.next();
-  }
-
   // Endpoints de API de auth (signin, callback, csrf, session) — pasan
   if (pathname.startsWith("/api/auth")) {
     return NextResponse.next();
@@ -77,7 +73,19 @@ export default async function proxy(request: Request): Promise<Response> {
 
   const auth = await getRoleFromJWT(request);
 
+  if (pathname === "/bienvenida") {
+    if (auth) return NextResponse.redirect(new URL("/", url));
+    return NextResponse.next();
+  }
+
+  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+    return NextResponse.next();
+  }
+
   if (!auth) {
+    if (pathname === "/") {
+      return NextResponse.rewrite(new URL("/bienvenida", url));
+    }
     const loginUrl = new URL("/login", url);
     loginUrl.searchParams.set("from", pathname);
     return NextResponse.redirect(loginUrl);

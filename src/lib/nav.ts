@@ -13,14 +13,14 @@
  */
 import {
   LayoutDashboard,
-  ClipboardCheck,
-  Smartphone,
-  Receipt,
-  Camera,
+  ScanLine,
+  ReceiptText,
   Wallet,
+  ArrowUpRight,
+  Landmark,
+  HandCoins,
   StickyNote,
   Truck,
-  Landmark,
   Users,
   Settings,
   type LucideIcon,
@@ -32,6 +32,9 @@ export type NavItem = {
   icon: LucideIcon;
   /** Visible solo para ADMIN. El proxy ya bloquea el acceso por URL. */
   adminOnly?: boolean;
+  ocultoParaCajero?: boolean;
+  enMas?: boolean;
+  badge?: "borradores" | "deudas";
   /** Clase de Tailwind para el color del icono. */
   iconClass?: string;
   /**
@@ -49,93 +52,90 @@ export type NavSection = {
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    title: "Operacion",
+    title: "Mi Caja",
     items: [
       {
         href: "/",
         label: "Balance",
         icon: LayoutDashboard,
-        iconClass: "text-sky-600 dark:text-sky-400",
+        ocultoParaCajero: true,
         keywords: ["balance", "resumen", "inicio", "dashboard", "total", "home"],
       },
       {
         href: "/ingesta",
         label: "Cargar por foto",
-        icon: Camera,
-        iconClass: "text-emerald-600 dark:text-emerald-400",
+        icon: ScanLine,
+        badge: "borradores",
         keywords: ["foto", "fotos", "camara", "factura", "recibo", "ingesta", "automatico", "telegram"],
       },
       {
         href: "/gastos",
         label: "Gastos",
-        icon: Receipt,
-        iconClass: "text-amber-600 dark:text-amber-400",
+        icon: ReceiptText,
         keywords: ["gasto", "gastos", "compras", "egreso", "salida", "pago", "pagos"],
-      },
-      {
-        href: "/transferencia",
-        label: "Transferencia",
-        icon: Smartphone,
-        iconClass: "text-violet-600 dark:text-violet-400",
-        keywords: ["transferencia", "transferencias", "nequi", "envio", "recibido"],
-      },
-      {
-        href: "/retiros",
-        label: "Retiros",
-        icon: Wallet,
-        iconClass: "text-rose-600 dark:text-rose-400",
-        adminOnly: true,
-        keywords: ["retiro", "retiros", "retirar", "retirada", "caja"],
       },
       {
         href: "/cierre",
         label: "Cierre diario",
-        icon: ClipboardCheck,
-        iconClass: "text-sky-600 dark:text-sky-400",
+        icon: Wallet,
         keywords: ["cierre", "diario", "dia", "corte", "cuadre", "descuadre", "arqueo"],
+      },
+      {
+        href: "/transferencia",
+        label: "Transferencia",
+        icon: ArrowUpRight,
+        keywords: ["transferencia", "transferencias", "nequi", "envio", "recibido"],
       },
     ],
   },
   {
-    title: "Administracion",
+    title: "Administración",
     items: [
-      {
-        href: "/proveedores",
-        label: "Proveedores",
-        icon: Truck,
-        iconClass: "text-orange-600 dark:text-orange-400",
-        adminOnly: true,
-        keywords: ["proveedor", "proveedores", "suministro", "suministros", "acreedor"],
-      },
       {
         href: "/deudas",
         label: "Deudas",
         icon: Landmark,
-        iconClass: "text-amber-600 dark:text-amber-400",
         adminOnly: true,
+        badge: "deudas",
         keywords: ["deuda", "deudas", "prestar", "prestamo", "prestamos", "debo", "pagar"],
+      },
+      {
+        href: "/retiros",
+        label: "Retiros",
+        icon: HandCoins,
+        adminOnly: true,
+        enMas: true,
+        keywords: ["retiro", "retiros", "retirar", "retirada", "caja"],
       },
       {
         href: "/pedidos",
         label: "Pedidos (nota)",
         icon: StickyNote,
-        iconClass: "text-pink-600 dark:text-pink-400",
         adminOnly: true,
+        enMas: true,
         keywords: ["pedido", "pedidos", "nota", "notas", "encargo", "orden", "ordenes"],
+      },
+      {
+        href: "/proveedores",
+        label: "Proveedores",
+        icon: Truck,
+        adminOnly: true,
+        enMas: true,
+        keywords: ["proveedor", "proveedores", "suministro", "suministros", "acreedor"],
       },
       {
         href: "/usuarios",
         label: "Usuarios",
         icon: Users,
-        iconClass: "text-teal-600 dark:text-teal-400",
         adminOnly: true,
+        enMas: true,
       },
       {
         href: "/configuracion",
         label: "Configuración",
         icon: Settings,
-        iconClass: "text-slate-600 dark:text-slate-400",
         adminOnly: true,
+        enMas: true,
       },
     ],
   },
@@ -150,7 +150,9 @@ export function navItemsFor(
   isAdmin: boolean,
 ): NavItem[] {
   return sections.flatMap((s) =>
-    s.items.filter((i) => isAdmin || !i.adminOnly),
+    s.items.filter(
+      (i) => (isAdmin || !i.adminOnly) && (isAdmin || !i.ocultoParaCajero),
+    ),
   );
 }
 

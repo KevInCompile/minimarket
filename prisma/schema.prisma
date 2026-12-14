@@ -64,6 +64,7 @@ model Tienda {
   deudas         Deuda[]
   borradores     IngestaBorrador[]
   vinculos       TelegramVinculo[]
+  avisosLeidos   AvisoLeido[]
 }
 
 model User {
@@ -84,7 +85,22 @@ model User {
   deudas         Deuda[]
   borradores     IngestaBorrador[]
   vinculos       TelegramVinculo[]
+  avisosLeidos   AvisoLeido[]
 
+  @@index([tiendaId])
+}
+
+model AvisoLeido {
+  id        String   @id @default(cuid())
+  clave     String
+  leidoEn   DateTime @default(now())
+  tiendaId  String
+  tienda    Tienda   @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, clave])
   @@index([tiendaId])
 }
 
@@ -198,23 +214,24 @@ model PedidoNota {
 /// Es SOLO un registro de control: no es un Gasto ni un Retiro, así que NO
 /// suma ni resta en el balance. Se marca como pagado cuando la plata vuelve.
 model Deuda {
-  id        String    @id @default(cuid())
+  id               String    @id @default(cuid())
   /// Día en que se registró la deuda.
-  fecha     DateTime  @db.Date
+  fecha            DateTime  @db.Date
   /// A quién se le debe (texto libre: una persona o una entidad).
-  acreedor  String
-  valor     Int
-  nota      String?
+  acreedor         String
+  valor            Int
+  nota             String?
   /// `true` cuando la deuda ya fue pagada.
-  pagado    Boolean   @default(false)
+  pagado           Boolean   @default(false)
   /// Día en que se pagó. Null mientras está pendiente.
-  fechaPago DateTime? @db.Date
-  tiendaId  String
-  tienda    Tienda    @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  fechaPago        DateTime? @db.Date
+  fechaVencimiento DateTime? @db.Date
+  tiendaId         String
+  tienda           Tienda    @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@index([tiendaId])
   @@index([fecha])
@@ -266,23 +283,23 @@ model IngestaBorrador {
 }
 
 model IngestaLinea {
-  id          String          @id @default(cuid())
-  borradorId  String
-  borrador    IngestaBorrador @relation(fields: [borradorId], references: [id], onDelete: Cascade)
-  orden       Int             @default(0)
-  tipo        TipoRegistro
-  fecha       DateTime?       @db.Date
-  descripcion String
-  valor       Int?
+  id               String          @id @default(cuid())
+  borradorId       String
+  borrador         IngestaBorrador @relation(fields: [borradorId], references: [id], onDelete: Cascade)
+  orden            Int             @default(0)
+  tipo             TipoRegistro
+  fecha            DateTime?       @db.Date
+  descripcion      String
+  valor            Int?
   cajaApertura     Int?
   efectivoGuardado Int?
-  pagadoCon   PagadoCon?
-  saleDe      SaleDe?
-  tipoRetiro  TipoRetiro?
-  nota        String?
-  confianza   Int             @default(0)
-  incluir     Boolean         @default(true)
-  registroId  String?
+  pagadoCon        PagadoCon?
+  saleDe           SaleDe?
+  tipoRetiro       TipoRetiro?
+  nota             String?
+  confianza        Int             @default(0)
+  incluir          Boolean         @default(true)
+  registroId       String?
 
   @@index([borradorId])
 }

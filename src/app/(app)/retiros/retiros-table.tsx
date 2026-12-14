@@ -14,6 +14,7 @@ import {
 } from "@/server/actions/retiros";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ResponsiveTable } from "@/components/responsive-table";
+import { AnotadoPor } from "@/components/anotado-por";
 import {
   ETIQUETA_SALE_DE,
   ETIQUETA_TIPO_RETIRO,
@@ -30,6 +31,7 @@ type RetiroView = {
   valor: number;
   saleDe: "EFECTIVO" | "TRANSFERENCIA" | "CAJA";
   nota: string | null;
+  anotadoPor: string;
 };
 
 /** Etiqueta en español de un motivo de retiro, tolerante a datos viejos. */
@@ -100,11 +102,16 @@ export function RetirosTable({
           cell: (r) => <BadgeSaleDe saleDe={r.saleDe} />,
         },
         {
+          key: "anotado",
+          header: "Anotó",
+          cell: (r) => <AnotadoPor nombre={r.anotadoPor} />,
+        },
+        {
           key: "valor",
           header: "Valor",
           align: "right",
           cell: (r) => (
-            <span className="tabular-nums font-semibold">
+            <span className="font-numeric tabular-nums font-semibold">
               {formatCOP(r.valor)}
             </span>
           ),
@@ -159,10 +166,15 @@ export function RetirosTable({
           render: (r) => <BadgeSaleDe saleDe={r.saleDe} />,
         },
         {
+          key: "anotado",
+          label: "Anotó",
+          render: (r) => <AnotadoPor nombre={r.anotadoPor} />,
+        },
+        {
           key: "valor",
           label: "Valor",
           render: (r) => (
-            <span className="tabular-nums font-semibold">
+            <span className="font-numeric tabular-nums font-semibold">
               {formatCOP(r.valor)}
             </span>
           ),
@@ -243,7 +255,7 @@ export function RetirosTable({
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 {grupo.label}
               </h3>
-              <span className="text-sm font-semibold tabular-nums">
+              <span className="text-sm font-semibold font-numeric tabular-nums">
                 {subtotal.toLocaleString("es-CO", {
                   style: "currency",
                   currency: "COP",
@@ -299,11 +311,16 @@ export function RetirosTable({
                   cell: (r) => <BadgeSaleDe saleDe={r.saleDe} />,
                 },
                 {
+                  key: "anotado",
+                  header: "Anotó",
+                  cell: (r) => <AnotadoPor nombre={r.anotadoPor} />,
+                },
+                {
                   key: "valor",
                   header: "Valor",
                   align: "right",
                   cell: (r) => (
-                    <span className="font-medium tabular-nums">
+                    <span className="font-medium font-numeric tabular-nums">
                       {formatCOP(r.valor)}
                     </span>
                   ),

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Truck, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -32,18 +33,13 @@ export function ProveedoresView({ proveedores }: { proveedores: ProveedorView[] 
 
   return (
     <div className="space-y-4">
-      <header className="flex items-end justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Truck className="size-7 text-orange-600 dark:text-orange-400" />
-            Proveedores
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {proveedores.length} proveedores · {proveedores.filter((p) => p.activo).length} activos
-          </p>
-        </div>
+      <PageHeading
+        kicker="Quién le vende"
+        title="Proveedores"
+        description={`${proveedores.length} proveedores · ${proveedores.filter((p) => p.activo).length} activos`}
+        actions={
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
+          <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary-hover">
             <Plus className="size-4" />
             Nuevo proveedor
           </SheetTrigger>
@@ -65,7 +61,8 @@ export function ProveedoresView({ proveedores }: { proveedores: ProveedorView[] 
             </div>
           </SheetContent>
         </Sheet>
-      </header>
+        }
+      />
 
       {/* Mismo panel blanco del dashboard: lista sobre `bg-card`. */}
       <Card className="border-border shadow-sm">

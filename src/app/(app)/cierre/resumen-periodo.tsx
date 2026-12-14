@@ -23,15 +23,15 @@ export function ResumenPeriodo({ serie }: ResumenProps) {
   return (
     <div className="space-y-3">
       {diasConDescuadre > 0 && (
-        <div className="rounded-md border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-orange-50/60 dark:from-amber-950/40 dark:to-orange-950/30 dark:border-amber-700 p-4 flex items-start gap-3">
-          <AlertTriangle className="size-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 rounded-xl border border-danger-border bg-danger-soft p-4">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-danger" />
           <div>
-            <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+            <p className="text-sm font-semibold text-foreground">
               {diasConDescuadre === 1
                 ? "Hay 1 día con descuadre"
                 : `Hay ${diasConDescuadre} días con descuadre`}
             </p>
-            <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mt-1">
+            <p className="mt-1 text-xs text-muted-foreground">
               El conteo físico de efectivo no coincide con el acumulado. Revise
               abajo los días marcados en amarillo.
             </p>
@@ -47,16 +47,16 @@ export function ResumenPeriodo({ serie }: ResumenProps) {
           sub={`Punto mas bajo: ${formatCOP(
             puntoMasBajo === Number.POSITIVE_INFINITY ? 0 : puntoMasBajo,
           )}`}
-          gradient="border-sky-200 bg-linear-to-br from-sky-50 to-cyan-50/60 dark:border-sky-800 dark:from-sky-950/30 dark:to-cyan-950/30"
-          iconBg="bg-linear-to-br from-sky-500 to-cyan-500 text-white"
+          gradient="border-border bg-card"
+          iconBg="bg-primary text-primary-foreground"
         />
         <Stat
           icon={Smartphone}
           label="Transferencia acumulado"
           value={formatCOP(ultimo?.transferenciaAcumulado ?? 0)}
           sub={`Último día: ${ultimo ? formatCOP(ultimo.transferenciaDia) : "—"} recibido`}
-          gradient="border-violet-200 bg-linear-to-br from-violet-50 to-fuchsia-50/60 dark:border-violet-800 dark:from-violet-950/30 dark:to-fuchsia-950/30"
-          iconBg="bg-linear-to-br from-violet-500 to-fuchsia-500 text-white"
+          gradient="border-border bg-card"
+          iconBg="bg-primary-hover text-primary-foreground"
         />
         <Stat
           icon={Coins}
@@ -67,16 +67,16 @@ export function ResumenPeriodo({ serie }: ResumenProps) {
               ? `Conteo real: ${formatCOP(ultimo.efectivoRealContado)}`
               : "Sin conteo real"
           }
-          gradient="border-sky-200 bg-linear-to-br from-sky-50 to-cyan-50/60 dark:border-sky-800 dark:from-sky-950/30 dark:to-cyan-950/30"
-          iconBg="bg-linear-to-br from-sky-500 to-cyan-500 text-white"
+          gradient="border-border bg-card"
+          iconBg="bg-primary text-primary-foreground"
         />
         <Stat
           icon={TrendingDown}
           label="Total gastos del periodo"
           value={formatCOP(totalGastos)}
           sub={`Entrada estimada: ${formatCOP(totalEntradaEstimada)}`}
-          gradient="border-sky-200 bg-linear-to-br from-sky-50 to-cyan-50/60 dark:border-sky-800 dark:from-sky-950/30 dark:to-cyan-950/30"
-          iconBg="bg-linear-to-br from-sky-500 to-cyan-500 text-white"
+          gradient="border-border bg-card"
+          iconBg="bg-primary text-primary-foreground"
         />
       </div>
     </div>
@@ -109,8 +109,8 @@ function Stat({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold tabular-nums">{value}</div>
-        <p className="text-xs text-muted-foreground mt-1 tabular-nums">{sub}</p>
+        <div className="text-2xl font-bold font-numeric tabular-nums">{value}</div>
+        <p className="text-xs text-muted-foreground mt-1 font-numeric tabular-nums">{sub}</p>
       </CardContent>
     </Card>
   );
