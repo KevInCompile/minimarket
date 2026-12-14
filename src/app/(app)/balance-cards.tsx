@@ -64,7 +64,7 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
 
 export function BalanceHero({ bg }: { bg: BalanceGeneral }) {
   return (
-    <section className="h-full rounded-xl border border-hero-line bg-hero px-7 py-6 text-hero-foreground">
+    <section className="h-full rounded-xl border border-hero-line bg-hero px-5 py-5 text-hero-foreground sm:px-7 sm:py-6">
       <div className="relative z-10 flex items-start justify-between gap-3">
         <p className="flex items-center gap-2.5 text-xs text-hero-muted">
           <Banknote className="size-4" />
@@ -74,13 +74,13 @@ export function BalanceHero({ bg }: { bg: BalanceGeneral }) {
           COP
         </span>
       </div>
-      <p className="relative z-10 mt-2.5 font-numeric text-[2.5rem] font-bold leading-none tracking-[-1.5px] tabular-nums md:text-[46px]">
+      <p className="relative z-10 mt-2.5 font-numeric text-[1.875rem] font-bold leading-none tracking-[-1px] tabular-nums sm:text-[2.5rem] sm:tracking-[-1.5px] md:text-[46px]">
         {formatCOP(bg.totalDisponible)}
       </p>
       <p className="relative z-10 mt-2 mb-6 text-[11px] text-hero-muted">
         El dinero con el que cuenta su tienda.
       </p>
-      <div className="relative z-10 flex gap-10 border-t border-hero-line pt-4">
+      <div className="relative z-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-hero-line pt-4">
         <div>
           <p className="mb-1.5 flex items-center gap-1.5 text-[10px] text-hero-muted">
             <span className="size-1.5 rounded-full bg-hero-accent" />
@@ -118,7 +118,7 @@ export function BalanceCards({
   etiquetaComparacion?: string;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {tarjetas(bg, tendencias).map((t) => (
         <article
           key={t.titulo}

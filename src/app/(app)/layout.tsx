@@ -156,22 +156,32 @@ export default async function AppLayout({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
-        <div className="z-30 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-4 py-3 backdrop-blur print:hidden md:sticky md:top-0 md:px-10">
-          <PageIdentity />
-          <div className="flex shrink-0 items-center gap-3">
+        {/*
+          En un teléfono el selector baja a su propia fila: su etiqueta puede
+          ser «Del 15 nov al 14 dic» cuando el día de corte no es el 1, y
+          apretada contra el título no se lee entera. Desde `sm` vuelve a la
+          misma línea, pegada a los botones de la derecha.
+        */}
+        <div className="z-30 flex flex-wrap items-center gap-x-2 gap-y-2.5 border-b border-border bg-background/85 px-4 py-3 backdrop-blur print:hidden sm:flex-nowrap sm:gap-x-3 md:sticky md:top-0 md:px-10">
+          <PageIdentity className="min-w-0 flex-1" />
+
+          <div className="flex shrink-0 items-center gap-2 sm:order-last sm:gap-3">
             <p className="hidden items-center gap-2 text-xs text-muted-foreground lg:flex">
               <span className="size-1.5 rounded-full bg-success" />
               Su tienda, al día
             </p>
-            <MonthSelector
-              options={mesOptions}
-              diaCorte={diaCorte}
-              hoy={hoy}
-              className="w-44 md:w-56"
-            />
             <Campanita avisos={avisos} />
             <ThemeToggle />
           </div>
+
+          <MonthSelector
+            options={mesOptions}
+            diaCorte={diaCorte}
+            hoy={hoy}
+            // El ancho se reparte con las dos flechas (unos 72px), asi que la
+            // etiqueta se queda con bastante menos de lo que dice la clase.
+            className="order-last w-full sm:order-none sm:ml-auto sm:w-56 md:w-64"
+          />
         </div>
 
         <div className="min-w-0 flex-1">{children}</div>

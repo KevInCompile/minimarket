@@ -166,7 +166,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   ).toLowerCase();
 
   return (
-    <div className="max-w-7xl space-y-6 p-6 lg:p-10">
+    <div className="max-w-7xl space-y-6 p-4 sm:p-6 lg:p-10">
       <PageHeading
         kicker="El pulso de su tienda"
         title="Su caja, de un vistazo"

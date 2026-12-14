@@ -108,8 +108,12 @@ export function PageIdentity({ className }: { className?: string }) {
 
   return (
     <div className={cn("flex min-w-0 items-center gap-2 text-sm", className)}>
-      <span className="text-muted-foreground">Mi tienda</span>
-      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+      {/*
+        En un teléfono la barra ya va justa de ancho: el prefijo se esconde y
+        queda el nombre de la pantalla, que es el dato que ubica a quien mira.
+      */}
+      <span className="hidden text-muted-foreground sm:inline">Mi tienda</span>
+      <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:inline" />
       <span className="truncate font-medium">{label}</span>
     </div>
   );
