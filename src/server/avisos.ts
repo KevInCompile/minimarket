@@ -6,7 +6,6 @@ import { formatCOP } from "@/lib/format";
 import {
   type Aviso,
   construyeAvisos,
-  cuentaNoLeidos,
   filtraPorRol,
   marcaLeidos,
   ordenaAvisos,
@@ -34,7 +33,6 @@ const ESTADOS_SIN_CONFIRMAR = ["PENDIENTE", "NECESITA_DATOS", "ERROR"] as const;
 
 export type AvisosDeTienda = {
   avisos: Aviso[];
-  noLeidos: number;
 };
 
 export async function avisosDeTienda(
@@ -49,15 +47,15 @@ export async function avisosDeTienda(
     estado: { in: [...ESTADOS_SIN_CONFIRMAR] },
   };
 
-  const [cierre, borradores, masReciente, deudas, leidos] = await Promise.all([
+  const [cierre, borradores, deudas, leidos] = await Promise.all([
     detalleAlertaCierre(tiendaId, diaCorte),
-    prisma.ingestaBorrador.count({ where: dondeBorradores }),
-    // El id del más nuevo es la identidad del aviso de borradores: con la
-    // cantidad, confirmar uno y recibir otro repetía una clave ya leída.
-    prisma.ingestaBorrador.findFirst({
+    // Un aviso por borrador: cada uno es un hecho propio, así confirmar uno
+    // no altera la identidad del aviso de los demás.
+    prisma.ingestaBorrador.findMany({
       where: dondeBorradores,
       orderBy: { createdAt: "desc" },
-      select: { id: true },
+      select: { id: true, createdAt: true },
+      take: 50,
     }),
     prisma.deuda.findMany({
       where: { tiendaId, pagado: false, fechaVencimiento: { not: null } },
@@ -71,16 +69,8 @@ export async function avisosDeTienda(
 
   const derivados = construyeAvisos(
     {
-      cierre: cierre.descuadre
-        ? {
-            motivo: "descuadre",
-            cierreId: cierre.descuadre.cierreId,
-            fecha: cierre.descuadre.fecha,
-            descuadre: cierre.descuadre.valor,
-          }
-        : { motivo: "ninguno" },
-      diasAbiertos: cierre.diasAbiertos ?? undefined,
-      borradores: { cantidad: borradores, masRecienteId: masReciente?.id ?? null },
+      cierre,
+      borradores: borradores.map((b) => ({ id: b.id, creadoEn: b.createdAt })),
       deudas,
       hoy,
     },
@@ -92,5 +82,7 @@ export async function avisosDeTienda(
     marcaLeidos(filtraPorRol(derivados, role), clavesLeidas),
   );
 
-  return { avisos, noLeidos: cuentaNoLeidos(avisos) };
+  // El conteo de no leídos lo hace la campanita a partir de esta lista: tener
+  // dos fuentes del mismo número solo sirve para que discrepen.
+  return { avisos };
 }

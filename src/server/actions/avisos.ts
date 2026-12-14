@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireTiendaId, requireValidUser } from "@/lib/auth-guard";
+import { esClaveValida } from "@/lib/avisos";
 
 /**
  * Marca avisos como leídos para el usuario de la sesión.
@@ -16,28 +17,33 @@ import { requireTiendaId, requireValidUser } from "@/lib/auth-guard";
  * argumentos, cualquiera podría escribir lecturas en otra tienda.
  *
  * La lista llega del cliente, así que no se confía en ella: un usuario
- * autenticado puede llamar esta acción a mano. Se acota la cantidad, el
- * largo y la forma de cada clave para que nadie engorde la tabla a voluntad.
+ * autenticado puede llamar esta acción a mano. Se acota la cantidad y se
+ * exige la forma que produce `claveAviso` (validada por `esClaveValida`, que
+ * vive junto a ella para que las dos no se separen).
  */
 
-/** Tantas claves como avisos puede mostrar la campanita, con holgura. */
-const MAX_CLAVES = 50;
-/** `TIPO:identidad`, con el tipo en mayúsculas y una identidad razonable. */
-const FORMA_CLAVE = /^[A-Z_]{1,32}:[A-Za-z0-9-]{1,64}$/;
+/**
+ * Tope de claves por llamada.
+ *
+ * Trunca, no rechaza: la cantidad de avisos no tiene techo (una tienda puede
+ * tener muchas deudas vencidas a la vez), y rechazar la llamada entera
+ * dejaría el contador imposible de limpiar justo en la tienda más cargada.
+ * Lo que no entra se marca en la próxima apertura.
+ */
+const MAX_CLAVES = 200;
 
 export async function marcarAvisosLeidos(
   claves: string[],
 ): Promise<{ ok?: true; error?: string }> {
   if (!Array.isArray(claves) || claves.length === 0) return { ok: true };
-  if (claves.length > MAX_CLAVES) {
-    return { error: "Demasiados avisos en una sola marca." };
-  }
 
-  const validas = [
-    ...new Set(
-      claves.filter((c) => typeof c === "string" && FORMA_CLAVE.test(c)),
-    ),
-  ];
+  const reconocidas = [...new Set(claves.filter(esClaveValida))];
+  // Si llegó algo con otra forma, es un error de programación o una llamada
+  // a mano: decirlo en vez de contestar que se guardó todo.
+  if (reconocidas.length !== new Set(claves).size) {
+    return { error: "Hay avisos que no se reconocen." };
+  }
+  const validas = reconocidas.slice(0, MAX_CLAVES);
   if (validas.length === 0) return { ok: true };
 
   try {

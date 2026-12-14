@@ -64,6 +64,21 @@ export function claveAviso(tipo: TipoAviso, identidad: string): string {
 }
 
 /**
+ * Forma que tiene que tener una clave para que el servidor la guarde.
+ *
+ * La identidad admite letras, dígitos y guiones: alcanza para un `cuid()`
+ * (minúsculas y dígitos) y para una fecha ISO. Vive acá, junto a
+ * `claveAviso`, para que el que valida y el que arma no se separen; un test
+ * comprueba que toda clave producida pase esta validación.
+ */
+const FORMA_CLAVE = /^[A-Z_]{1,32}:[A-Za-z0-9-]{1,64}$/;
+
+/** `true` si la clave tiene la forma que produce `claveAviso`. */
+export function esClaveValida(clave: unknown): boolean {
+  return typeof clave === "string" && FORMA_CLAVE.test(clave);
+}
+
+/**
  * Tipos que cada rol puede recibir.
  *
  * El cajero solo ve lo operativo: los borradores que él mismo carga. El resto
@@ -155,14 +170,23 @@ export function cuentaNoLeidos(avisos: readonly Aviso[]): number {
 
 /** Los datos vigentes de los que salen los avisos. Los trae `src/server/avisos.ts`. */
 export type DatosAvisos = {
-  /** Resultado de `detalleAlertaCierre`: el conteo que no cuadró, si lo hay. */
-  cierre:
-    | { motivo: "ninguno" }
-    | { motivo: "descuadre"; cierreId: string; fecha: Date; descuadre: number };
-  /** Días con movimiento y sin cierre, si quedaron. */
-  diasAbiertos?: { fecha: Date; cantidad: number };
-  /** Borradores sin confirmar: cuántos y cuál es el más nuevo. */
-  borradores: { cantidad: number; masRecienteId: string | null };
+  /**
+   * Tal como lo devuelve `detalleAlertaCierre`: las dos señales de la caja,
+   * cada una por separado. Se usa su misma forma a propósito, para que nadie
+   * tenga que traducir entre dos representaciones del mismo hecho.
+   */
+  cierre: {
+    descuadre: { cierreId: string; fecha: Date; valor: number } | null;
+    diasAbiertos: { fecha: Date; cantidad: number } | null;
+  };
+  /**
+   * Borradores sin confirmar, uno por uno.
+   *
+   * Cada borrador es un hecho propio, igual que cada deuda: así confirmar uno
+   * no cambia la identidad del aviso de los otros, y leer el aviso de uno no
+   * silencia al que llegue después.
+   */
+  borradores: readonly { id: string; creadoEn: Date }[];
   /** Deudas pendientes. Las que no tienen vencimiento no avisan. */
   deudas: readonly {
     id: string;
@@ -189,15 +213,15 @@ export function construyeAvisos(
 ): Aviso[] {
   const avisos: Aviso[] = [];
 
-  if (datos.cierre.motivo === "descuadre") {
-    const { cierreId, fecha, descuadre } = datos.cierre;
-    const falta = descuadre < 0;
+  if (datos.cierre.descuadre) {
+    const { cierreId, fecha, valor } = datos.cierre.descuadre;
+    const falta = valor < 0;
     avisos.push({
       clave: claveAviso("DESCUADRE", cierreId),
       tipo: "DESCUADRE",
       titulo: falta ? "Falta plata en la caja" : "Sobra plata en la caja",
       detalle: `El último conteo dio ${formatearValor(
-        Math.abs(descuadre),
+        Math.abs(valor),
       )} ${falta ? "menos" : "más"} de lo esperado.`,
       fecha,
       href: "/cierre",
@@ -207,8 +231,8 @@ export function construyeAvisos(
 
   // Un descuadre y un día sin cerrar son hechos distintos y pueden convivir:
   // esconder uno detrás del otro dejaría días abiertos sin avisar.
-  if (datos.diasAbiertos) {
-    const { fecha, cantidad } = datos.diasAbiertos;
+  if (datos.cierre.diasAbiertos) {
+    const { fecha, cantidad } = datos.cierre.diasAbiertos;
     const varios = cantidad > 1;
     avisos.push({
       clave: claveAviso("CIERRE_ABIERTO", isoUTC(fecha)),
@@ -223,26 +247,25 @@ export function construyeAvisos(
     });
   }
 
-  // La clave lleva el id del borrador más nuevo, no la cantidad: con la
-  // cantidad, confirmar un borrador y recibir otro devolvía la misma clave ya
-  // leída y el borrador nuevo nunca encendía la campanita.
-  if (datos.borradores.cantidad > 0 && datos.borradores.masRecienteId) {
-    const cuantos = datos.borradores.cantidad;
+  // Un aviso por borrador. Con un solo aviso para todos, su identidad tenía
+  // que salir de algo compartido (la cantidad, o el id del más nuevo) y
+  // cualquiera de las dos cambiaba al confirmar un borrador: o el aviso
+  // reaparecía sin que llegara nada nuevo, o uno nuevo nacía ya leído.
+  for (const borrador of datos.borradores) {
     avisos.push({
-      clave: claveAviso("BORRADORES", datos.borradores.masRecienteId),
+      clave: claveAviso("BORRADORES", borrador.id),
       tipo: "BORRADORES",
-      titulo:
-        cuantos === 1
-          ? "Hay una foto sin confirmar"
-          : `Hay ${cuantos} fotos sin confirmar`,
+      titulo: `Foto sin confirmar del ${fechaCorta(borrador.creadoEn)}`,
       detalle: "Nada entra a la caja hasta que usted lo confirme.",
-      fecha: datos.hoy,
+      fecha: borrador.creadoEn,
       href: "/ingesta",
       leido: false,
     });
   }
 
   for (const deuda of datos.deudas) {
+    // `estadoVencimiento` solo devuelve vencida o por-vencer cuando la fecha
+    // existe: por eso más abajo se puede afirmar que no es null.
     const estado = estadoVencimiento(deuda.fechaVencimiento, datos.hoy);
     if (estado !== "vencida" && estado !== "por-vencer") continue;
 

@@ -6,6 +6,7 @@ import {
   claveAviso,
   construyeAvisos,
   cuentaNoLeidos,
+  esClaveValida,
   estadoVencimiento,
   marcaLeidos,
   ordenaAvisos,
@@ -178,8 +179,8 @@ describe("cuentaNoLeidos", () => {
 describe("construyeAvisos", () => {
   const hoy = utc("2026-12-14");
   const sinNada = {
-    cierre: { motivo: "ninguno" } as const,
-    borradores: { cantidad: 0, masRecienteId: null },
+    cierre: { descuadre: null, diasAbiertos: null },
+    borradores: [],
     deudas: [],
     hoy,
   };
@@ -188,37 +189,51 @@ describe("construyeAvisos", () => {
     expect(construyeAvisos(sinNada)).toEqual([]);
   });
 
-  it("la clave de borradores cambia cuando llega un borrador nuevo", () => {
+  it("un borrador nuevo trae su propia clave, sin tocar la de los demás", () => {
     // El caso que rompía: 2 pendientes leídos, se confirma uno, llega otro.
-    // La cantidad vuelve a 2, pero el borrador nuevo no es el mismo hecho.
+    // Con una sola clave compartida el nuevo nacía leído.
     const antes = construyeAvisos({
       ...sinNada,
-      borradores: { cantidad: 2, masRecienteId: "borrador-b" },
+      borradores: [
+        { id: "borrador-a", creadoEn: utc("2026-12-10") },
+        { id: "borrador-b", creadoEn: utc("2026-12-11") },
+      ],
     });
     const despues = construyeAvisos({
       ...sinNada,
-      borradores: { cantidad: 2, masRecienteId: "borrador-c" },
+      borradores: [
+        { id: "borrador-a", creadoEn: utc("2026-12-10") },
+        { id: "borrador-c", creadoEn: utc("2026-12-13") },
+      ],
     });
-    expect(antes[0].clave).not.toBe(despues[0].clave);
+    const clavesAntes = antes.map((a) => a.clave);
+    const clavesDespues = despues.map((a) => a.clave);
+    // El que sigue pendiente conserva su clave; el nuevo trae una distinta.
+    expect(clavesDespues).toContain(clavesAntes[0]);
+    expect(clavesDespues).not.toContain(clavesAntes[1]);
   });
 
   it("la clave del descuadre distingue dos conteos del mismo día", () => {
     const primero = construyeAvisos({
       ...sinNada,
       cierre: {
-        motivo: "descuadre",
-        cierreId: "cierre-1",
-        fecha: utc("2026-12-13"),
-        descuadre: -5000,
+        descuadre: {
+          cierreId: "cierre-1",
+          fecha: utc("2026-12-13"),
+          valor: -5000,
+        },
+        diasAbiertos: null,
       },
     });
     const segundo = construyeAvisos({
       ...sinNada,
       cierre: {
-        motivo: "descuadre",
-        cierreId: "cierre-2",
-        fecha: utc("2026-12-13"),
-        descuadre: -9000,
+        descuadre: {
+          cierreId: "cierre-2",
+          fecha: utc("2026-12-13"),
+          valor: -9000,
+        },
+        diasAbiertos: null,
       },
     });
     expect(primero[0].clave).not.toBe(segundo[0].clave);
@@ -273,16 +288,85 @@ describe("construyeAvisos", () => {
     const avisos = construyeAvisos({
       ...sinNada,
       cierre: {
-        motivo: "descuadre",
-        cierreId: "cierre-1",
-        fecha: utc("2026-12-13"),
-        descuadre: -5000,
+        descuadre: {
+          cierreId: "cierre-1",
+          fecha: utc("2026-12-13"),
+          valor: -5000,
+        },
+        diasAbiertos: { fecha: utc("2026-12-12"), cantidad: 2 },
       },
-      diasAbiertos: { fecha: utc("2026-12-12"), cantidad: 2 },
     });
     expect(avisos.map((a) => a.tipo).sort()).toEqual([
       "CIERRE_ABIERTO",
       "DESCUADRE",
     ]);
+  });
+});
+
+describe("esClaveValida", () => {
+  it("acepta las claves que arma claveAviso", () => {
+    // El formato que valida el servidor y el que produce la librería tienen
+    // que ser el mismo, o se descartarían lecturas legítimas.
+    const claves = construyeAvisos({
+      cierre: {
+        descuadre: {
+          cierreId: "cmx99pmv8023doffhjk9pn5wl",
+          fecha: utc("2026-12-04"),
+          valor: -5000,
+        },
+        diasAbiertos: { fecha: utc("2026-12-02"), cantidad: 3 },
+      },
+      borradores: [{ id: "cmxab12340001oftj", creadoEn: utc("2026-12-13") }],
+      deudas: [
+        {
+          id: "cmxcd56780002oftj",
+          acreedor: "Banco",
+          valor: 1000,
+          fechaVencimiento: utc("2026-12-01"),
+        },
+      ],
+      hoy: utc("2026-12-14"),
+    }).map((a) => a.clave);
+
+    expect(claves).toHaveLength(4);
+    for (const clave of claves) {
+      expect(esClaveValida(clave)).toBe(true);
+    }
+  });
+
+  it("rechaza basura", () => {
+    expect(esClaveValida("")).toBe(false);
+    expect(esClaveValida("sin-dos-puntos")).toBe(false);
+    expect(esClaveValida("minusculas:abc")).toBe(false);
+    expect(esClaveValida(`BORRADORES:${"x".repeat(200)}`)).toBe(false);
+  });
+});
+
+describe("construyeAvisos · un aviso por borrador", () => {
+  const hoy = utc("2026-12-14");
+  const vacio = {
+    cierre: { descuadre: null, diasAbiertos: null },
+    borradores: [],
+    deudas: [],
+    hoy,
+  };
+
+  it("confirmar un borrador no cambia la clave de los otros", () => {
+    const antes = construyeAvisos({
+      ...vacio,
+      borradores: [
+        { id: "b-nuevo", creadoEn: utc("2026-12-13") },
+        { id: "b-viejo", creadoEn: utc("2026-12-10") },
+      ],
+    });
+    const despues = construyeAvisos({
+      ...vacio,
+      borradores: [{ id: "b-viejo", creadoEn: utc("2026-12-10") }],
+    });
+
+    const claveViejo = antes.find((a) => a.clave.includes("b-viejo"))?.clave;
+    expect(despues[0].clave).toBe(claveViejo);
+    expect(antes).toHaveLength(2);
+    expect(despues).toHaveLength(1);
   });
 });
