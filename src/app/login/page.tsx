@@ -1,6 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
+import {
+  AvisoHoja,
+  Folio,
+  Hoja,
+  MarcaCuaderno,
+} from "@/components/cuaderno";
 import { LoginForm } from "./login-form";
 
 type Props = {
@@ -27,53 +33,57 @@ export default async function LoginPage({ searchParams }: Props) {
         : null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm">
+    <div className="flex min-h-screen items-center justify-center bg-[#e7e0d4] px-4 py-10 text-[#1c1915] scheme-light">
+      <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <Link href="/" className="inline-flex flex-col items-center rounded-lg">
-            <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-ink pr-0.5 font-heading text-4xl tracking-[-3px] text-ink-foreground">
-              M<span className="text-ink-accent">.</span>
-            </div>
-            <h1 className="font-heading text-4xl font-medium tracking-tight">
-              Mi Caja
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              La tienda, en orden.
-            </p>
+          <Link
+            href="/"
+            className="inline-flex rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]"
+          >
+            <MarcaCuaderno />
           </Link>
         </div>
 
-        {registrado === "1" && (
-          <div className="mb-4 rounded-md border border-ring bg-accent px-3 py-2 text-sm text-foreground">
-            Cuenta creada con éxito. Inicie sesión.
-          </div>
-        )}
+        <Hoja className="px-6 py-7 sm:px-8">
+          <Folio className="mb-6">Entrada</Folio>
 
-        {notice && (
-          <div className="mb-4 rounded-md border border-pending-border bg-pending-soft px-3 py-2 text-sm text-pending">
-            {notice}
-          </div>
-        )}
+          {registrado === "1" ? (
+            <div className="mb-6">
+              <AvisoHoja>Cuenta creada con éxito. Inicie sesión.</AvisoHoja>
+            </div>
+          ) : null}
 
-        <LoginForm from={from ?? "/"} />
+          {notice ? (
+            <div className="mb-6">
+              <AvisoHoja tono="error">{notice}</AvisoHoja>
+            </div>
+          ) : null}
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          ¿No tiene cuenta?{" "}
-          <Link
-            href="/registro"
-            className="font-medium text-link underline-offset-4 hover:underline"
-          >
-            Crear una tienda
-          </Link>
-        </p>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          ¿Tiene problemas para acceder? Contacte al administrador.
-        </p>
-        <p className="mt-4 text-center text-sm">
-          <Link href="/" className="inline-flex min-h-11 items-center font-medium text-link underline-offset-4 hover:underline">
-            Conocer Mi Caja
-          </Link>
-        </p>
+          <LoginForm from={from ?? "/"} />
+        </Hoja>
+
+        <div className="mt-7 text-center">
+          <p className="font-sans text-sm text-[#6d6458]">
+            ¿No tiene cuenta?{" "}
+            <Link
+              href="/registro"
+              className="font-medium text-[#1c1915] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]"
+            >
+              Crear una tienda
+            </Link>
+          </p>
+          <p className="mt-2 font-sans text-xs text-[#6d6458]">
+            ¿Tiene problemas para acceder? Contacte al administrador.
+          </p>
+          <p className="mt-3">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center font-sans text-sm font-medium text-[#1c1915] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]"
+            >
+              Conocer Mi Caja
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

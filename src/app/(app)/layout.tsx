@@ -18,7 +18,7 @@ import {
   startOfDayUTC,
   toISODate,
 } from "@/lib/dates";
-import { ArrowUpRight, ChevronDown, LogOut, ScanLine, Store } from "lucide-react";
+import { ChevronDown, LogOut, Store } from "lucide-react";
 import { hayAlertaCierre } from "@/server/alerta-cierre";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -124,22 +124,6 @@ export default async function AppLayout({
         />
 
         <div className="mt-6">
-          <div className="mx-0.5 rounded-[10px] border border-sidebar-border bg-sidebar-panel px-[13px] py-4">
-            <ScanLine className="mb-3 size-[19px] text-sidebar-muted" />
-            <p className="text-[13px] font-semibold">Menos papel. Más claridad.</p>
-            <p className="mt-2 text-xs leading-relaxed text-sidebar-muted">
-              Una foto es el primer paso.
-              <br />
-              Usted tiene la última palabra.
-            </p>
-            <Link
-              href="/ingesta"
-              className="mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-sidebar-hover-foreground"
-            >
-              Cargar una foto
-              <ArrowUpRight className="size-3.5" />
-            </Link>
-          </div>
           <div className="-mx-[18px] mt-4 flex items-center gap-2.5 border-t border-sidebar-border px-5 py-5">
             <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-sidebar-border bg-sidebar-accent text-xs font-bold text-sidebar-accent-foreground">
               {inicial}
