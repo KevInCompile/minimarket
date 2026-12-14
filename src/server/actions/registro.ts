@@ -4,6 +4,7 @@ import { hash } from "bcryptjs";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { VALOR_MENSUAL, finDePrueba } from "@/lib/suscripcion";
 import { errState, type ActionState } from "./_state";
 
 export type RegistroState = ActionState;
@@ -58,7 +59,11 @@ export async function registroAction(
 
   const passwordHash = await hash(parsed.data.password, 10);
 
-  // Crear tienda + user ADMIN en transacción
+  // Crear tienda + user ADMIN + su suscripción en transacción.
+  //
+  // La suscripción entra acá dentro a propósito: una tienda sin ella no
+  // podría escribir nada (`puedeEscribir` niega ante la duda), así que nacer
+  // a medias dejaría al tendero con una tienda inservible.
   await prisma.$transaction(async (tx) => {
     const tienda = await tx.tienda.create({
       data: {
@@ -73,6 +78,14 @@ export async function registroAction(
         nombre: parsed.data.nombre,
         role: "ADMIN",
         tiendaId: tienda.id,
+      },
+    });
+    await tx.suscripcion.create({
+      data: {
+        tiendaId: tienda.id,
+        estado: "PRUEBA",
+        vigenteHasta: finDePrueba(new Date()),
+        valorMensual: VALOR_MENSUAL,
       },
     });
   });

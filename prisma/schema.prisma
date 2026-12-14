@@ -65,6 +65,77 @@ model Tienda {
   borradores     IngestaBorrador[]
   vinculos       TelegramVinculo[]
   avisosLeidos   AvisoLeido[]
+  suscripcion    Suscripcion?
+}
+
+/// En qué situación está la tienda frente al pago de la plataforma.
+enum EstadoSuscripcion {
+  /// Los primeros días, sin haber pagado todavía.
+  PRUEBA
+  /// Al día.
+  ACTIVA
+  /// Se venció y no se pudo cobrar: la tienda queda en solo lectura.
+  VENCIDA
+  /// La dio de baja quien la contrató.
+  CANCELADA
+}
+
+/// Lo que una tienda paga por usar Mi Caja.
+///
+/// Hay un solo plan y una suscripción por tienda. Lo que decide si se puede
+/// escribir es `vigenteHasta`, no `estado`: el estado cuenta por qué está así y
+/// la fecha dice hasta cuándo. Mientras la fecha no pasó, la tienda trabaja.
+model Suscripcion {
+  id       String @id @default(cuid())
+  tiendaId String @unique
+  tienda   Tienda @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
+
+  estado EstadoSuscripcion @default(PRUEBA)
+
+  /// Último día con derecho a escribir, en UTC. La prueba y cada mes pagado
+  /// la empujan hacia adelante.
+  vigenteHasta DateTime @db.Date
+
+  /// Precio en pesos enteros, como todo el dinero del proyecto. Wompi cobra en
+  /// centavos: esa multiplicación vive en el adaptador, nunca acá.
+  valorMensual Int @default(15000)
+
+  /// Fuente de pago reusable de Wompi, para cobrar sin molestar al tendero.
+  /// Null mientras nadie autorizó el débito.
+  fuentePagoId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pagos PagoSuscripcion[]
+
+  @@index([vigenteHasta])
+}
+
+/// Un cobro de la suscripción, tal como lo reportó la pasarela.
+///
+/// `transaccionId` es único a propósito: el webhook puede llegar dos veces por
+/// el mismo evento, y un cobro repetido no puede regalar dos meses.
+model PagoSuscripcion {
+  id            String      @id @default(cuid())
+  suscripcionId String
+  suscripcion   Suscripcion @relation(fields: [suscripcionId], references: [id], onDelete: Cascade)
+
+  /// Id de la transacción en la pasarela.
+  transaccionId String @unique
+
+  /// Pesos enteros cobrados.
+  valor Int
+
+  /// Estado tal como lo manda la pasarela (APPROVED, DECLINED, VOIDED, ERROR).
+  estado String
+
+  /// Hasta dónde corrió la vigencia este pago.
+  periodoHasta DateTime @db.Date
+
+  createdAt DateTime @default(now())
+
+  @@index([suscripcionId])
 }
 
 model User {
