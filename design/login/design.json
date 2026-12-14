@@ -1,0 +1,27 @@
+{
+  "title": "Login",
+  "brief": "Pantalla de acceso de Mi Caja, para el administrador y el cajero de un minimarket. Entrar rápido y entender qué pasó cuando falla.",
+  "artboards": [
+    {
+      "file": "01-tarjeta-enfocada.html",
+      "title": "Tarjeta enfocada",
+      "tradeoff": "Foco total en el formulario y estados de error claros; no cuenta nada del producto a quien llega por primera vez",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-panel-partido.html",
+      "title": "Panel partido",
+      "tradeoff": "Da contexto y confianza con la propuesta de valor al lado; la mitad de la pantalla no ayuda a quien solo quiere entrar, y en móvil ese panel se cae entero",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-mostrador-movil.html",
+      "title": "Mostrador (móvil)",
+      "tradeoff": "Pensado para el cajero con una mano en el mostrador: cuenta recordada y controles grandes abajo; en escritorio se ve sobredimensionado y la cuenta recordada abre una decisión de seguridad",
+      "width": 420,
+      "height": 900
+    }
+  ]
+}

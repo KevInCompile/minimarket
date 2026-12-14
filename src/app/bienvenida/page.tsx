@@ -14,6 +14,8 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { Folio, Sello } from "@/components/cuaderno";
+import { RevelarAlDesplazar } from "@/components/revelar";
 
 export const metadata: Metadata = {
   title: "Mi Caja · La caja de su tienda, en orden",
@@ -22,7 +24,10 @@ export const metadata: Metadata = {
 };
 
 const ENLACE =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold";
+  "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]";
+
+const NAV =
+  "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-medium text-[#1c1915] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]";
 
 const MODULOS_DIA = [
   {
@@ -155,337 +160,333 @@ const PREGUNTAS = [
   },
 ] as const;
 
+const PARA_QUE = [
+  "La misma cuenta del cuaderno: caja, efectivo y transferencia, sin fórmulas a mano.",
+  "Usted tiene la última palabra. Una foto propone; no escribe sola.",
+  "El cajero carga el día. El administrador ve retiros, deudas y usuarios.",
+  "Cada tienda queda aparte. Lo de un negocio no aparece en el otro.",
+] as const;
+
+type IconoModulo =
+  | (typeof MODULOS_DIA)[number]["icon"]
+  | (typeof MODULOS_ADMIN)[number]["icon"];
+
 export default function BienvenidaPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-[#e7e0d4] text-[#1c1915] scheme-light">
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:bg-[#f3efe6] focus:px-4 focus:text-[#1c1915] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#1c1915]"
       >
         Saltar al contenido
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8">
-          <Link href="/" className="flex min-h-11 items-center gap-2.5">
-            <Marca />
-            <span className="font-heading text-xl font-semibold tracking-tight">
-              Mi Caja
-            </span>
+      <header className="sticky top-0 z-40 border-b border-[#cfc6b6] bg-[#e7e0d4]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-6 sm:px-10">
+          <Link href="/" className={`${NAV} px-0 font-semibold tracking-tight`}>
+            Mi Caja
           </Link>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Secciones">
-            <a href="#modulos" className={`${ENLACE} text-foreground`}>
+          <nav
+            aria-label="Secciones"
+            className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-1"
+          >
+            <a href="#modulos" className={`${NAV} px-1 sm:px-2`}>
               Qué incluye
             </a>
-            <a href="#como-funciona" className={`${ENLACE} text-foreground`}>
+            <a href="#como-funciona" className={`${NAV} px-1 sm:px-2`}>
               Cómo funciona
             </a>
-            <a href="#preguntas" className={`${ENLACE} text-foreground`}>
+            <a href="#preguntas" className={`${NAV} px-1 sm:px-2`}>
               Preguntas
             </a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Link href="/login" className={`${ENLACE} bg-primary text-primary-foreground hover:bg-primary-hover`}>
+          <div className="ml-auto flex shrink-0 items-center gap-2 py-1.5">
+            <Link
+              href="/login"
+              className={`${ENLACE} bg-[#1c1915] text-[#f3efe6] hover:bg-[#2c261f]`}
+            >
               Entrar
             </Link>
             <Link
               href="/registro"
-              className={`${ENLACE} hidden border border-border bg-card hover:bg-accent sm:inline-flex`}
+              className={`${ENLACE} border border-[#1c1915] bg-transparent px-3 text-[#1c1915] hover:bg-[#1c1915]/5`}
             >
               Crear tienda
             </Link>
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto border-t border-border px-4 py-1 md:hidden" aria-label="Secciones">
-          <a href="#modulos" className={`${ENLACE} shrink-0 text-sm text-foreground`}>
-            Qué incluye
-          </a>
-          <a href="#como-funciona" className={`${ENLACE} shrink-0 text-sm text-foreground`}>
-            Cómo funciona
-          </a>
-          <a href="#preguntas" className={`${ENLACE} shrink-0 text-sm text-foreground`}>
-            Preguntas
-          </a>
-        </nav>
       </header>
 
-      <main id="contenido">
-        <section className="bg-blue-950 text-blue-50">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:px-8 md:py-20">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-blue-300 uppercase">
-                Para la caja del minimarket
-              </p>
-              <h1 className="mt-4 max-w-xl font-heading text-4xl leading-[1.05] font-semibold tracking-tight md:text-6xl">
-                Cuadre la caja del día sin volver al Excel.
-              </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-blue-200">
-                Mi Caja anota los gastos, los retiros, lo que entra por
-                transferencia y el cierre. Usted ve si el día cuadra, y nada
-                queda registrado hasta que lo confirme.
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/login"
-                  className={`${ENLACE} bg-blue-50 text-blue-950 hover:bg-blue-100`}
-                >
-                  Entrar
-                </Link>
-                <Link
-                  href="/registro"
-                  className={`${ENLACE} border border-blue-300 text-blue-50 hover:bg-blue-900`}
-                >
-                  Crear mi tienda
-                </Link>
-              </div>
-              <p className="mt-6 text-sm text-blue-300">
-                Montos en pesos colombianos. Cada tienda ve solo lo suyo.
-              </p>
+      <RevelarAlDesplazar />
+
+      <main id="contenido" className="px-6 pt-6 pb-16 sm:px-10">
+
+        <div className="hoja-se-posa relative mx-auto grid max-w-6xl border border-[#cfc6b6] bg-[#f3efe6] text-[#1c1915] shadow-[0_18px_50px_rgba(60,42,20,0.12)] md:grid-cols-2">
+          <Lomo />
+
+          <article
+            id="como-funciona"
+            className="scroll-mt-32 px-6 py-10 sm:px-12 sm:py-14"
+          >
+            <Folio className="mb-5">Hoja 1 · de qué se trata</Folio>
+            <h1 className="max-w-[12ch] font-heading text-[2.5rem] leading-[0.95] font-medium tracking-[-0.03em] sm:text-5xl">
+              Suelte la hoja de caja.
+            </h1>
+            <p className="mt-4 max-w-[38ch] font-heading text-lg leading-snug sm:text-xl">
+              Mi Caja anota gastos, retiros, transferencia y el cierre. Nada
+              queda registrado hasta que usted lo confirme.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/registro"
+                className={`${ENLACE} bg-[#1c1915] text-[#f3efe6] hover:bg-[#2c261f]`}
+              >
+                Crear mi tienda
+              </Link>
+              <Link
+                href="/login"
+                className={`${ENLACE} border border-[#1c1915] bg-transparent text-[#1c1915] hover:bg-[#1c1915]/5`}
+              >
+                Entrar
+              </Link>
             </div>
-            <VistaCaja />
-          </div>
-        </section>
 
-        <section id="modulos" className="scroll-mt-24 mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-20">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              Qué incluye
-            </p>
-            <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight md:text-4xl">
-              Todo lo que hoy vive en la hoja de caja.
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Ni un módulo de más. Esto es lo que la aplicación hace hoy:
-              el día de caja, y al lado lo que maneja el administrador.
-            </p>
-          </div>
-
-          <h3 className="mt-12 font-heading text-2xl font-semibold">El día de caja</h3>
-          <ul className="mt-6 grid gap-4 md:grid-cols-2">
-            {MODULOS_DIA.map((item) => (
-              <Modulo key={item.titulo} {...item} />
-            ))}
-          </ul>
-
-          <h3 className="mt-14 font-heading text-2xl font-semibold">La administración</h3>
-          <ul className="mt-6 grid gap-4 md:grid-cols-2">
-            {MODULOS_ADMIN.map((item) => (
-              <Modulo key={item.titulo} {...item} />
-            ))}
-          </ul>
-
-          <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            Gastos, retiros, transferencia y el cierre se pueden descargar en
-            CSV. El cierre del día, además, se imprime. Hay modo claro y modo
-            oscuro.
-          </p>
-        </section>
-
-        <section id="como-funciona" className="scroll-mt-24 border-y border-border bg-card">
-          <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-20">
-            <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              Cómo funciona
-            </p>
-            <h2 className="mt-3 max-w-2xl font-heading text-3xl font-semibold tracking-tight md:text-4xl">
-              Cuatro pasos, los mismos de un cierre en la tienda.
-            </h2>
-            <ol className="mt-10 grid gap-6 md:grid-cols-4">
+            <ol className="mt-8 border-t border-[#d9d0c2]">
               {PASOS.map((paso) => (
-                <li key={paso.n} className="border-t-2 border-primary pt-4">
-                  <p className="text-3xl font-semibold font-numeric tabular-nums text-link">
+                <li
+                  key={paso.n}
+                  className="renglon-se-escribe grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3.5 border-b border-[#d9d0c2] py-4"
+                >
+                  <span
+                    aria-hidden
+                    className="mt-0.5 inline-flex size-7 items-center justify-center rounded-full border border-[#6d6458] font-sans text-xs text-[#6d6458] tabular-nums"
+                  >
                     {paso.n}
-                  </p>
-                  <h3 className="mt-3 font-heading text-xl font-semibold">{paso.titulo}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {paso.texto}
-                  </p>
+                  </span>
+                  <div>
+                    <h3 className="font-heading text-xl font-medium tracking-tight">
+                      {paso.titulo}
+                    </h3>
+                    <p className="mt-1 font-sans text-sm leading-relaxed text-[#6d6458]">
+                      {paso.texto}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
+          </article>
 
-        <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-20">
-          <div className="grid gap-10 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-start">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                Para qué sirve
+          <article className="border-t border-[#d9d0c2] px-6 py-10 sm:px-12 sm:py-14 md:border-t-0">
+            <Folio className="mb-6">Hoja 2 · el día, como lo anotaría usted</Folio>
+
+            <table className="w-full border-collapse text-[15px] sm:text-base">
+            <caption className="caption-top mb-3 text-left font-sans text-[11px] font-semibold tracking-[0.14em] text-[#6d6458] uppercase">
+              Martes 9 de diciembre
+            </caption>
+            <thead>
+              <tr className="font-sans text-[11px] font-semibold tracking-[0.14em] text-[#6d6458] uppercase">
+                <th scope="col" className="pr-3 pb-2 text-left font-semibold">
+                  Concepto
+                </th>
+                <th scope="col" className="pr-3 pb-2 text-left font-semibold whitespace-nowrap">
+                  Sale de
+                </th>
+                <th scope="col" className="pb-2 text-right font-semibold">
+                  Valor
+                </th>
+              </tr>
+            </thead>
+            <tbody className="font-heading tabular-nums">
+              <tr>
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3">
+                  Panadería del barrio
+                </td>
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3 whitespace-nowrap">
+                  Caja
+                </td>
+                <td className="border-b border-[#d9d0c2] py-2.5 text-right whitespace-nowrap">
+                  $48.500
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3">Aseo</td>
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3 whitespace-nowrap">
+                  Efectivo
+                </td>
+                <td className="border-b border-[#d9d0c2] py-2.5 text-right whitespace-nowrap">
+                  $12.000
+                </td>
+              </tr>
+              <tr>
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3">
+                  Transferencia recibida
+                </td>
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3 whitespace-nowrap">
+                  Día
+                </td>
+                <td className="border-b border-[#d9d0c2] py-2.5 text-right whitespace-nowrap">
+                  $126.000
+                </td>
+              </tr>
+              <tr className="text-[#7a4b12]">
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3">
+                  Foto de la factura <Sello />
+                </td>
+                <td className="border-b border-[#d9d0c2] py-2.5 pr-3 whitespace-nowrap">
+                  Borrador
+                </td>
+                <td className="border-b border-[#d9d0c2] py-2.5 text-right">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+            <div className="mt-8 border-t border-[#d9d0c2] pt-5">
+              <Folio className="mb-3">Cierre</Folio>
+              <dl className="font-heading text-[15px] sm:text-base">
+                <div className="flex items-baseline justify-between gap-4 py-1.5">
+                  <dt className="font-sans text-sm text-[#6d6458]">
+                    Efectivo que debería haber
+                  </dt>
+                  <dd className="tabular-nums whitespace-nowrap">$210.000</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-1.5">
+                  <dt className="font-sans text-sm text-[#6d6458]">
+                    Efectivo contado
+                  </dt>
+                  <dd className="tabular-nums whitespace-nowrap">$210.000</dd>
+                </div>
+                <div className="mt-3 flex items-baseline justify-between gap-4 border-[1.5px] border-[#1c1915] px-3.5 py-3">
+                  <dt className="font-sans text-[11px] font-semibold tracking-[0.14em] text-[#6d6458] uppercase">
+                    Diferencia
+                  </dt>
+                  <dd className="font-heading text-2xl font-medium tabular-nums">
+                    $0
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 border-l-2 border-[#7a4b12] pl-3 font-sans text-sm leading-relaxed text-[#6d6458]">
+                Cuando no cuadra, la diferencia se muestra con su signo. El
+                cuaderno no tacha: deja ver qué pasó ese día. La imagen de la
+                foto no se guarda, y el borrador entra cuando usted toca Cargar.
               </p>
-              <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight md:text-4xl">
-                Menos duda a la hora de cerrar.
-              </h2>
             </div>
-            <ul className="divide-y divide-border border-y border-border">
-              {[
-                "La misma cuenta del cuaderno: caja, efectivo y transferencia, sin fórmulas a mano.",
-                "Usted tiene la última palabra. Una foto propone; no escribe sola.",
-                "El cajero carga el día. El administrador ve retiros, deudas y usuarios.",
-                "Cada tienda queda aparte. Lo de un negocio no aparece en el otro.",
-              ].map((texto) => (
-                <li key={texto} className="py-4 text-base leading-relaxed">
+          </article>
+        </div>
+
+        <article className="hoja-se-posa hoja-se-posa-2 mx-auto mt-12 max-w-6xl border border-[#cfc6b6] bg-[#f3efe6] px-6 py-10 text-[#1c1915] shadow-[0_18px_50px_rgba(60,42,20,0.12)] sm:px-12 sm:py-14">
+          <section id="modulos" className="scroll-mt-32">
+            <h2 className="font-heading text-3xl font-medium tracking-tight">
+              El día de caja
+            </h2>
+            <ul className="mt-4 border-t border-[#d9d0c2]">
+              {MODULOS_DIA.map((item) => (
+                <Renglon
+                  key={item.titulo}
+                  {...item}
+                  sello={item.titulo === "Cargar por foto"}
+                />
+              ))}
+            </ul>
+
+            <h2 className="mt-12 font-heading text-3xl font-medium tracking-tight">
+              La administración
+            </h2>
+            <ul className="mt-4 border-t border-[#d9d0c2]">
+              {MODULOS_ADMIN.map((item) => (
+                <Renglon key={item.titulo} {...item} />
+              ))}
+            </ul>
+            <p className="mt-6 font-sans text-sm leading-relaxed">
+              Gastos, retiros, transferencia y el cierre se pueden descargar en
+              CSV. El cierre del día, además, se imprime. Hay modo claro y modo
+              oscuro.
+            </p>
+          </section>
+
+          <section className="mt-14 border-t border-[#d9d0c2] pt-8" aria-labelledby="para-que">
+            <p className="font-sans text-[11px] font-semibold tracking-[0.14em] text-[#6d6458] uppercase">
+              Para qué sirve
+            </p>
+            <h2 id="para-que" className="mt-2 font-heading text-3xl font-medium tracking-tight">
+              Menos duda a la hora de cerrar.
+            </h2>
+            <ul className="mt-6 border-t border-[#d9d0c2]">
+              {PARA_QUE.map((texto) => (
+                <li key={texto} className="renglon-se-escribe border-b border-[#d9d0c2] py-4 text-base leading-relaxed">
                   {texto}
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
+          </section>
 
-        <section id="preguntas" className="scroll-mt-24 border-t border-border bg-card">
-          <div className="mx-auto max-w-3xl px-4 py-16 md:px-8 md:py-20">
-            <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              Preguntas
-            </p>
-            <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight md:text-4xl">
+          <section id="preguntas" className="mt-14 scroll-mt-32 border-t border-[#d9d0c2] pt-8">
+            <h2 className="font-heading text-3xl font-medium tracking-tight">
               Antes de entrar
             </h2>
-            <div className="mt-8 divide-y divide-border border-y border-border">
+            <div className="mt-6 border-t border-[#d9d0c2]">
               {PREGUNTAS.map((item) => (
-                <details key={item.q} className="group py-1">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
-                    {item.q}
-                    <span aria-hidden className="text-link group-open:rotate-45">
+                <details key={item.q} className="renglon-se-escribe group border-b border-[#d9d0c2]">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 font-sans font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915] [&::-webkit-details-marker]:hidden">
+                    <span>{item.q}</span>
+                    <span aria-hidden className="text-lg leading-none group-open:rotate-45">
                       +
                     </span>
                   </summary>
-                  <p className="pb-4 text-sm leading-relaxed text-muted-foreground">
-                    {item.a}
-                  </p>
+                  <p className="pb-4 font-sans text-sm leading-relaxed">{item.a}</p>
                 </details>
               ))}
             </div>
-          </div>
-        </section>
-      </main>
+          </section>
 
-      <footer className="bg-blue-950 text-blue-100">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.2fr_1fr_1fr] md:px-8">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <Marca clara />
-              <span className="font-heading text-xl font-semibold">Mi Caja</span>
-            </div>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-blue-300">
-              La tienda, en orden. Hecho para la caja del día, en pesos
-              colombianos.
-            </p>
-          </div>
-          <nav aria-label="Pie" className="flex flex-col">
-            <p className="text-xs font-semibold tracking-[0.18em] text-blue-300 uppercase">
-              Empezar
-            </p>
-            <Link href="/login" className="mt-3 inline-flex min-h-11 items-center">
-              Entrar
-            </Link>
-            <Link href="/registro" className="inline-flex min-h-11 items-center">
-              Crear mi tienda
-            </Link>
-          </nav>
-          <nav aria-label="En la página" className="flex flex-col">
-            <p className="text-xs font-semibold tracking-[0.18em] text-blue-300 uppercase">
-              En esta página
-            </p>
-            <a href="#modulos" className="mt-3 inline-flex min-h-11 items-center">
-              Qué incluye
-            </a>
-            <a href="#como-funciona" className="inline-flex min-h-11 items-center">
-              Cómo funciona
-            </a>
-            <a href="#preguntas" className="inline-flex min-h-11 items-center">
-              Preguntas
-            </a>
-          </nav>
-        </div>
-        <div className="border-t border-blue-800 px-4 py-4 text-xs text-blue-300 md:px-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2">
-            <p>Mi Caja</p>
-            <p>COP · control de caja, no punto de venta</p>
-          </div>
-        </div>
-      </footer>
+          <p className="mt-14 border-t-2 border-[#1c1915] pt-4 font-sans text-xs text-[#6d6458]">
+            COP, control de caja, no punto de venta, cada tienda ve solo lo suyo.
+          </p>
+        </article>
+      </main>
     </div>
   );
 }
 
-function Marca({ clara = false }: { clara?: boolean }) {
+function Lomo() {
   return (
-    <span
-      className={
-        clara
-          ? "flex size-10 items-center justify-center rounded-lg bg-blue-100 font-heading text-2xl font-semibold tracking-tight text-blue-950"
-          : "flex size-10 items-center justify-center rounded-lg bg-blue-950 font-heading text-2xl font-semibold tracking-tight text-blue-50"
-      }
-      aria-hidden
-    >
-      M<span className={clara ? "text-blue-700" : "text-blue-300"}>.</span>
-    </span>
+    <>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-16 -translate-x-1/2 bg-[linear-gradient(to_right,rgb(60_42_20/0),rgb(60_42_20/0.10)_45%,rgb(60_42_20/0.14)_50%,rgb(60_42_20/0.10)_55%,rgb(60_42_20/0))] md:block"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-0.5 -translate-x-1/2 flex-col justify-evenly py-14 md:flex"
+      >
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} className="block h-4 w-0.5 bg-[#d9d0c2]" />
+        ))}
+      </div>
+    </>
   );
 }
 
-function Modulo({
+function Renglon({
   icon: Icon,
   titulo,
   texto,
+  sello = false,
 }: {
-  icon: typeof Wallet;
+  icon: IconoModulo;
   titulo: string;
   texto: string;
+  sello?: boolean;
 }) {
   return (
-    <li className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center gap-3">
-        <span className="flex size-11 items-center justify-center rounded-lg bg-accent text-info">
-          <Icon className="size-5" aria-hidden />
-        </span>
-        <h3 className="font-heading text-xl font-semibold">{titulo}</h3>
+    <li className="renglon-se-escribe grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 border-b border-[#d9d0c2] py-4">
+      <Icon className="mt-1 size-5 text-[#1c1915]" aria-hidden />
+      <div className="min-w-0">
+        <h3 className="font-heading text-xl font-medium tracking-tight">
+          {titulo}
+          {sello ? <Sello /> : null}
+        </h3>
+        <p className="mt-1 font-sans text-sm leading-relaxed">{texto}</p>
       </div>
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{texto}</p>
     </li>
-  );
-}
-
-function VistaCaja() {
-  return (
-    <figure className="rounded-2xl border border-blue-800 bg-blue-900 p-3 shadow-[0_24px_60px_rgb(3_10_17/0.35)]">
-      <div
-        className="overflow-hidden rounded-xl bg-blue-50 text-blue-950"
-        aria-hidden
-      >
-        <div className="flex items-center justify-between border-b border-blue-200 px-4 py-3 text-xs text-blue-700">
-          <span>Balance · este mes</span>
-          <span className="rounded-full bg-success-soft px-2 py-1 font-medium text-success">
-            Al día
-          </span>
-        </div>
-        <div className="bg-blue-950 px-5 py-6 text-blue-50">
-          <p className="text-xs text-blue-300">Efectivo en caja</p>
-          <p className="mt-2 text-4xl font-semibold tracking-tight font-numeric tabular-nums">
-            $842.300
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <p className="text-xs text-blue-300">Transferencia</p>
-              <p className="mt-1 font-semibold font-numeric tabular-nums">$126.000</p>
-            </div>
-            <div>
-              <p className="text-xs text-blue-300">Gastos del día</p>
-              <p className="mt-1 font-semibold font-numeric tabular-nums">$48.500</p>
-            </div>
-          </div>
-        </div>
-        <ul className="divide-y divide-blue-200 px-4 text-sm">
-          <li className="flex items-center justify-between gap-3 py-3">
-            <span>Panadería del barrio</span>
-            <span className="font-numeric tabular-nums font-semibold">$48.500</span>
-          </li>
-          <li className="flex items-center justify-between gap-3 py-3">
-            <span>Cierre · descuadre</span>
-            <span className="font-numeric tabular-nums font-semibold text-danger">−$12.400</span>
-          </li>
-        </ul>
-      </div>
-      <figcaption className="px-2 pt-3 text-xs text-blue-300">
-        Vista de ejemplo del balance. No son datos de una tienda.
-      </figcaption>
-    </figure>
   );
 }

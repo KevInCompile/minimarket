@@ -1,40 +1,38 @@
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Folio, Hoja, MarcaCuaderno } from "@/components/cuaderno";
 import { RegistroForm } from "./registro-form";
 
 export default function RegistroPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
-      <div className="w-full max-w-md">
-        <Link href="/" className="mb-8 block text-center">
-          <div className="inline-flex flex-col items-center gap-2">
-            <div className="flex size-16 items-center justify-center rounded-2xl bg-ink pr-0.5 font-heading text-4xl tracking-[-3px] text-ink-foreground">
-              M<span className="text-ink-accent">.</span>
-            </div>
-            <h1 className="font-heading text-4xl font-medium tracking-tight">
-              Mi Caja
-            </h1>
-            <p className="text-sm text-muted-foreground">La tienda, en orden.</p>
-          </div>
-        </Link>
+    <div className="flex min-h-screen items-center justify-center bg-[#e7e0d4] px-4 py-10 text-[#1c1915] scheme-light">
+      <div className="w-full max-w-xl">
+        <div className="mb-8 text-center">
+          <Link
+            href="/"
+            className="inline-flex rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]"
+          >
+            <MarcaCuaderno />
+          </Link>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Crear cuenta y tienda</CardTitle>
-            <CardDescription>
-              Configure su tienda y empiece a usar la app de inmediato.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Hoja className="px-6 py-7 sm:px-8">
+          <Folio className="mb-2">Hoja nueva</Folio>
+          <h1 className="font-heading text-3xl font-medium tracking-tight">
+            Abra el cuaderno de su tienda.
+          </h1>
+          <p className="mt-2 max-w-[46ch] font-sans text-sm leading-relaxed text-[#6d6458]">
+            Queda creada la tienda y su primer administrador. Después puede dar
+            de alta a los cajeros.
+          </p>
+
+          <div className="mt-7">
             <RegistroForm />
-          </CardContent>
-        </Card>
+          </div>
+        </Hoja>
+
+        <p className="mt-7 text-center font-sans text-xs text-[#6d6458]">
+          COP, control de caja, no punto de venta, cada tienda ve solo lo suyo.
+        </p>
       </div>
     </div>
   );

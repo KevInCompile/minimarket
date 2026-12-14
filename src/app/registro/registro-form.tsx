@@ -2,10 +2,15 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { AlertCircle, Store, User } from "lucide-react";
+import {
+  AvisoHoja,
+  CAMPO_CUADERNO,
+  ENLACE_CUADERNO,
+  ENLACE_TINTA,
+  Folio,
+  ROTULO_CUADERNO,
+  TintaGirando,
+} from "@/components/cuaderno";
 import { registroAction, type RegistroState } from "@/server/actions/registro";
 
 const INITIAL: RegistroState = { ok: true, ts: 0 };
@@ -38,101 +43,125 @@ export function RegistroForm() {
   }
 
   return (
-    <form action={action} className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="nombre">
-            <User className="inline size-3.5 mr-1" />
+    <form action={action} className="space-y-6">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
+        <div>
+          <label htmlFor="nombre" className={`mb-1.5 block ${ROTULO_CUADERNO}`}>
             Su nombre
-          </Label>
-          <Input
+          </label>
+          <input
             id="nombre"
             name="nombre"
             required
             placeholder="María Pérez"
-            disabled={pending || pending}
+            disabled={pending}
+            className={CAMPO_CUADERNO}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input
+
+        <div>
+          <label htmlFor="email" className={`mb-1.5 block ${ROTULO_CUADERNO}`}>
+            Email
+          </label>
+          <input
             id="email"
             name="email"
             type="email"
             required
             placeholder="maria@ejemplo.com"
-            disabled={pending || pending}
+            disabled={pending}
+            className={CAMPO_CUADERNO}
           />
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="password">Contraseña</Label>
-        <Input
+      <div>
+        <label htmlFor="password" className={`mb-1.5 block ${ROTULO_CUADERNO}`}>
+          Contraseña
+        </label>
+        <input
           id="password"
           name="password"
           type="password"
           required
           minLength={8}
           placeholder="Mínimo 8 caracteres"
-          disabled={pending || pending}
+          disabled={pending}
+          className={CAMPO_CUADERNO}
         />
       </div>
 
-      <div className="space-y-3 rounded-md border border-ring bg-accent p-3">
-        <div className="flex items-center gap-2 text-sm font-medium text-link">
-          <Store className="size-4" />
-          Datos de la tienda
-        </div>
+      <div className="border-t border-[#d9d0c2] pt-6">
+        <Folio className="mb-5">Datos de la tienda</Folio>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="nombreTienda">Nombre de la tienda</Label>
-          <Input
-            id="nombreTienda"
-            name="nombreTienda"
-            required
-            placeholder="Mi Tienda S.A."
-            value={nombreTienda}
-            onChange={(e) => onNombreChange(e.target.value)}
-            disabled={pending || pending}
-          />
-        </div>
+        <div className="space-y-6">
+          <div>
+            <label
+              htmlFor="nombreTienda"
+              className={`mb-1.5 block ${ROTULO_CUADERNO}`}
+            >
+              Nombre de la tienda
+            </label>
+            <input
+              id="nombreTienda"
+              name="nombreTienda"
+              required
+              placeholder="Mi Tienda S.A."
+              value={nombreTienda}
+              onChange={(e) => onNombreChange(e.target.value)}
+              disabled={pending}
+              className={CAMPO_CUADERNO}
+            />
+          </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="slug">Identificador (URL)</Label>
-          <Input
-            id="slug"
-            name="slug"
-            required
-            placeholder="mi-tienda"
-            value={slug}
-            onChange={(e) => onSlugChange(e.target.value)}
-            disabled={pending || pending}
-          />
-          <p className="text-xs text-muted-foreground">
-            Solo letras minúsculas, números y guiones. Único en el sistema.
-          </p>
+          <div>
+            <label htmlFor="slug" className={`mb-1.5 block ${ROTULO_CUADERNO}`}>
+              Identificador (URL)
+            </label>
+            <input
+              id="slug"
+              name="slug"
+              required
+              placeholder="mi-tienda"
+              value={slug}
+              onChange={(e) => onSlugChange(e.target.value)}
+              disabled={pending}
+              aria-describedby="ayuda-slug"
+              className={CAMPO_CUADERNO}
+            />
+            <p
+              id="ayuda-slug"
+              className="mt-2 font-sans text-xs leading-relaxed text-[#6d6458]"
+            >
+              Solo letras minúsculas, números y guiones. Único en el sistema.
+            </p>
+          </div>
         </div>
       </div>
 
-      {state.error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 flex items-start gap-2">
-          <AlertCircle className="size-4 text-destructive shrink-0 mt-0.5" />
-          <p className="text-sm text-destructive">{state.error}</p>
-        </div>
-      )}
+      {state.error ? <AvisoHoja tono="error">{state.error}</AvisoHoja> : null}
 
-      <Button
+      <button
         type="submit"
-        disabled={pending || pending}
-        className="w-full"
+        disabled={pending}
+        className={`${ENLACE_CUADERNO} ${ENLACE_TINTA} w-full`}
       >
-        {pending || pending ? "Creando cuenta..." : "Crear cuenta y tienda"}
-      </Button>
+        {pending ? (
+          <>
+            <TintaGirando />
+            Creando cuenta…
+          </>
+        ) : (
+          "Crear cuenta y tienda"
+        )}
+      </button>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center font-sans text-sm text-[#6d6458]">
         ¿Ya tiene cuenta?{" "}
-        <Link href="/login" className="font-medium text-link underline-offset-4 hover:underline">
+        <Link
+          href="/login"
+          className="font-medium text-[#1c1915] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1915]"
+        >
           Iniciar sesión
         </Link>
       </p>

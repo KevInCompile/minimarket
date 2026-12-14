@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landing cuaderno · Renglones y margen</title>
+<style>
+  :root {
+    --escritorio: #e7e0d4;
+    --hoja: #f3efe6;
+    --tinta: #1c1915;
+    --tinta-hover: #2c261f;
+    --renglon: #d9d0c2;
+    --borde-hoja: #cfc6b6;
+    --lapiz: #6d6458;
+    --sello: #7a4b12;
+
+    --interlinea: 32px;
+
+    --font-heading: Newsreader, ui-serif, Georgia, "Times New Roman", serif;
+    --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--escritorio);
+    color: var(--tinta);
+    font-family: var(--font-sans);
+    letter-spacing: -0.011em;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--escritorio);
+    border-bottom: 1px solid var(--borde-hoja);
+  }
+  .header-in {
+    max-width: 896px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .marca {
+    font-family: var(--font-heading); font-size: 1.25rem; font-weight: 500;
+    letter-spacing: -0.02em; text-decoration: none; color: inherit;
+  }
+  nav { display: flex; gap: 4px; flex: 1; }
+  nav a {
+    color: var(--tinta); text-decoration: none; font-size: 0.875rem;
+    padding: 8px; min-height: 44px; display: inline-flex; align-items: center;
+  }
+  nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .acciones { margin-left: auto; display: flex; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 16px; font: inherit; font-size: 0.875rem;
+    font-weight: 500; text-decoration: none; border: 1px solid transparent;
+    cursor: pointer; transition: background-color 120ms ease;
+  }
+  .btn-tinta { background: var(--tinta); color: var(--hoja); }
+  .btn-tinta:hover { background: var(--tinta-hover); }
+  .btn-linea { border-color: var(--tinta); color: var(--tinta); background: transparent; }
+  .btn-linea:hover { background: rgb(28 25 21 / 0.05); }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--tinta); outline-offset: 2px;
+  }
+
+  main { padding: 24px 16px 64px; }
+
+  .hoja {
+    position: relative;
+    max-width: 896px; margin: 0 auto;
+    background: var(--hoja);
+    border: 1px solid var(--borde-hoja);
+    box-shadow: 0 18px 50px rgba(60,42,20,0.12);
+
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent calc(var(--interlinea) - 1px),
+      var(--renglon) calc(var(--interlinea) - 1px),
+      var(--renglon) var(--interlinea)
+    );
+    background-position: 0 56px;
+    padding: 56px 40px 48px 96px;
+  }
+
+  .hoja::before {
+    content: "";
+    position: absolute; top: 0; bottom: 0; left: 72px;
+    width: 1px; background: var(--sello); opacity: 0.35;
+  }
+  .perfs {
+    position: absolute; top: 0; bottom: 0; left: 28px; width: 14px;
+    display: flex; flex-direction: column; justify-content: space-evenly;
+    padding: 64px 0;
+  }
+  .perfs span {
+    width: 14px; height: 14px; border-radius: 999px;
+    background: var(--escritorio);
+    box-shadow: inset 0 1px 2px rgba(60,42,20,0.18);
+  }
+
+  .hoja h1 {
+    font-family: var(--font-heading);
+    font-size: 3.75rem; line-height: calc(var(--interlinea) * 2);
+    font-weight: 500; letter-spacing: -0.03em;
+    margin: 0 0 var(--interlinea); max-width: 12ch;
+  }
+  .entrada {
+    font-family: var(--font-heading);
+    font-size: 1.25rem; line-height: var(--interlinea);
+    margin: 0 0 var(--interlinea); max-width: 38ch;
+  }
+  .hoja p, .hoja li { line-height: var(--interlinea); }
+
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: var(--interlinea); }
+
+  .rotulo {
+    font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--lapiz);
+    line-height: var(--interlinea); margin: 0;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  caption {
+    caption-side: top; text-align: left;
+    font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--lapiz);
+    line-height: var(--interlinea);
+  }
+  th {
+    font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--lapiz);
+    text-align: left; padding: 0 12px 0 0; height: var(--interlinea);
+  }
+  th.num, td.num { text-align: right; padding-right: 0; }
+  tbody { font-family: var(--font-heading); }
+  td {
+    height: var(--interlinea); padding: 0 12px 0 0;
+    font-variant-numeric: tabular-nums lining-nums;
+    border-bottom: 0;
+  }
+  tr.borrador { color: var(--sello); }
+
+  .sello {
+    display: inline-block; margin-left: 8px; transform: rotate(-2deg);
+    border: 1.5px solid var(--sello); border-radius: 2px;
+    padding: 0 6px; font-family: var(--font-sans); font-size: 11px;
+    font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--sello); vertical-align: middle;
+  }
+
+  .total td {
+    border-top: 2px solid var(--tinta);
+    font-weight: 600;
+  }
+
+  .nota-margen {
+    position: relative;
+    margin: var(--interlinea) 0;
+    padding-left: 16px;
+    border-left: 2px solid var(--sello);
+    color: var(--lapiz);
+    font-size: 0.9375rem;
+  }
+
+  section { margin-top: var(--interlinea); }
+  h2 {
+    font-family: var(--font-heading); font-size: 1.875rem; line-height: var(--interlinea);
+    font-weight: 500; letter-spacing: -0.02em; margin: 0 0 var(--interlinea);
+  }
+  ul.modulos { list-style: none; margin: 0; padding: 0; }
+  ul.modulos li {
+    display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 12px;
+    padding: 0 0 var(--interlinea);
+  }
+  ul.modulos h3 {
+    font-family: var(--font-heading); font-size: 1.125rem;
+    line-height: var(--interlinea); font-weight: 500; margin: 0;
+  }
+  ul.modulos p { margin: 0; font-size: 0.875rem; color: var(--lapiz); }
+  .ico {
+    line-height: var(--interlinea); text-align: center; color: var(--tinta);
+    font-size: 1rem;
+  }
+
+  .pie {
+    margin-top: var(--interlinea);
+    border-top: 2px solid var(--tinta);
+    padding-top: 12px;
+    font-family: var(--font-sans); font-size: 0.75rem; color: var(--lapiz);
+    line-height: var(--interlinea);
+  }
+
+  @media (max-width: 720px) {
+    .hoja { padding: 40px 20px 32px 56px; }
+    .hoja::before { left: 40px; }
+    .perfs { display: none; }
+    .hoja h1 { font-size: 2.5rem; line-height: var(--interlinea); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-in">
+    <a class="marca" href="#inicio">Mi Caja</a>
+    <nav aria-label="Secciones">
+      <a href="#modulos">Qué incluye</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <div class="acciones">
+      <a class="btn btn-tinta" href="#login">Entrar</a>
+      <a class="btn btn-linea" href="#registro">Crear tienda</a>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+  <article class="hoja">
+    <div class="perfs" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <h1>Suelte la hoja de caja.</h1>
+
+    <p class="entrada">
+      Mi Caja anota gastos, retiros, transferencia y el cierre. Nada queda
+      registrado hasta que usted lo confirme.
+    </p>
+
+    <div class="cta">
+      <a class="btn btn-linea" href="#login">Entrar</a>
+      <a class="btn btn-tinta" href="#registro">Crear mi tienda</a>
+    </div>
+
+    <table>
+      <caption>Ejemplo · martes 9</caption>
+      <thead>
+        <tr>
+          <th scope="col">Concepto</th>
+          <th scope="col">Sale de</th>
+          <th scope="col" class="num">Valor</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Panadería del barrio</td>
+          <td>Caja</td>
+          <td class="num">$48.500</td>
+        </tr>
+        <tr>
+          <td>Aseo</td>
+          <td>Efectivo</td>
+          <td class="num">$12.000</td>
+        </tr>
+        <tr>
+          <td>Transferencia recibida</td>
+          <td>Día</td>
+          <td class="num">$126.000</td>
+        </tr>
+        <tr class="borrador">
+          <td>Foto de la factura <span class="sello">Sin confirmar</span></td>
+          <td>Borrador</td>
+          <td class="num">—</td>
+        </tr>
+        <tr class="total">
+          <td>Queda en caja</td>
+          <td></td>
+          <td class="num">$65.500</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="nota-margen">
+      El renglón del borrador está escrito con otra tinta a propósito: todavía no
+      cuenta. Entra a la caja cuando usted lo confirma.
+    </p>
+
+    <section id="modulos">
+      <h2>Qué anota</h2>
+      <ul class="modulos">
+        <li>
+          <span class="ico" aria-hidden="true">·</span>
+          <div>
+            <h3>Gastos</h3>
+            <p>Proveedor, forma de pago y nota. Con foto o a mano.</p>
+          </div>
+        </li>
+        <li>
+          <span class="ico" aria-hidden="true">·</span>
+          <div>
+            <h3>Retiros</h3>
+            <p>Arriendo, nómina, servicios, impuestos y lo personal, separado.</p>
+          </div>
+        </li>
+        <li>
+          <span class="ico" aria-hidden="true">·</span>
+          <div>
+            <h3>Cierre del día</h3>
+            <p>Cuente el efectivo y vea si cuadra. El descuadre se muestra, no se esconde.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <p class="pie">
+      COP, control de caja, no punto de venta, cada tienda ve solo lo suyo.
+    </p>
+  </article>
+</main>
+</body>
+</html>
