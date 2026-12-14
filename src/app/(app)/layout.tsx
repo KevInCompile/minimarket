@@ -9,6 +9,8 @@ import { MobileTabBar } from "@/components/mobile-sidebar";
 import type { NavBadges } from "@/components/sidebar-nav";
 import { PageIdentity, SidebarNav } from "@/components/sidebar-nav";
 import { MonthSelector } from "@/components/filtros/month-selector";
+import { Campanita, type AvisoVista } from "@/components/campanita";
+import { avisosDeTienda } from "@/server/avisos";
 import { obtenerMesesConDatos } from "@/lib/meses";
 import {
   etiquetaPeriodo,
@@ -68,6 +70,25 @@ export default async function AppLayout({
     ? await badgesDeTienda(user.tiendaId, diaCorte)
     : { borradores: 0, deudas: 0, alertaCierre: false };
   const inicial = inicialesDe(session.user.name);
+
+  // Los avisos se derivan acá y viajan ya filtrados por rol: el componente
+  // de la campanita no decide qué puede ver cada quien. La fecha se deja
+  // afuera porque el cliente no la muestra y así no hay que serializarla.
+  const { avisos: avisosDerivados, noLeidos } = user?.tiendaId
+    ? await avisosDeTienda(
+        user.tiendaId,
+        session.user.id,
+        session.user.role,
+        diaCorte,
+      )
+    : { avisos: [], noLeidos: 0 };
+  const avisos: AvisoVista[] = avisosDerivados.map((a) => ({
+    clave: a.clave,
+    titulo: a.titulo,
+    detalle: a.detalle,
+    href: a.href,
+    leido: a.leido,
+  }));
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -163,6 +184,7 @@ export default async function AppLayout({
               hoy={hoy}
               className="w-44 md:w-56"
             />
+            <Campanita avisos={avisos} noLeidos={noLeidos} />
             <ThemeToggle />
           </div>
         </div>
