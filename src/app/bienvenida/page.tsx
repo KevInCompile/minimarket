@@ -14,6 +14,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { Folio, Sello } from "@/components/cuaderno";
+import { DIAS_PRUEBA, VALOR_MENSUAL } from "@/lib/suscripcion";
+import { formatCOP } from "@/lib/format";
 import { RevelarAlDesplazar } from "@/components/revelar";
 import {
   DESCRIPCION_SITIO,
@@ -167,6 +169,16 @@ const PREGUNTAS = [
   },
 ] as const;
 
+/** Lo que entra en el plan. Un solo nivel: esto es todo. */
+const INCLUIDO = [
+  "Gastos, retiros, transferencia y cierre del día, sin fórmulas a mano.",
+  "Cargue por foto, desde la app o por Telegram, con su confirmación.",
+  "Deudas, proveedores, pedidos y usuarios para la administración.",
+  "Descarga en CSV y cierre imprimible, cuando usted quiera.",
+  "Cajeros con su propio acceso, sin ver lo que no les toca.",
+  "Una tienda por cuenta, con su información aparte de las demás.",
+] as const;
+
 const PARA_QUE = [
   "La misma cuenta del cuaderno: caja, efectivo y transferencia, sin fórmulas a mano.",
   "Usted tiene la última palabra. Una foto propone; no escribe sola.",
@@ -205,6 +217,9 @@ export default function BienvenidaPage() {
           >
             <a href="#modulos" className={`${NAV} px-1 sm:px-2`}>
               Qué incluye
+            </a>
+            <a href="#precio" className={`${NAV} px-1 sm:px-2`}>
+              Precio
             </a>
             <a href="#como-funciona" className={`${NAV} px-1 sm:px-2`}>
               Cómo funciona
@@ -414,6 +429,65 @@ export default function BienvenidaPage() {
               CSV. El cierre del día, además, se imprime. Hay modo claro y modo
               oscuro.
             </p>
+          </section>
+
+          {/*
+            El precio sale de la misma constante que cobra el sistema
+            (src/lib/suscripcion.ts): si algun dia cambia, la landing no puede
+            quedar prometiendo otro numero.
+          */}
+          <section id="precio" className="mt-14 scroll-mt-32 border-t border-[#d9d0c2] pt-8">
+            <Folio>Lo que cuesta</Folio>
+            <h2 className="mt-2 font-heading text-3xl font-medium tracking-tight">
+              Un solo plan, con todo adentro.
+            </h2>
+
+            <div className="mt-6 border border-[#cfc6b6] px-5 py-6 sm:px-7">
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-numeric text-[2.5rem] leading-none font-bold tracking-[-1.5px] tabular-nums sm:text-5xl">
+                  {formatCOP(VALOR_MENSUAL)}
+                </span>
+                <span className="font-sans text-sm text-[#6d6458]">
+                  al mes, por tienda
+                </span>
+              </p>
+              <p className="mt-3 font-heading text-lg leading-snug">
+                Sin niveles ni funciones recortadas: lo que ve en esta página
+                es lo que recibe.
+              </p>
+
+              <ul className="mt-5 border-t border-[#d9d0c2]">
+                {INCLUIDO.map((texto) => (
+                  <li
+                    key={texto}
+                    className="renglon-se-escribe border-b border-[#d9d0c2] py-2.5 font-sans text-sm leading-relaxed"
+                  >
+                    {texto}
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-5 border-l-2 border-[#7a4b12] pl-3 font-sans text-sm leading-relaxed text-[#6d6458]">
+                Los primeros {DIAS_PRUEBA} días no se cobran: cree la tienda y
+                pruébela con los datos de su negocio. Si después no sigue, su
+                información queda disponible para consultar y descargar.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/registro"
+                  className={`${ENLACE} bg-[#1c1915] text-[#f3efe6] hover:bg-[#2c261f]`}
+                >
+                  Crear mi tienda
+                </Link>
+                <Link
+                  href="/login"
+                  className={`${ENLACE} border border-[#1c1915] bg-transparent text-[#1c1915] hover:bg-[#1c1915]/5`}
+                >
+                  Entrar
+                </Link>
+              </div>
+            </div>
           </section>
 
           <section className="mt-14 border-t border-[#d9d0c2] pt-8" aria-labelledby="para-que">
