@@ -74,11 +74,8 @@ export default async function AppLayout({
       <aside className="hidden w-[236px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-[18px] pt-[31px] text-sidebar-foreground print:hidden md:sticky md:top-0 md:flex md:h-screen md:self-start">
         <Link
           href={isAdmin ? "/" : "/ingesta"}
-          className="flex items-center gap-[11px] rounded-lg px-2.5"
+          className="flex items-center rounded-lg px-2.5"
         >
-          <div className="flex size-[43px] shrink-0 items-center justify-center rounded-xl bg-sidebar-primary pr-0.5 font-heading text-[29px] font-extrabold tracking-[-3px] text-sidebar-primary-foreground">
-            M<span className="text-sidebar-primary-accent">.</span>
-          </div>
           <div className="min-w-0">
             <div className="truncate font-heading text-[23px] font-extrabold leading-none tracking-[-0.04em]">
               Mi Caja

@@ -100,10 +100,7 @@ export function MobileTabBar({
           className="w-72 overflow-y-auto border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-sidebar-muted [&_[data-slot=sheet-close]]:hover:bg-sidebar-hover [&_[data-slot=sheet-close]]:hover:text-sidebar-hover-foreground"
         >
           <SheetHeader className="space-y-0 px-4 py-4 text-left">
-            <SheetTitle className="flex items-center gap-2.5 text-sidebar-foreground">
-              <span className="flex size-[43px] items-center justify-center rounded-xl bg-sidebar-primary pr-0.5 font-heading text-[29px] tracking-[-3px] text-sidebar-primary-foreground">
-                M<span className="text-sidebar-primary-accent">.</span>
-              </span>
+            <SheetTitle className="flex items-center text-sidebar-foreground">
               <span className="flex min-w-0 flex-col">
                 <span className="font-heading text-base font-medium">Mi Caja</span>
                 <span className="truncate text-xs font-normal text-sidebar-muted">

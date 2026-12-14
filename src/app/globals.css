@@ -10,7 +10,7 @@
   --font-sans: var(--font-ui), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-heading: var(--font-display), serif;
-  --font-numeric: var(--font-num), ui-sans-serif, system-ui, sans-serif;
+  --font-numeric: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --color-ink: var(--ink-surface);
   --color-ink-foreground: var(--ink-text);
   --color-ink-muted: var(--ink-muted);
@@ -49,7 +49,6 @@
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-accent: var(--sidebar-primary-accent);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-panel: var(--sidebar-panel);
   --color-sidebar-hover: var(--sidebar-hover);
@@ -218,7 +217,6 @@
   --sidebar-hover-foreground: var(--blue-950);
   --sidebar-primary: var(--blue-950);
   --sidebar-primary-foreground: var(--blue-50);
-  --sidebar-primary-accent: var(--blue-400);
   --sidebar-accent: var(--blue-200);
   --sidebar-accent-foreground: var(--blue-950);
   --sidebar-border: var(--border);
@@ -299,7 +297,6 @@
   --sidebar-hover-foreground: var(--blue-50);
   --sidebar-primary: var(--blue-200);
   --sidebar-primary-foreground: var(--blue-950);
-  --sidebar-primary-accent: var(--blue-600);
   --sidebar-accent: var(--blue-800);
   --sidebar-accent-foreground: var(--blue-50);
   --sidebar-border: var(--blue-800);
@@ -312,6 +309,8 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Inter pide tracking negativo en texto corrido; Linear usa -0.011em. */
+    letter-spacing: -0.011em;
   }
   html {
     @apply font-sans;
