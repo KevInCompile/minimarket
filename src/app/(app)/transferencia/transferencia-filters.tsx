@@ -3,9 +3,6 @@
 import type { ReactNode } from "react";
 import { PageToolbar } from "@/components/page-toolbar";
 
-/**
- * Título de /transferencia. El periodo se elige en la barra superior.
- */
 export function TransferenciaFilters({
   subtitulo,
   actions,

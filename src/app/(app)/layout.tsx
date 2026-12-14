@@ -71,9 +71,6 @@ export default async function AppLayout({
     : { borradores: 0, deudas: 0, alertaCierre: false };
   const inicial = inicialesDe(session.user.name);
 
-  // Los avisos se derivan acá y viajan ya filtrados por rol: el componente
-  // de la campanita no decide qué puede ver cada quien. La fecha se deja
-  // afuera porque el cliente no la muestra y así no hay que serializarla.
   const { avisos: avisosDerivados } = user?.tiendaId
     ? await avisosDeTienda(
         user.tiendaId,
@@ -220,7 +217,6 @@ async function badgesDeTienda(tiendaId: string, diaCorte: number): Promise<NavBa
   return { borradores, deudas, alertaCierre };
 }
 
-/** Dos letras del nombre, como en la maqueta (Kevin Barón → KB). */
 function inicialesDe(nombre?: string | null): string {
   const partes = (nombre ?? "").trim().split(/\s+/).filter(Boolean);
   if (partes.length === 0) return "U";

@@ -5,10 +5,6 @@ import { saldosInicialesHasta } from "@/lib/saldos";
 import { aperturasPorDefecto as calcularAperturasPorDefecto } from "@/lib/cierre";
 import { toISODate } from "@/lib/dates";
 
-/**
- * La serie de cierre de un período, la misma que muestra `/cierre`.
- * El CSV y la hoja imprimible salen de acá para no calcular otro total.
- */
 export async function cargarCierreDelPeriodo(
   tiendaId: string,
   desde: Date,

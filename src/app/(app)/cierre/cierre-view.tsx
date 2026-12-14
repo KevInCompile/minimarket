@@ -44,7 +44,6 @@ export function CierreView({
   hasta: Date;
   /** Fecha por defecto del formulario: la del mes que se está viendo. */
   fechaInicial?: string;
-  /** Nombre de quien guardó el cierre, por día YYYY-MM-DD. */
   anotadoPor: Record<string, string>;
   hrefCsv: string;
 }) {

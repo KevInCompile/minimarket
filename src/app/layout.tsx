@@ -4,12 +4,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-/**
- * Fuente de la interfaz y de las cifras: una sola familia, como Stripe
- * (Söhne en títulos y texto), Linear (Inter en el 94,5% del texto) y Apple
- * (SF Pro). Inter está hecha para pantallas a 13-16px, que es donde vive
- * una tabla de gastos, y trae las cifras tabulares que necesitan los montos.
- */
 const inter = Inter({
   variable: "--font-ui",
   subsets: ["latin"],

@@ -190,8 +190,7 @@ describe("construyeAvisos", () => {
   });
 
   it("un borrador nuevo trae su propia clave, sin tocar la de los demás", () => {
-    // El caso que rompía: 2 pendientes leídos, se confirma uno, llega otro.
-    // Con una sola clave compartida el nuevo nacía leído.
+
     const antes = construyeAvisos({
       ...sinNada,
       borradores: [
@@ -208,7 +207,7 @@ describe("construyeAvisos", () => {
     });
     const clavesAntes = antes.map((a) => a.clave);
     const clavesDespues = despues.map((a) => a.clave);
-    // El que sigue pendiente conserva su clave; el nuevo trae una distinta.
+
     expect(clavesDespues).toContain(clavesAntes[0]);
     expect(clavesDespues).not.toContain(clavesAntes[1]);
   });
@@ -305,8 +304,7 @@ describe("construyeAvisos", () => {
 
 describe("esClaveValida", () => {
   it("acepta las claves que arma claveAviso", () => {
-    // El formato que valida el servidor y el que produce la librería tienen
-    // que ser el mismo, o se descartarían lecturas legítimas.
+
     const claves = construyeAvisos({
       cierre: {
         descuadre: {

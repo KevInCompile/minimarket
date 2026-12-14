@@ -27,9 +27,6 @@ export type EstadoTono =
 
 /**
  * Clases por tono: fondo tenue + texto en el color fuerte del mismo tono.
- *
- * `alerta` y `destacado` usan el par de tokens (`--pending`, `--mark`) que
- * ya cambia entre claro y oscuro. Transferencia no usa el verde de éxito.
  */
 const CLASE_TONO: Record<EstadoTono, string> = {
   neutro: "bg-muted text-muted-foreground",

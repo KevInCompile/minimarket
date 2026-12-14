@@ -39,10 +39,6 @@ type Totales = {
   cantidadPagadas: number;
 };
 
-/**
- * Vista de deudas. La page (server) carga los datos y los pasa como props
- * serializables. Las acciones de pago y borrado viven en el cliente.
- */
 export function DeudasView({
   deudas,
   estado,

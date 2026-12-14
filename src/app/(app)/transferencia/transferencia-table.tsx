@@ -27,10 +27,6 @@ const MESES = [
   "dic",
 ] as const;
 
-/**
- * Lista de transferencias recibidas, un renglón por día con plata.
- * El día se corrige al tocarlo. Un día nuevo entra por «Anotar transferencia».
- */
 export function TransferenciaTable({
   entries,
 }: {

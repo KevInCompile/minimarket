@@ -73,7 +73,6 @@ export default async function proxy(request: Request): Promise<Response> {
 
   const auth = await getRoleFromJWT(request);
 
-  // La portada es pública. Quien ya entró sigue al balance.
   if (pathname === "/bienvenida") {
     if (auth) return NextResponse.redirect(new URL("/", url));
     return NextResponse.next();

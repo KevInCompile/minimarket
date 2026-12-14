@@ -32,11 +32,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Visible solo para ADMIN. El proxy ya bloquea el acceso por URL. */
   adminOnly?: boolean;
-  /** El cajero no lo ve en el menú. La ruta sigue existiendo. */
   ocultoParaCajero?: boolean;
-  /** En Administración, vive bajo "Más opciones". */
   enMas?: boolean;
-  /** Contador que pinta el shell. */
   badge?: "borradores" | "deudas";
   /** Clase de Tailwind para el color del icono. */
   iconClass?: string;

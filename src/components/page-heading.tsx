@@ -1,10 +1,5 @@
 import type { ReactNode } from "react";
 
-/**
- * Encabezado de página: una línea corta, el título en la tipografía de la
- * marca y, debajo, la explicación. Lo comparten las vistas que no usan el
- * toolbar de listas.
- */
 export function PageHeading({
   kicker,
   title,

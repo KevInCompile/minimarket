@@ -90,17 +90,8 @@ model User {
   @@index([tiendaId])
 }
 
-/// Lectura de un aviso de la campanita.
-///
-/// Los avisos no se guardan: se derivan de los datos vigentes (un día sin
-/// cierre, un borrador sin confirmar, un descuadre, una deuda vencida) cada
-/// vez que se piden. Lo único que persiste es que este usuario ya vio este
-/// aviso, identificado por una clave estable del hecho (por ejemplo
-/// `descuadre:<cierreId>`). Cuando el hecho deja de ser cierto el aviso
-/// desaparece solo, y su lectura queda huérfana sin molestar a nadie.
 model AvisoLeido {
   id        String   @id @default(cuid())
-  /// Clave determinista del hecho avisado. Misma clave = mismo aviso.
   clave     String
   leidoEn   DateTime @default(now())
   tiendaId  String
@@ -109,7 +100,6 @@ model AvisoLeido {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
-  /// Un usuario lee un aviso una sola vez.
   @@unique([userId, clave])
   @@index([tiendaId])
 }
@@ -235,8 +225,6 @@ model Deuda {
   pagado           Boolean   @default(false)
   /// Día en que se pagó. Null mientras está pendiente.
   fechaPago        DateTime? @db.Date
-  /// Día en que se prometió pagarla. Null si nadie fijó una fecha: una deuda
-  /// sin vencimiento no genera avisos.
   fechaVencimiento DateTime? @db.Date
   tiendaId         String
   tienda           Tienda    @relation(fields: [tiendaId], references: [id], onDelete: Cascade)

@@ -64,7 +64,6 @@ export function GastosView({
   filtros: FiltrosEfectivos;
   /** Fecha por defecto del formulario: la del mes que se está viendo. */
   fechaInicial?: string;
-  /** Totales del filtro completo, no de la página visible. */
   resumen: { total: number; cantidad: number; dias: number };
   paginacion: {
     pagina: number;

@@ -50,14 +50,11 @@ type PanelControl = {
 export type PageToolbarProps = {
   /** Título de la página. Se renderiza como el `<h1>`. */
   title: string;
-  /** Línea corta sobre el título, en versalitas. */
   kicker?: string;
   /** Icono opcional a la izquierda del título. */
   icon?: LucideIcon;
   /** Clases extra para el icono (color, tamaño). */
   iconClassName?: string;
-  /** Línea bajo el título (conteo, total). Se renderiza dentro de un
-   *  `<p>`, así que pasa markup inline (`span`, fragmento), nunca bloques. */
   subtitle?: ReactNode;
   /** Acciones de página (ej. el `Sheet` de "Nuevo gasto"). Se renderizan en
    *  el grupo derecho, antes del botón "Filtros". */

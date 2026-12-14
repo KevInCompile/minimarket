@@ -13,15 +13,9 @@ import {
 } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-/**
- * Navegación lateral compartida por el `<aside>` de escritorio y por el
- * cajón del teléfono. Administración se puede plegar; el resto queda a la
- * vista, como en la maqueta.
- */
 export type NavBadges = {
   borradores: number;
   deudas: number;
-  /** Punto rojo junto a Cierre: el último conteo no cuadra o hay un día abierto. */
   alertaCierre?: boolean;
 };
 

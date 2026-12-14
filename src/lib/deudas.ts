@@ -45,7 +45,6 @@ export type DeudaInput = {
   acreedor: string;
   valor: number;
   nota: string | null;
-  /** Día prometido de pago. `null` cuando nadie fijó una fecha. */
   fechaVencimiento: Date | null;
 };
 
@@ -84,10 +83,6 @@ const deudaSchema = z.object({
     .max(120, "Nombre demasiado largo."),
   valor: dinero.refine((v) => v > 0, "El valor debe ser mayor a cero."),
   nota: z.string().trim().max(500, "Nota demasiado larga.").optional(),
-  /**
-   * Día en que se prometió pagarla. Opcional: una deuda sin vencimiento es
-   * válida y, por no tener fecha, nunca genera avisos.
-   */
   fechaVencimiento: z
     .string()
     .trim()
@@ -144,9 +139,6 @@ export function validaDeuda(
     };
   }
 
-  // El vencimiento sí puede estar en el pasado: una deuda vencida es
-  // justamente la que hay que avisar. Lo que no tiene sentido es prometer
-  // el pago antes de contraerla.
   const vencimientoISO = parsed.data.fechaVencimiento?.trim();
   let fechaVencimiento: Date | null = null;
   if (vencimientoISO) {

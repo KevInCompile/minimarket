@@ -17,10 +17,6 @@ import { cn } from "@/lib/utils";
 const TABS_ADMIN = ["/", "/ingesta", "/gastos", "/cierre"] as const;
 const TABS_CAJERO = ["/ingesta", "/gastos", "/cierre"] as const;
 
-/**
- * Barra inferior del teléfono y el cajón con el resto del menú. En escritorio
- * no se monta: el lateral fijo vive en el layout.
- */
 export function MobileTabBar({
   isAdmin,
   nombreTienda,

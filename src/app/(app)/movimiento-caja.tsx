@@ -18,10 +18,6 @@ const COMPACTO = new Intl.NumberFormat("es-CO", {
   maximumFractionDigits: 0,
 });
 
-/**
- * Entradas y salidas del periodo. El grano (día o semana) solo agrupa
- * puntos que ya calculó el motor: no crea otra cuenta.
- */
 export function MovimientoCaja({ puntos }: { puntos: PuntoMovimiento[] }) {
   const [grano, setGrano] = useState<"dia" | "semana">("dia");
   const data = useMemo(

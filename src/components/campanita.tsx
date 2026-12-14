@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import {
@@ -11,20 +11,6 @@ import {
 import { marcarAvisosLeidos } from "@/server/actions/avisos";
 import { cn } from "cn";
 
-/**
- * Campanita de avisos.
- *
- * Recibe los avisos ya derivados y filtrados por rol desde el layout: este
- * componente no decide qué se ve, solo cómo se ve. Al abrirla, los avisos que
- * estaban sin leer se marcan leídos, porque abrirla es haberlos visto.
- */
-
-/**
- * El aviso tal como viaja al cliente.
- *
- * Sin la fecha: el popover no la muestra, y dejarla afuera evita serializar
- * un `Date` que nadie lee. El orden ya viene resuelto desde el servidor.
- */
 export type AvisoVista = {
   clave: string;
   titulo: string;
@@ -37,19 +23,12 @@ export function Campanita({ avisos }: { avisos: AvisoVista[] }) {
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
 
-  // Qué avisos se dieron por vistos al abrir. Baja el número sin esperar al
-  // servidor, pero se olvida en cuanto llegan avisos distintos: si fuera un
-  // simple "ya miré", la campanita viviría en cero, porque este componente
-  // está en el layout y no se vuelve a montar entre navegaciones.
-  const [vistas, setVistas] = useState<string[]>([]);
   const firma = avisos.map((a) => a.clave).join("|");
-  const firmaPrevia = useRef(firma);
-
-  useEffect(() => {
-    if (firmaPrevia.current === firma) return;
-    firmaPrevia.current = firma;
-    setVistas([]);
-  }, [firma]);
+  const [visto, setVisto] = useState<{ firma: string; claves: string[] }>({
+    firma: "",
+    claves: [],
+  });
+  const vistas = visto.firma === firma ? visto.claves : [];
 
   const sinLeer = avisos.filter((a) => !a.leido).map((a) => a.clave);
   const pendientes = sinLeer.filter((c) => !vistas.includes(c)).length;
@@ -58,12 +37,10 @@ export function Campanita({ avisos }: { avisos: AvisoVista[] }) {
     setOpen(abierto);
     if (!abierto || sinLeer.length === 0) return;
 
-    setVistas(sinLeer);
+    setVisto({ firma, claves: sinLeer });
     startTransition(async () => {
       const r = await marcarAvisosLeidos(sinLeer);
-      // Si no se pudo guardar, el número vuelve: mejor avisar de más que
-      // esconder algo que el usuario nunca vio registrado.
-      if (r.error) setVistas([]);
+      if (r.error) setVisto({ firma, claves: [] });
     });
   }
 

@@ -142,7 +142,6 @@ function CierreCard({
 }: {
   row: RowView;
   hasMovimiento: boolean;
-  /** El día más reciente se muestra como en la maqueta, abierto. */
   destacado?: boolean;
 }) {
   const [open, setOpen] = useState(false);

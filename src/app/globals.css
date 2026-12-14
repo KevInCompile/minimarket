@@ -111,19 +111,6 @@
   --text-6xl--line-height: 1.1;
 }
 
-/*
-  Marca: lab(2.47659% -1.11372 -3.59764) = #030a11, hue OKLCH 240.
-  El 950 es ese color, sin redondear. El resto de la escala comparte el tono.
-
-  --success es un teal apagado (hue 180), no un verde: el verde saturado
-  peleaba con el azul de la marca, sobre todo en oscuro. El teal sigue
-  leyéndose como "cuadró / al día" y comparte familia con el azul.
-
-  En claro el menú comparte el fondo de la plataforma y se separa solo por
-  su borde. En oscuro vuelve al azul profundo: un panel claro al costado de
-  una app oscura encandila.
-*/
-
 :root {
   --blue-50: oklch(97.5% 0.012 240);
   --blue-100: oklch(94.5% 0.024 240);
@@ -152,11 +139,7 @@
   --muted-foreground: oklch(45% 0.03 240);
   --accent: var(--blue-100);
   --accent-foreground: var(--blue-950);
-  /*
-    El borde delimita, no subraya: una línea al 52% sobre un fondo al 97.5%
-    se leía casi negra. El input sí conserva más peso, porque es un campo
-    donde hay que escribir.
-  */
+  
   --border: oklch(88% 0.012 240);
   --input: oklch(80% 0.022 240);
   --ring: var(--blue-600);
@@ -180,11 +163,7 @@
   --ink-line: var(--blue-800);
   --ink-accent: var(--blue-300);
 
-  /*
-    El cuadro del total vive aparte de --ink-* (que es la marca: el logo).
-    En claro deja de ser un bloque casi negro y pasa a ser una card azul
-    suave; el peso se lo da el tamaño de la cifra, no la oscuridad.
-  */
+  
   --hero-surface: var(--blue-100);
   --hero-text: var(--blue-950);
   --hero-muted: oklch(44% 0.035 245);
@@ -208,7 +187,7 @@
 
   --radius: 0.625rem;
 
-  /* En claro el menú usa el mismo fondo que el resto de la plataforma. */
+  
   --sidebar: var(--background);
   --sidebar-foreground: var(--blue-950);
   --sidebar-muted: oklch(46% 0.028 250);
@@ -239,10 +218,7 @@
   --muted-foreground: oklch(78% 0.03 240);
   --accent: var(--blue-800);
   --accent-foreground: var(--blue-50);
-  /*
-    En oscuro el borde iba al 52% sobre cards al 22%: la caja se leía antes
-    que su contenido. Al 34% separa sin recortar.
-  */
+  
   --border: oklch(34% 0.02 240);
   --input: oklch(44% 0.028 240);
   --ring: var(--blue-300);
@@ -266,7 +242,7 @@
   --ink-line: var(--blue-800);
   --ink-accent: var(--blue-300);
 
-  /* En oscuro el cuadro del total sigue siendo el bloque profundo de siempre. */
+  
   --hero-surface: var(--blue-950);
   --hero-text: var(--blue-50);
   --hero-muted: var(--blue-300);
@@ -288,7 +264,7 @@
   --chart-6: var(--success);
   --chart-7: var(--blue-200);
 
-  /* En oscuro el menú sigue azul profundo: la crema encandilaría. */
+  
   --sidebar: var(--blue-950);
   --sidebar-foreground: var(--blue-50);
   --sidebar-muted: var(--blue-300);
@@ -309,7 +285,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    /* Inter pide tracking negativo en texto corrido; Linear usa -0.011em. */
+    
     letter-spacing: -0.011em;
   }
   html {
@@ -322,11 +298,7 @@
     font-family: var(--font-heading);
     font-optical-sizing: auto;
   }
-  /*
-    Cifras: cero barrado (zero) y cv01 — el 1 con base, como lo usa Linear —
-    para que no se confunda con la l en los montos. tabular-nums ya viene de
-    la utility, pero se repite acá para que valga aunque alguien la olvide.
-  */
+  
   .font-numeric {
     font-variant-numeric: tabular-nums lining-nums;
     font-feature-settings: "tnum" 1, "zero" 1, "cv01" 1;
