@@ -5,9 +5,8 @@ import { startOfDayUTC } from "@/lib/dates";
 import { formatCOP } from "@/lib/format";
 import {
   type Aviso,
-  claveAviso,
+  construyeAvisos,
   cuentaNoLeidos,
-  estadoVencimiento,
   filtraPorRol,
   marcaLeidos,
   ordenaAvisos,
@@ -21,6 +20,9 @@ import { detalleAlertaCierre } from "@/server/alerta-cierre";
  * lista. Un aviso desaparece solo cuando el hecho deja de ser cierto (se
  * cierra la caja, se confirma el borrador, se paga la deuda). Lo único que se
  * lee de la base es qué claves marcó leídas este usuario.
+ *
+ * Acá viven las consultas; las reglas de qué aviso sale de qué dato están en
+ * `construyeAvisos` (`src/lib/avisos.ts`), que es puro y testeable.
  *
  * Todo filtra por `tiendaId`: sacarlo del `where` filtra datos entre tiendas.
  * El rol decide qué tipos llegan, porque un cajero no puede ver por la
@@ -42,11 +44,20 @@ export async function avisosDeTienda(
   diaCorte: number,
 ): Promise<AvisosDeTienda> {
   const hoy = startOfDayUTC(new Date());
+  const dondeBorradores = {
+    tiendaId,
+    estado: { in: [...ESTADOS_SIN_CONFIRMAR] },
+  };
 
-  const [cierre, borradores, deudas, leidos] = await Promise.all([
+  const [cierre, borradores, masReciente, deudas, leidos] = await Promise.all([
     detalleAlertaCierre(tiendaId, diaCorte),
-    prisma.ingestaBorrador.count({
-      where: { tiendaId, estado: { in: [...ESTADOS_SIN_CONFIRMAR] } },
+    prisma.ingestaBorrador.count({ where: dondeBorradores }),
+    // El id del más nuevo es la identidad del aviso de borradores: con la
+    // cantidad, confirmar uno y recibir otro repetía una clave ya leída.
+    prisma.ingestaBorrador.findFirst({
+      where: dondeBorradores,
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
     }),
     prisma.deuda.findMany({
       where: { tiendaId, pagado: false, fechaVencimiento: { not: null } },
@@ -58,80 +69,23 @@ export async function avisosDeTienda(
     }),
   ]);
 
-  const derivados: Aviso[] = [];
-
-  // S1 y S3: la caja. Un mismo período no puede estar descuadrado y abierto a
-  // la vez: `detalleAlertaCierre` ya eligió cuál de los dos pesa más.
-  if (cierre.motivo === "descuadre") {
-    const falta = cierre.descuadre < 0;
-    derivados.push({
-      clave: claveAviso("DESCUADRE", cierre.fecha.toISOString().slice(0, 10)),
-      tipo: "DESCUADRE",
-      titulo: falta ? "Falta plata en la caja" : "Sobra plata en la caja",
-      detalle: `El último conteo dio ${formatCOP(Math.abs(cierre.descuadre))} ${
-        falta ? "menos" : "más"
-      } de lo esperado.`,
-      fecha: cierre.fecha,
-      href: "/cierre",
-      leido: false,
-    });
-  } else if (cierre.motivo === "dia-abierto") {
-    const varios = cierre.cantidad > 1;
-    derivados.push({
-      clave: claveAviso(
-        "CIERRE_ABIERTO",
-        cierre.fecha.toISOString().slice(0, 10),
-      ),
-      tipo: "CIERRE_ABIERTO",
-      titulo: varios ? "Hay días sin cerrar" : "La caja quedó sin cerrar",
-      detalle: varios
-        ? `${cierre.cantidad} días del período tienen movimiento y no tienen cierre.`
-        : "Ese día tuvo movimiento y todavía no tiene cierre.",
-      fecha: cierre.fecha,
-      href: "/cierre",
-      leido: false,
-    });
-  }
-
-  // S2: borradores de foto sin confirmar. La clave lleva la cantidad para que
-  // un borrador nuevo vuelva a avisar aunque el usuario ya haya leído el
-  // aviso anterior.
-  if (borradores > 0) {
-    derivados.push({
-      clave: claveAviso("BORRADORES", String(borradores)),
-      tipo: "BORRADORES",
-      titulo:
-        borradores === 1
-          ? "Hay una foto sin confirmar"
-          : `Hay ${borradores} fotos sin confirmar`,
-      detalle: "Nada entra a la caja hasta que usted lo confirme.",
-      fecha: hoy,
-      href: "/ingesta",
-      leido: false,
-    });
-  }
-
-  // S4: deudas. Una deuda sin fecha de vencimiento nunca llega hasta acá: la
-  // consulta ya las descartó.
-  for (const deuda of deudas) {
-    const estado = estadoVencimiento(deuda.fechaVencimiento, hoy);
-    if (estado !== "vencida" && estado !== "por-vencer") continue;
-
-    const vencida = estado === "vencida";
-    derivados.push({
-      clave: claveAviso(vencida ? "DEUDA_VENCIDA" : "DEUDA_POR_VENCER", deuda.id),
-      tipo: vencida ? "DEUDA_VENCIDA" : "DEUDA_POR_VENCER",
-      titulo: vencida
-        ? `Deuda vencida con ${deuda.acreedor}`
-        : `Deuda por vencer con ${deuda.acreedor}`,
-      detalle: `${formatCOP(deuda.valor)}, con fecha ${fechaCorta(
-        deuda.fechaVencimiento!,
-      )}.`,
-      fecha: deuda.fechaVencimiento!,
-      href: "/deudas",
-      leido: false,
-    });
-  }
+  const derivados = construyeAvisos(
+    {
+      cierre: cierre.descuadre
+        ? {
+            motivo: "descuadre",
+            cierreId: cierre.descuadre.cierreId,
+            fecha: cierre.descuadre.fecha,
+            descuadre: cierre.descuadre.valor,
+          }
+        : { motivo: "ninguno" },
+      diasAbiertos: cierre.diasAbiertos ?? undefined,
+      borradores: { cantidad: borradores, masRecienteId: masReciente?.id ?? null },
+      deudas,
+      hoy,
+    },
+    formatCOP,
+  );
 
   const clavesLeidas = new Set(leidos.map((l) => l.clave));
   const avisos = ordenaAvisos(
@@ -139,23 +93,4 @@ export async function avisosDeTienda(
   );
 
   return { avisos, noLeidos: cuentaNoLeidos(avisos) };
-}
-
-/** `14 dic` — la fecha como la diría alguien en el mostrador. */
-function fechaCorta(fecha: Date): string {
-  const meses = [
-    "ene",
-    "feb",
-    "mar",
-    "abr",
-    "may",
-    "jun",
-    "jul",
-    "ago",
-    "sep",
-    "oct",
-    "nov",
-    "dic",
-  ];
-  return `${fecha.getUTCDate()} ${meses[fecha.getUTCMonth()]}`;
 }

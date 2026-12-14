@@ -48,12 +48,19 @@ export type Aviso = {
 export const DIAS_AVISO_VENCIMIENTO = 3;
 
 /**
- * Clave estable de un aviso: el tipo del hecho más el id del registro que lo
- * origina (un cierre, una deuda). Dos hechos distintos nunca comparten clave,
- * y el mismo hecho la conserva entre consultas.
+ * Clave estable de un aviso: el tipo del hecho más la identidad de ese hecho.
+ *
+ * La identidad tiene que distinguir hechos distintos del mismo tipo, o un
+ * aviso nuevo nacería ya leído. Por eso es el id del registro que lo origina
+ * (el cierre que descuadró, la deuda que vence, el borrador más nuevo) y no
+ * un dato que se repite, como una cantidad o una fecha: dos conteos del mismo
+ * día, o dos borradores distintos que suman la misma cantidad, son hechos
+ * distintos y merecen avisos distintos.
+ *
+ * La única excepción es el día sin cerrar, cuya identidad **es** su fecha.
  */
-export function claveAviso(tipo: TipoAviso, id: string): string {
-  return `${tipo}:${id}`;
+export function claveAviso(tipo: TipoAviso, identidad: string): string {
+  return `${tipo}:${identidad}`;
 }
 
 /**
@@ -140,4 +147,146 @@ export function ordenaAvisos(avisos: readonly Aviso[]): Aviso[] {
 /** Cuántos avisos siguen sin leer. Es el número de la campanita. */
 export function cuentaNoLeidos(avisos: readonly Aviso[]): number {
   return avisos.reduce((n, a) => (a.leido ? n : n + 1), 0);
+}
+
+// ---------------------------------------------------------------------------
+// Derivación
+// ---------------------------------------------------------------------------
+
+/** Los datos vigentes de los que salen los avisos. Los trae `src/server/avisos.ts`. */
+export type DatosAvisos = {
+  /** Resultado de `detalleAlertaCierre`: el conteo que no cuadró, si lo hay. */
+  cierre:
+    | { motivo: "ninguno" }
+    | { motivo: "descuadre"; cierreId: string; fecha: Date; descuadre: number };
+  /** Días con movimiento y sin cierre, si quedaron. */
+  diasAbiertos?: { fecha: Date; cantidad: number };
+  /** Borradores sin confirmar: cuántos y cuál es el más nuevo. */
+  borradores: { cantidad: number; masRecienteId: string | null };
+  /** Deudas pendientes. Las que no tienen vencimiento no avisan. */
+  deudas: readonly {
+    id: string;
+    acreedor: string;
+    valor: number;
+    fechaVencimiento: Date | null;
+  }[];
+  hoy: Date;
+};
+
+/**
+ * Arma los avisos vigentes a partir de los datos.
+ *
+ * Función pura y testeable: las consultas viven en `src/server/avisos.ts`, que
+ * solo le pasa lo que leyó. Devuelve todos los avisos sin leer; filtrar por
+ * rol y marcar lecturas son pasos aparte.
+ *
+ * El dinero se formatea afuera (`formatearValor`) para no atar estas reglas a
+ * la presentación.
+ */
+export function construyeAvisos(
+  datos: DatosAvisos,
+  formatearValor: (valor: number) => string = (v) => String(v),
+): Aviso[] {
+  const avisos: Aviso[] = [];
+
+  if (datos.cierre.motivo === "descuadre") {
+    const { cierreId, fecha, descuadre } = datos.cierre;
+    const falta = descuadre < 0;
+    avisos.push({
+      clave: claveAviso("DESCUADRE", cierreId),
+      tipo: "DESCUADRE",
+      titulo: falta ? "Falta plata en la caja" : "Sobra plata en la caja",
+      detalle: `El último conteo dio ${formatearValor(
+        Math.abs(descuadre),
+      )} ${falta ? "menos" : "más"} de lo esperado.`,
+      fecha,
+      href: "/cierre",
+      leido: false,
+    });
+  }
+
+  // Un descuadre y un día sin cerrar son hechos distintos y pueden convivir:
+  // esconder uno detrás del otro dejaría días abiertos sin avisar.
+  if (datos.diasAbiertos) {
+    const { fecha, cantidad } = datos.diasAbiertos;
+    const varios = cantidad > 1;
+    avisos.push({
+      clave: claveAviso("CIERRE_ABIERTO", isoUTC(fecha)),
+      tipo: "CIERRE_ABIERTO",
+      titulo: varios ? "Hay días sin cerrar" : "La caja quedó sin cerrar",
+      detalle: varios
+        ? `${cantidad} días del período tienen movimiento y no tienen cierre.`
+        : "Ese día tuvo movimiento y todavía no tiene cierre.",
+      fecha,
+      href: "/cierre",
+      leido: false,
+    });
+  }
+
+  // La clave lleva el id del borrador más nuevo, no la cantidad: con la
+  // cantidad, confirmar un borrador y recibir otro devolvía la misma clave ya
+  // leída y el borrador nuevo nunca encendía la campanita.
+  if (datos.borradores.cantidad > 0 && datos.borradores.masRecienteId) {
+    const cuantos = datos.borradores.cantidad;
+    avisos.push({
+      clave: claveAviso("BORRADORES", datos.borradores.masRecienteId),
+      tipo: "BORRADORES",
+      titulo:
+        cuantos === 1
+          ? "Hay una foto sin confirmar"
+          : `Hay ${cuantos} fotos sin confirmar`,
+      detalle: "Nada entra a la caja hasta que usted lo confirme.",
+      fecha: datos.hoy,
+      href: "/ingesta",
+      leido: false,
+    });
+  }
+
+  for (const deuda of datos.deudas) {
+    const estado = estadoVencimiento(deuda.fechaVencimiento, datos.hoy);
+    if (estado !== "vencida" && estado !== "por-vencer") continue;
+
+    const vencida = estado === "vencida";
+    const tipo: TipoAviso = vencida ? "DEUDA_VENCIDA" : "DEUDA_POR_VENCER";
+    avisos.push({
+      clave: claveAviso(tipo, deuda.id),
+      tipo,
+      titulo: vencida
+        ? `Deuda vencida con ${deuda.acreedor}`
+        : `Deuda por vencer con ${deuda.acreedor}`,
+      detalle: `${formatearValor(deuda.valor)}, con fecha ${fechaCorta(
+        deuda.fechaVencimiento!,
+      )}.`,
+      fecha: deuda.fechaVencimiento!,
+      href: "/deudas",
+      leido: false,
+    });
+  }
+
+  return avisos;
+}
+
+/** La fecha como clave: el día UTC, sin hora. */
+function isoUTC(fecha: Date): string {
+  return fecha.toISOString().slice(0, 10);
+}
+
+const MES_CORTO = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+];
+
+/** `14 dic` — la fecha como la diría alguien en el mostrador. */
+function fechaCorta(fecha: Date): string {
+  return `${fecha.getUTCDate()} ${MES_CORTO[fecha.getUTCMonth()]}`;
 }

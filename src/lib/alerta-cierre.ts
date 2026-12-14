@@ -15,15 +15,15 @@ export function conteoDescuadra(
   return contado != null && contado !== efectivoAcumulado;
 }
 
+/**
+ * ¿Quedó algún día sin cerrar? Delega en `diasAbiertos` para que la regla
+ * viva en un solo lugar: dos copias de la misma cuenta terminan separándose.
+ */
 export function hayDiaAbierto(
   movimiento: Iterable<string>,
   conCierre: Iterable<string>,
 ): boolean {
-  const cerrados = new Set(conCierre);
-  for (const fecha of movimiento) {
-    if (!cerrados.has(fecha)) return true;
-  }
-  return false;
+  return diasAbiertos(movimiento, conCierre).length > 0;
 }
 
 /**

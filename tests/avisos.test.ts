@@ -4,6 +4,7 @@ import {
   type Aviso,
   avisoVisiblePara,
   claveAviso,
+  construyeAvisos,
   cuentaNoLeidos,
   estadoVencimiento,
   marcaLeidos,
@@ -171,5 +172,117 @@ describe("cuentaNoLeidos", () => {
 
   it("sin avisos es cero", () => {
     expect(cuentaNoLeidos([])).toBe(0);
+  });
+});
+
+describe("construyeAvisos", () => {
+  const hoy = utc("2026-12-14");
+  const sinNada = {
+    cierre: { motivo: "ninguno" } as const,
+    borradores: { cantidad: 0, masRecienteId: null },
+    deudas: [],
+    hoy,
+  };
+
+  it("sin hechos vigentes no hay avisos", () => {
+    expect(construyeAvisos(sinNada)).toEqual([]);
+  });
+
+  it("la clave de borradores cambia cuando llega un borrador nuevo", () => {
+    // El caso que rompía: 2 pendientes leídos, se confirma uno, llega otro.
+    // La cantidad vuelve a 2, pero el borrador nuevo no es el mismo hecho.
+    const antes = construyeAvisos({
+      ...sinNada,
+      borradores: { cantidad: 2, masRecienteId: "borrador-b" },
+    });
+    const despues = construyeAvisos({
+      ...sinNada,
+      borradores: { cantidad: 2, masRecienteId: "borrador-c" },
+    });
+    expect(antes[0].clave).not.toBe(despues[0].clave);
+  });
+
+  it("la clave del descuadre distingue dos conteos del mismo día", () => {
+    const primero = construyeAvisos({
+      ...sinNada,
+      cierre: {
+        motivo: "descuadre",
+        cierreId: "cierre-1",
+        fecha: utc("2026-12-13"),
+        descuadre: -5000,
+      },
+    });
+    const segundo = construyeAvisos({
+      ...sinNada,
+      cierre: {
+        motivo: "descuadre",
+        cierreId: "cierre-2",
+        fecha: utc("2026-12-13"),
+        descuadre: -9000,
+      },
+    });
+    expect(primero[0].clave).not.toBe(segundo[0].clave);
+  });
+
+  it("una deuda sin fecha de vencimiento no genera aviso", () => {
+    expect(
+      construyeAvisos({
+        ...sinNada,
+        deudas: [
+          { id: "d1", acreedor: "Banco", valor: 1000, fechaVencimiento: null },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("una deuda que vence lejos todavía no avisa", () => {
+    expect(
+      construyeAvisos({
+        ...sinNada,
+        deudas: [
+          {
+            id: "d1",
+            acreedor: "Banco",
+            valor: 1000,
+            fechaVencimiento: utc("2027-01-30"),
+          },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("distingue una deuda vencida de una por vencer", () => {
+    const [vencida] = construyeAvisos({
+      ...sinNada,
+      deudas: [
+        { id: "d1", acreedor: "Banco", valor: 1000, fechaVencimiento: utc("2026-12-01") },
+      ],
+    });
+    const [porVencer] = construyeAvisos({
+      ...sinNada,
+      deudas: [
+        { id: "d1", acreedor: "Banco", valor: 1000, fechaVencimiento: utc("2026-12-15") },
+      ],
+    });
+    expect(vencida.tipo).toBe("DEUDA_VENCIDA");
+    expect(porVencer.tipo).toBe("DEUDA_POR_VENCER");
+    expect(vencida.clave).not.toBe(porVencer.clave);
+  });
+
+  it("un descuadre no esconde los días sin cerrar", () => {
+    const avisos = construyeAvisos({
+      ...sinNada,
+      cierre: {
+        motivo: "descuadre",
+        cierreId: "cierre-1",
+        fecha: utc("2026-12-13"),
+        descuadre: -5000,
+      },
+      diasAbiertos: { fecha: utc("2026-12-12"), cantidad: 2 },
+    });
+    expect(avisos.map((a) => a.tipo).sort()).toEqual([
+      "CIERRE_ABIERTO",
+      "DESCUADRE",
+    ]);
   });
 });

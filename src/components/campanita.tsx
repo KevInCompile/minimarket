@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import {
@@ -19,7 +19,12 @@ import { cn } from "cn";
  * estaban sin leer se marcan leídos, porque abrirla es haberlos visto.
  */
 
-/** El aviso tal como viaja al cliente: la fecha llega serializada. */
+/**
+ * El aviso tal como viaja al cliente.
+ *
+ * Sin la fecha: el popover no la muestra, y dejarla afuera evita serializar
+ * un `Date` que nadie lee. El orden ya viene resuelto desde el servidor.
+ */
 export type AvisoVista = {
   clave: string;
   titulo: string;
@@ -37,22 +42,34 @@ export function Campanita({
 }) {
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
-  // Se recuerda localmente para que el número baje apenas abre, sin esperar
-  // al servidor.
-  const [vistos, setVistos] = useState(false);
 
-  const pendientes = vistos ? 0 : noLeidos;
+  // Qué avisos se dieron por vistos al abrir. Baja el número sin esperar al
+  // servidor, pero se olvida en cuanto llegan avisos distintos: si fuera un
+  // simple "ya miré", la campanita viviría en cero, porque este componente
+  // está en el layout y no se vuelve a montar entre navegaciones.
+  const [vistas, setVistas] = useState<string[]>([]);
+  const firma = avisos.map((a) => a.clave).join("|");
+  const firmaPrevia = useRef(firma);
+
+  useEffect(() => {
+    if (firmaPrevia.current === firma) return;
+    firmaPrevia.current = firma;
+    setVistas([]);
+  }, [firma]);
+
+  const sinLeer = avisos.filter((a) => !a.leido).map((a) => a.clave);
+  const pendientes = sinLeer.filter((c) => !vistas.includes(c)).length;
 
   function alAbrir(abierto: boolean) {
     setOpen(abierto);
-    if (!abierto) return;
+    if (!abierto || sinLeer.length === 0) return;
 
-    const sinLeer = avisos.filter((a) => !a.leido).map((a) => a.clave);
-    if (sinLeer.length === 0) return;
-
-    setVistos(true);
+    setVistas(sinLeer);
     startTransition(async () => {
-      await marcarAvisosLeidos(sinLeer);
+      const r = await marcarAvisosLeidos(sinLeer);
+      // Si no se pudo guardar, el número vuelve: mejor avisar de más que
+      // esconder algo que el usuario nunca vio registrado.
+      if (r.error) setVistas([]);
     });
   }
 

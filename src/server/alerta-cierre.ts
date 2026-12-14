@@ -20,22 +20,24 @@ import {
  * El centro de avisos necesita además de qué habla y de qué día es, para
  * poder escribirlo y llevar a esa fecha.
  */
-export type DetalleAlertaCierre =
-  | { motivo: "ninguno" }
-  | {
-      motivo: "descuadre";
-      /** Día del conteo que no cuadró. */
-      fecha: Date;
-      /** Contado menos acumulado: negativo falta, positivo sobra. */
-      descuadre: number;
-    }
-  | {
-      motivo: "dia-abierto";
-      /** Día con movimiento y sin cierre más reciente. */
-      fecha: Date;
-      /** Cuántos días quedaron abiertos en el período. */
-      cantidad: number;
-    };
+export type DetalleAlertaCierre = {
+  /** El conteo que no cuadró, si lo hay. */
+  descuadre: {
+    /** Id del cierre que descuadró: identifica el hecho mejor que su fecha. */
+    cierreId: string;
+    /** Día del conteo. */
+    fecha: Date;
+    /** Contado menos acumulado: negativo falta, positivo sobra. */
+    valor: number;
+  } | null;
+  /** Los días con movimiento y sin cierre, si quedaron. */
+  diasAbiertos: {
+    /** El más reciente. */
+    fecha: Date;
+    /** Cuántos quedaron abiertos en el período. */
+    cantidad: number;
+  } | null;
+};
 
 /**
  * Enciende el aviso de Cierre.
@@ -52,7 +54,7 @@ export async function hayAlertaCierre(
   diaCorte: number,
 ): Promise<boolean> {
   const detalle = await detalleAlertaCierre(tiendaId, diaCorte);
-  return detalle.motivo !== "ninguno";
+  return detalle.descuadre !== null || detalle.diasAbiertos !== null;
 }
 
 /** La misma señal que `hayAlertaCierre`, con el motivo y la fecha del hecho. */
@@ -70,7 +72,7 @@ export async function detalleAlertaCierre(
     prisma.cierreDiario.findFirst({
       where: { tiendaId, efectivoRealContado: { not: null } },
       orderBy: { fecha: "desc" },
-      select: { fecha: true, efectivoRealContado: true },
+      select: { id: true, fecha: true, efectivoRealContado: true },
     }),
     dondePeriodo
       ? prisma.gasto.findMany({
@@ -100,16 +102,20 @@ export async function detalleAlertaCierre(
       : [],
   ]);
 
+  // Las dos señales se calculan siempre. Antes se devolvía el descuadre y se
+  // dejaba de mirar los días abiertos: eso escondía días sin cerrar detrás de
+  // un descuadre, y son hechos distintos que hay que avisar por separado.
+  let descuadre: DetalleAlertaCierre["descuadre"] = null;
   if (ultimo?.efectivoRealContado != null) {
     const saldo = await saldosInicialesHasta(
       tiendaId,
       diaDespuesUTC(ultimo.fecha),
     );
     if (conteoDescuadra(ultimo.efectivoRealContado, saldo.efectivo)) {
-      return {
-        motivo: "descuadre",
+      descuadre = {
+        cierreId: ultimo.id,
         fecha: ultimo.fecha,
-        descuadre: ultimo.efectivoRealContado - saldo.efectivo,
+        valor: ultimo.efectivoRealContado - saldo.efectivo,
       };
     }
   }
@@ -121,13 +127,15 @@ export async function detalleAlertaCierre(
     movimiento,
     cierres.map((cierre) => toISODate(cierre.fecha)),
   );
-  if (abiertos.length > 0) {
-    return {
-      motivo: "dia-abierto",
-      fecha: startOfDayUTC(new Date(`${abiertos[0]}T00:00:00.000Z`)),
-      cantidad: abiertos.length,
-    };
-  }
 
-  return { motivo: "ninguno" };
+  return {
+    descuadre,
+    diasAbiertos:
+      abiertos.length > 0
+        ? {
+            fecha: startOfDayUTC(new Date(`${abiertos[0]}T00:00:00.000Z`)),
+            cantidad: abiertos.length,
+          }
+        : null,
+  };
 }
