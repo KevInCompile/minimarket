@@ -326,11 +326,11 @@ function CierreReciente({ dia }: { dia: CierreDiarioComputed | undefined }) {
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div>
           <p className="text-xs text-muted-foreground">Esperado</p>
-          <p className="font-semibold tabular-nums">{formatCOP(dia.efectivoAcumulado)}</p>
+          <p className="font-semibold font-numeric tabular-nums">{formatCOP(dia.efectivoAcumulado)}</p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Contado</p>
-          <p className="font-semibold tabular-nums">
+          <p className="font-semibold font-numeric tabular-nums">
             {formatCOP(dia.efectivoRealContado)}
           </p>
         </div>
@@ -360,11 +360,11 @@ function ProveedoresDelPeriodo({ ranking }: { ranking: RankingProveedor[] }) {
           {ranking.map((p, i) => (
             <li key={p.proveedor}>
               <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-muted-foreground tabular-nums">
+                <span className="text-muted-foreground font-numeric tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">{p.proveedor}</span>
-                <span className="tabular-nums">{formatCOP(p.total)}</span>
+                <span className="font-numeric tabular-nums">{formatCOP(p.total)}</span>
               </div>
               <div className="h-0.5 rounded-full bg-muted">
                 <div
@@ -398,7 +398,7 @@ function RetirosDelPeriodo({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">Retiros del periodo</p>
-          <p className="font-heading text-2xl font-bold tabular-nums">
+          <p className="text-2xl font-bold font-numeric tabular-nums">
             {formatCOP(total)}
           </p>
         </div>

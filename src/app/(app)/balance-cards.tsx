@@ -64,38 +64,38 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
 
 export function BalanceHero({ bg }: { bg: BalanceGeneral }) {
   return (
-    <section className="h-full rounded-xl border border-blue-600 bg-ink px-7 py-6 text-ink-foreground">
+    <section className="h-full rounded-xl border border-hero-line bg-hero px-7 py-6 text-hero-foreground">
       <div className="relative z-10 flex items-start justify-between gap-3">
-        <p className="flex items-center gap-2.5 text-xs text-ink-muted">
+        <p className="flex items-center gap-2.5 text-xs text-hero-muted">
           <Banknote className="size-4" />
           Total disponible
         </p>
-        <span className="rounded border border-ink-line px-2 py-0.5 text-[9px] tracking-[1px] text-ink-muted">
+        <span className="rounded border border-hero-line px-2 py-0.5 text-[9px] tracking-[1px] text-hero-muted">
           COP
         </span>
       </div>
-      <p className="relative z-10 mt-2.5 font-heading text-[2.6rem] font-semibold leading-none tracking-[-2px] tabular-nums md:text-[47px]">
+      <p className="relative z-10 mt-2.5 font-numeric text-[2.5rem] font-bold leading-none tracking-[-1.5px] tabular-nums md:text-[46px]">
         {formatCOP(bg.totalDisponible)}
       </p>
-      <p className="relative z-10 mt-2 mb-6 text-[11px] text-ink-muted">
+      <p className="relative z-10 mt-2 mb-6 text-[11px] text-hero-muted">
         El dinero con el que cuenta su tienda.
       </p>
-      <div className="relative z-10 flex gap-10 border-t border-ink-line pt-4">
+      <div className="relative z-10 flex gap-10 border-t border-hero-line pt-4">
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-muted">
-            <span className="size-1.5 rounded-full bg-ink-accent" />
+          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] text-hero-muted">
+            <span className="size-1.5 rounded-full bg-hero-accent" />
             Efectivo en caja
           </p>
-          <p className="font-heading text-lg font-semibold tabular-nums">
+          <p className="text-lg font-semibold font-numeric tabular-nums">
             {formatCOP(bg.saldoEfectivoActual)}
           </p>
         </div>
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-muted">
-            <span className="size-1.5 rounded-full bg-ink-muted" />
+          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] text-hero-muted">
+            <span className="size-1.5 rounded-full bg-hero-muted" />
             En transferencia
           </p>
-          <p className="font-heading text-lg font-semibold tabular-nums">
+          <p className="text-lg font-semibold font-numeric tabular-nums">
             {formatCOP(bg.saldoTransferenciaActual)}
           </p>
         </div>
@@ -135,7 +135,7 @@ export function BalanceCards({
               <t.icon className="size-4" />
             </span>
           </div>
-          <p className="mt-3 font-heading text-2xl font-semibold tabular-nums text-foreground">
+          <p className="mt-3 text-2xl font-semibold font-numeric tabular-nums text-foreground">
             {t.valor}
           </p>
           {t.tendencia ? (
@@ -145,7 +145,7 @@ export function BalanceCards({
               etiquetaComparacion={etiquetaComparacion}
             />
           ) : (
-            <p className="mt-1 truncate text-xs tabular-nums text-muted-foreground">
+            <p className="mt-1 truncate text-xs font-numeric tabular-nums text-muted-foreground">
               {t.detalle}
             </p>
           )}
@@ -182,7 +182,7 @@ function IndicadorTendencia({
         : "text-danger";
 
   return (
-    <p className="mt-1 flex items-center gap-1 text-xs font-medium tabular-nums">
+    <p className="mt-1 flex items-center gap-1 text-xs font-medium font-numeric tabular-nums">
       <span className={color} aria-hidden>
         {flecha} {Math.abs(tendencia.pct).toFixed(1)}%
       </span>

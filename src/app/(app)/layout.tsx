@@ -76,30 +76,30 @@ export default async function AppLayout({
           href={isAdmin ? "/" : "/ingesta"}
           className="flex items-center gap-[11px] rounded-lg px-2.5"
         >
-          <div className="flex size-[43px] shrink-0 items-center justify-center rounded-xl bg-blue-100 pr-0.5 font-heading text-[29px] font-extrabold tracking-[-3px] text-blue-950">
-            M<span className="text-blue-600">.</span>
+          <div className="flex size-[43px] shrink-0 items-center justify-center rounded-xl bg-sidebar-primary pr-0.5 font-heading text-[29px] font-extrabold tracking-[-3px] text-sidebar-primary-foreground">
+            M<span className="text-sidebar-primary-accent">.</span>
           </div>
           <div className="min-w-0">
             <div className="truncate font-heading text-[23px] font-extrabold leading-none tracking-[-0.04em]">
               Mi Caja
             </div>
-            <div className="mt-1 truncate text-xs text-blue-300">
+            <div className="mt-1 truncate text-xs text-sidebar-muted">
               La tienda, en orden.
             </div>
           </div>
         </Link>
         {nombreTienda ? (
-          <div className="mx-0.5 mt-8 mb-7 flex items-center gap-2.5 rounded-[9px] border border-sidebar-border bg-blue-900 px-2.5 py-3">
-            <Store className="size-5 shrink-0 text-blue-300" />
+          <div className="mx-0.5 mt-8 mb-7 flex items-center gap-2.5 rounded-[9px] border border-sidebar-border bg-sidebar-panel px-2.5 py-3">
+            <Store className="size-5 shrink-0 text-sidebar-muted" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] leading-tight font-semibold">
                 {nombreTienda}
               </p>
-              <p className="truncate text-xs text-blue-300">
+              <p className="truncate text-xs text-sidebar-muted">
                 {detalleTienda}
               </p>
             </div>
-            <ChevronDown className="size-3.5 shrink-0 text-blue-300" />
+            <ChevronDown className="size-3.5 shrink-0 text-sidebar-muted" />
           </div>
         ) : null}
         <SidebarNav
@@ -109,31 +109,31 @@ export default async function AppLayout({
         />
 
         <div className="mt-6">
-          <div className="mx-0.5 rounded-[10px] border border-sidebar-border bg-blue-900 px-[13px] py-4">
-            <ScanLine className="mb-3 size-[19px] text-blue-300" />
+          <div className="mx-0.5 rounded-[10px] border border-sidebar-border bg-sidebar-panel px-[13px] py-4">
+            <ScanLine className="mb-3 size-[19px] text-sidebar-muted" />
             <p className="text-[13px] font-semibold">Menos papel. Más claridad.</p>
-            <p className="mt-2 text-xs leading-relaxed text-blue-300">
+            <p className="mt-2 text-xs leading-relaxed text-sidebar-muted">
               Una foto es el primer paso.
               <br />
               Usted tiene la última palabra.
             </p>
             <Link
               href="/ingesta"
-              className="mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-blue-100"
+              className="mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-sidebar-hover-foreground"
             >
               Cargar una foto
               <ArrowUpRight className="size-3.5" />
             </Link>
           </div>
           <div className="-mx-[18px] mt-4 flex items-center gap-2.5 border-t border-sidebar-border px-5 py-5">
-            <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-sidebar-border bg-blue-800 text-xs font-bold text-blue-50">
+            <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-sidebar-border bg-sidebar-accent text-xs font-bold text-sidebar-accent-foreground">
               {inicial}
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-semibold">
                 {session.user.name}
               </div>
-              <div className="truncate text-xs text-blue-300">
+              <div className="truncate text-xs text-sidebar-muted">
                 {roleLabel}
               </div>
             </div>
@@ -143,7 +143,7 @@ export default async function AppLayout({
                 variant="ghost"
                 size="icon"
                 aria-label="Cerrar sesión"
-                className="size-11 text-blue-300 hover:bg-blue-800 hover:text-blue-50"
+                className="size-11 text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-hover-foreground"
               >
                 <LogOut className="size-[17px]" />
               </Button>

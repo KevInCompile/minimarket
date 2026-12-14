@@ -81,7 +81,7 @@ export function PedidosView({
                 header: "Valor",
                 align: "right",
                 cell: (p) => (
-                  <span className="tabular-nums font-semibold">
+                  <span className="font-numeric tabular-nums font-semibold">
                     {formatCOP(p.valor)}
                   </span>
                 ),

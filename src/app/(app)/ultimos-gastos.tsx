@@ -71,7 +71,7 @@ export function UltimosGastos({ gastos }: { gastos: GastoView[] }) {
                       {g.proveedor} · {PAGO[g.pagadoCon]}
                     </span>
                   </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">
+                  <span className="shrink-0 text-sm font-semibold font-numeric tabular-nums">
                     {formatCOP(g.valor)}
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

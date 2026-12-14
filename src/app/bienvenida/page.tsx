@@ -292,7 +292,7 @@ export default function BienvenidaPage() {
             <ol className="mt-10 grid gap-6 md:grid-cols-4">
               {PASOS.map((paso) => (
                 <li key={paso.n} className="border-t-2 border-primary pt-4">
-                  <p className="font-heading text-3xl font-semibold tabular-nums text-link">
+                  <p className="text-3xl font-semibold font-numeric tabular-nums text-link">
                     {paso.n}
                   </p>
                   <h3 className="mt-3 font-heading text-xl font-semibold">{paso.titulo}</h3>
@@ -458,28 +458,28 @@ function VistaCaja() {
         </div>
         <div className="bg-blue-950 px-5 py-6 text-blue-50">
           <p className="text-xs text-blue-300">Efectivo en caja</p>
-          <p className="mt-2 font-heading text-4xl font-semibold tracking-tight tabular-nums">
+          <p className="mt-2 text-4xl font-semibold tracking-tight font-numeric tabular-nums">
             $842.300
           </p>
           <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
             <div>
               <p className="text-xs text-blue-300">Transferencia</p>
-              <p className="mt-1 font-semibold tabular-nums">$126.000</p>
+              <p className="mt-1 font-semibold font-numeric tabular-nums">$126.000</p>
             </div>
             <div>
               <p className="text-xs text-blue-300">Gastos del día</p>
-              <p className="mt-1 font-semibold tabular-nums">$48.500</p>
+              <p className="mt-1 font-semibold font-numeric tabular-nums">$48.500</p>
             </div>
           </div>
         </div>
         <ul className="divide-y divide-blue-200 px-4 text-sm">
           <li className="flex items-center justify-between gap-3 py-3">
             <span>Panadería del barrio</span>
-            <span className="tabular-nums font-semibold">$48.500</span>
+            <span className="font-numeric tabular-nums font-semibold">$48.500</span>
           </li>
           <li className="flex items-center justify-between gap-3 py-3">
             <span>Cierre · descuadre</span>
-            <span className="tabular-nums font-semibold text-danger">−$12.400</span>
+            <span className="font-numeric tabular-nums font-semibold text-danger">−$12.400</span>
           </li>
         </ul>
       </div>

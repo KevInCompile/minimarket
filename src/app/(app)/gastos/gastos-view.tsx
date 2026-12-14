@@ -181,7 +181,7 @@ export function GastosView({
               ? "Gastos de este filtro"
               : "Gastos del periodo"}
           </p>
-          <p className="font-heading text-3xl font-bold tabular-nums">{formatCOP(resumen.total)}</p>
+          <p className="text-3xl font-bold font-numeric tabular-nums">{formatCOP(resumen.total)}</p>
         </div>
         <p className="text-right text-sm text-muted-foreground">
           {resumen.cantidad} registro{resumen.cantidad === 1 ? "" : "s"}

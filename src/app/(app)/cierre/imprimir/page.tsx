@@ -98,7 +98,7 @@ function Hoja({
           {filas.map(([etiqueta, valor]) => (
             <tr key={etiqueta} className="border-b border-border">
               <th className="py-2 text-left font-medium">{etiqueta}</th>
-              <td className="py-2 text-right tabular-nums">{valor}</td>
+              <td className="py-2 text-right font-numeric tabular-nums">{valor}</td>
             </tr>
           ))}
         </tbody>
@@ -114,7 +114,7 @@ function Hoja({
                 <th className="py-2 text-left font-normal text-muted-foreground">
                   {etiqueta}
                 </th>
-                <td className="py-2 text-right tabular-nums">{formatCOP(valor)}</td>
+                <td className="py-2 text-right font-numeric tabular-nums">{formatCOP(valor)}</td>
               </tr>
             ))}
           </tbody>

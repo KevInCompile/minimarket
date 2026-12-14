@@ -59,7 +59,7 @@ export function ProveedoresChart({ data }: { data: RankingProveedor[] }) {
               return (
                 <div className="rounded-md border bg-background p-3 shadow-sm text-sm">
                   <div className="font-medium">{item.proveedor}</div>
-                  <div className="tabular-nums">{formatCOP(item.total)}</div>
+                  <div className="font-numeric tabular-nums">{formatCOP(item.total)}</div>
                   <div className="text-muted-foreground">
                     {formatPercent(item.porcentaje, 1)}
                   </div>

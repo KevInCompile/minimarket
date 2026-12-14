@@ -113,7 +113,7 @@ export function RetirosView({
         subtitle={
           <>
             {resumen.cantidad} retiros · Total{" "}
-            <span className="font-semibold tabular-nums text-foreground">
+            <span className="font-semibold font-numeric tabular-nums text-foreground">
               {total.toLocaleString("es-CO", {
                 style: "currency",
                 currency: "COP",
@@ -280,7 +280,7 @@ function StatCard({
           </svg>
         </div>
       </div>
-      <div className="text-xl font-bold tabular-nums">
+      <div className="text-xl font-bold font-numeric tabular-nums">
         {value === 0 ? (
           <span className="text-muted-foreground text-base">$ 0</span>
         ) : (

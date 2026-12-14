@@ -60,8 +60,8 @@ export function MobileTabBar({
                   className={cn(
                     "relative flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs",
                     active
-                      ? "font-medium text-blue-50"
-                      : "text-blue-300",
+                      ? "font-medium text-sidebar-hover-foreground"
+                      : "text-sidebar-muted",
                   )}
                 >
                   <item.icon className="size-5" />
@@ -85,7 +85,7 @@ export function MobileTabBar({
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs text-blue-300"
+              className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs text-sidebar-muted"
             >
               <Menu className="size-5" />
               Menú
@@ -97,16 +97,16 @@ export function MobileTabBar({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="left"
-          className="w-72 overflow-y-auto border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-blue-100 [&_[data-slot=sheet-close]]:hover:bg-blue-800 [&_[data-slot=sheet-close]]:hover:text-blue-50"
+          className="w-72 overflow-y-auto border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-sidebar-muted [&_[data-slot=sheet-close]]:hover:bg-sidebar-hover [&_[data-slot=sheet-close]]:hover:text-sidebar-hover-foreground"
         >
           <SheetHeader className="space-y-0 px-4 py-4 text-left">
             <SheetTitle className="flex items-center gap-2.5 text-sidebar-foreground">
-              <span className="flex size-[43px] items-center justify-center rounded-xl bg-blue-100 pr-0.5 font-heading text-[29px] tracking-[-3px] text-blue-950">
-                M<span className="text-blue-600">.</span>
+              <span className="flex size-[43px] items-center justify-center rounded-xl bg-sidebar-primary pr-0.5 font-heading text-[29px] tracking-[-3px] text-sidebar-primary-foreground">
+                M<span className="text-sidebar-primary-accent">.</span>
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="font-heading text-base font-medium">Mi Caja</span>
-                <span className="truncate text-xs font-normal text-blue-300">
+                <span className="truncate text-xs font-normal text-sidebar-muted">
                   {nombreTienda}
                 </span>
               </span>

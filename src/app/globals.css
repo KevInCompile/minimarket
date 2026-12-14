@@ -10,11 +10,17 @@
   --font-sans: var(--font-ui), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-heading: var(--font-display), serif;
+  --font-numeric: var(--font-num), ui-sans-serif, system-ui, sans-serif;
   --color-ink: var(--ink-surface);
   --color-ink-foreground: var(--ink-text);
   --color-ink-muted: var(--ink-muted);
   --color-ink-line: var(--ink-line);
   --color-ink-accent: var(--ink-accent);
+  --color-hero: var(--hero-surface);
+  --color-hero-foreground: var(--hero-text);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+  --color-hero-accent: var(--hero-accent);
   --color-blue-50: var(--blue-50);
   --color-blue-100: var(--blue-100);
   --color-blue-200: var(--blue-200);
@@ -43,6 +49,11 @@
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-accent: var(--sidebar-primary-accent);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-panel: var(--sidebar-panel);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-hover-foreground: var(--sidebar-hover-foreground);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
@@ -104,7 +115,14 @@
 /*
   Marca: lab(2.47659% -1.11372 -3.59764) = #030a11, hue OKLCH 240.
   El 950 es ese color, sin redondear. El resto de la escala comparte el tono.
-  El verde queda solo en --success (semántico).
+
+  --success es un teal apagado (hue 180), no un verde: el verde saturado
+  peleaba con el azul de la marca, sobre todo en oscuro. El teal sigue
+  leyéndose como "cuadró / al día" y comparte familia con el azul.
+
+  En claro el menú comparte el fondo de la plataforma y se separa solo por
+  su borde. En oscuro vuelve al azul profundo: un panel claro al costado de
+  una app oscura encandila.
 */
 
 :root {
@@ -135,14 +153,19 @@
   --muted-foreground: oklch(45% 0.03 240);
   --accent: var(--blue-100);
   --accent-foreground: var(--blue-950);
-  --border: oklch(52% 0.045 240);
-  --input: var(--border);
+  /*
+    El borde delimita, no subraya: una línea al 52% sobre un fondo al 97.5%
+    se leía casi negra. El input sí conserva más peso, porque es un campo
+    donde hay que escribir.
+  */
+  --border: oklch(88% 0.012 240);
+  --input: oklch(80% 0.022 240);
   --ring: var(--blue-600);
   --link: var(--blue-700);
 
-  --success: oklch(44% 0.09 155);
+  --success: oklch(42% 0.055 180);
   --success-foreground: oklch(99% 0.005 88);
-  --success-soft: oklch(95% 0.026 153);
+  --success-soft: oklch(95.5% 0.02 180);
   --danger: oklch(52% 0.135 31);
   --danger-soft: oklch(96.7% 0.021 49);
   --danger-border: oklch(87% 0.055 46);
@@ -157,6 +180,17 @@
   --ink-muted: var(--blue-300);
   --ink-line: var(--blue-800);
   --ink-accent: var(--blue-300);
+
+  /*
+    El cuadro del total vive aparte de --ink-* (que es la marca: el logo).
+    En claro deja de ser un bloque casi negro y pasa a ser una card azul
+    suave; el peso se lo da el tamaño de la cifra, no la oscuridad.
+  */
+  --hero-surface: var(--blue-100);
+  --hero-text: var(--blue-950);
+  --hero-muted: oklch(44% 0.035 245);
+  --hero-line: var(--blue-200);
+  --hero-accent: var(--blue-600);
 
   --warning: var(--pending);
   --warning-foreground: oklch(32% 0.06 75);
@@ -175,14 +209,20 @@
 
   --radius: 0.625rem;
 
-  --sidebar: var(--blue-950);
-  --sidebar-foreground: var(--blue-50);
-  --sidebar-primary: var(--blue-200);
-  --sidebar-primary-foreground: var(--blue-950);
-  --sidebar-accent: var(--blue-800);
-  --sidebar-accent-foreground: var(--blue-50);
-  --sidebar-border: var(--blue-800);
-  --sidebar-ring: var(--blue-300);
+  /* En claro el menú usa el mismo fondo que el resto de la plataforma. */
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--blue-950);
+  --sidebar-muted: oklch(46% 0.028 250);
+  --sidebar-panel: var(--blue-100);
+  --sidebar-hover: var(--blue-100);
+  --sidebar-hover-foreground: var(--blue-950);
+  --sidebar-primary: var(--blue-950);
+  --sidebar-primary-foreground: var(--blue-50);
+  --sidebar-primary-accent: var(--blue-400);
+  --sidebar-accent: var(--blue-200);
+  --sidebar-accent-foreground: var(--blue-950);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--blue-600);
 }
 
 .dark {
@@ -201,14 +241,18 @@
   --muted-foreground: oklch(78% 0.03 240);
   --accent: var(--blue-800);
   --accent-foreground: var(--blue-50);
-  --border: oklch(52% 0.05 240);
-  --input: var(--border);
+  /*
+    En oscuro el borde iba al 52% sobre cards al 22%: la caja se leía antes
+    que su contenido. Al 34% separa sin recortar.
+  */
+  --border: oklch(34% 0.02 240);
+  --input: oklch(44% 0.028 240);
   --ring: var(--blue-300);
   --link: var(--blue-300);
 
-  --success: oklch(77% 0.1 150);
-  --success-foreground: oklch(20% 0.023 155);
-  --success-soft: oklch(32% 0.05 154);
+  --success: oklch(72% 0.055 180);
+  --success-foreground: oklch(20% 0.02 180);
+  --success-soft: oklch(30% 0.034 182);
   --danger: oklch(78% 0.105 39);
   --danger-soft: oklch(30% 0.041 35);
   --danger-border: oklch(43% 0.074 35);
@@ -223,6 +267,13 @@
   --ink-muted: var(--blue-300);
   --ink-line: var(--blue-800);
   --ink-accent: var(--blue-300);
+
+  /* En oscuro el cuadro del total sigue siendo el bloque profundo de siempre. */
+  --hero-surface: var(--blue-950);
+  --hero-text: var(--blue-50);
+  --hero-muted: var(--blue-300);
+  --hero-line: var(--blue-800);
+  --hero-accent: var(--blue-300);
 
   --warning: var(--pending);
   --warning-foreground: oklch(20% 0.04 80);
@@ -239,10 +290,16 @@
   --chart-6: var(--success);
   --chart-7: var(--blue-200);
 
+  /* En oscuro el menú sigue azul profundo: la crema encandilaría. */
   --sidebar: var(--blue-950);
   --sidebar-foreground: var(--blue-50);
+  --sidebar-muted: var(--blue-300);
+  --sidebar-panel: var(--blue-900);
+  --sidebar-hover: var(--blue-900);
+  --sidebar-hover-foreground: var(--blue-50);
   --sidebar-primary: var(--blue-200);
   --sidebar-primary-foreground: var(--blue-950);
+  --sidebar-primary-accent: var(--blue-600);
   --sidebar-accent: var(--blue-800);
   --sidebar-accent-foreground: var(--blue-50);
   --sidebar-border: var(--blue-800);
@@ -265,6 +322,15 @@
   .font-heading {
     font-family: var(--font-heading);
     font-optical-sizing: auto;
+  }
+  /*
+    Cifras: cero barrado (zero) y cv01 — el 1 con base, como lo usa Linear —
+    para que no se confunda con la l en los montos. tabular-nums ya viene de
+    la utility, pero se repite acá para que valga aunque alguien la olvide.
+  */
+  .font-numeric {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "zero" 1, "cv01" 1;
   }
   :where(a, summary):focus-visible {
     outline: 2px solid var(--ring);

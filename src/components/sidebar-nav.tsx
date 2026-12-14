@@ -69,7 +69,7 @@ export function SidebarNav({
                 type="button"
                 onClick={() => setAdminCerrado((v) => !v)}
                 aria-expanded={!cerrado}
-                className="mb-3 flex min-h-11 w-full items-center justify-between px-3.5 text-xs font-semibold tracking-[0.18em] text-blue-300 uppercase"
+                className="mb-3 flex min-h-11 w-full items-center justify-between px-3.5 text-xs font-semibold tracking-[0.18em] text-sidebar-muted uppercase"
               >
                 {section.title}
                 <ChevronDown
@@ -80,7 +80,7 @@ export function SidebarNav({
                 />
               </button>
             ) : (
-              <p className="mb-3 px-3.5 text-xs font-semibold tracking-[0.18em] text-blue-300 uppercase">
+              <p className="mb-3 px-3.5 text-xs font-semibold tracking-[0.18em] text-sidebar-muted uppercase">
                 {section.title}
               </p>
             )}
@@ -155,7 +155,7 @@ function NavItems({
             type="button"
             onClick={() => setMasAbierto((v) => !v)}
             aria-expanded={masAbierto || masActivo}
-            className="flex min-h-11 w-full items-center gap-3 rounded-[7px] px-[13px] text-left text-[13px] font-medium text-blue-300 hover:bg-blue-900 hover:text-blue-50"
+            className="flex min-h-11 w-full items-center gap-3 rounded-[7px] px-[13px] text-left text-[13px] font-medium text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-hover-foreground"
           >
             <Settings2 className="size-[19px] shrink-0" />
             <span className="flex-1">Más opciones</span>
@@ -210,7 +210,7 @@ function SidebarNavLink({
         "group flex min-h-[46px] items-center gap-3 rounded-[7px] px-[13px] text-[13px] font-medium transition-colors",
         active
           ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
-          : "text-blue-300 hover:bg-blue-900 hover:text-blue-50",
+          : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-hover-foreground",
       )}
     >
       <item.icon className="size-[19px] shrink-0" />
@@ -222,7 +222,7 @@ function SidebarNavLink({
         />
       ) : null}
       {badge > 0 && (
-        <span className="ml-auto rounded-[5px] border border-pending-border bg-pending-soft px-1.5 py-px text-[10px] font-medium tabular-nums text-pending">
+        <span className="ml-auto rounded-[5px] border border-pending-border bg-pending-soft px-1.5 py-px text-[10px] font-medium font-numeric tabular-nums text-pending">
           {badge}
         </span>
       )}

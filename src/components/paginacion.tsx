@@ -39,7 +39,7 @@ export function Paginacion({
             Anterior
           </span>
         )}
-        <span className="tabular-nums text-muted-foreground">
+        <span className="font-numeric tabular-nums text-muted-foreground">
           Página {pagina} de {paginas}
         </span>
         {hrefSiguiente ? (

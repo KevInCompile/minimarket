@@ -227,7 +227,7 @@ export function GastoForm({
         </Button>
         <p className="text-sm text-muted-foreground">
           Total:{" "}
-          <span className="font-semibold tabular-nums text-foreground">
+          <span className="font-semibold font-numeric tabular-nums text-foreground">
             {formatCOP(total)}
           </span>
         </p>

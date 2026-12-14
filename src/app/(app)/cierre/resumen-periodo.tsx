@@ -109,8 +109,8 @@ function Stat({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold tabular-nums">{value}</div>
-        <p className="text-xs text-muted-foreground mt-1 tabular-nums">{sub}</p>
+        <div className="text-2xl font-bold font-numeric tabular-nums">{value}</div>
+        <p className="text-xs text-muted-foreground mt-1 font-numeric tabular-nums">{sub}</p>
       </CardContent>
     </Card>
   );
