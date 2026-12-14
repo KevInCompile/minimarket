@@ -104,7 +104,7 @@ export function TransferenciaForm({
 
       <Button type="submit" disabled={pending} className="w-full">
         <Plus className="size-4" />
-        {pending ? "Guardando…" : "Registrar transferencia"}
+        {pending ? "Guardando…" : "Anotar transferencia"}
       </Button>
     </form>
   );
@@ -125,13 +125,13 @@ export function TransferenciaRegistroToolbar({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
+      <SheetTrigger className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/90 md:inline-flex">
         <Plus className="size-4" />
-        Registrar transferencia
+        Anotar transferencia
       </SheetTrigger>
       <SheetContent side="right" className="w-full sm:max-w-xl p-0 gap-0">
         <SheetHeader className="px-6 py-4 border-b">
-          <SheetTitle>Registrar transferencia</SheetTitle>
+          <SheetTitle>Anotar transferencia</SheetTitle>
           <SheetDescription>
             Registre la transferencia recibida en el día que necesite.
           </SheetDescription>
@@ -163,7 +163,7 @@ export function TransferenciaRegistroFab({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         className="md:hidden fixed bottom-6 right-6 z-30 size-14 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center"
-        aria-label="Registrar transferencia"
+        aria-label="Anotar transferencia"
       >
         <Plus className="size-6" />
       </SheetTrigger>
@@ -172,7 +172,7 @@ export function TransferenciaRegistroFab({
         className="w-full max-h-[90vh] p-0 gap-0 rounded-t-2xl"
       >
         <SheetHeader className="px-6 py-4 border-b">
-          <SheetTitle>Registrar transferencia</SheetTitle>
+          <SheetTitle>Anotar transferencia</SheetTitle>
           <SheetDescription>
             Registre la transferencia recibida en el día que necesite.
           </SheetDescription>

@@ -1,0 +1,38 @@
+/**
+ * Reglas del punto rojo de Cierre.
+ *
+ * El efectivo acumulado de un día es la suma histórica
+ * guardado − gastos en efectivo − retiros en efectivo, la misma cuenta
+ * que `saldosInicialesHasta` deja justo después de ese día. El descuadre
+ * es el conteo menos ese acumulado. Un día abierto es un día con
+ * movimiento y sin fila de cierre.
+ */
+
+export function conteoDescuadra(
+  contado: number | null,
+  efectivoAcumulado: number,
+): boolean {
+  return contado != null && contado !== efectivoAcumulado;
+}
+
+export function hayDiaAbierto(
+  movimiento: Iterable<string>,
+  conCierre: Iterable<string>,
+): boolean {
+  const cerrados = new Set(conCierre);
+  for (const fecha of movimiento) {
+    if (!cerrados.has(fecha)) return true;
+  }
+  return false;
+}
+
+/** Día UTC siguiente, a las 00:00. El saldo «hasta» esa fecha incluye el día anterior. */
+export function diaDespuesUTC(fecha: Date): Date {
+  return new Date(
+    Date.UTC(
+      fecha.getUTCFullYear(),
+      fecha.getUTCMonth(),
+      fecha.getUTCDate() + 1,
+    ),
+  );
+}

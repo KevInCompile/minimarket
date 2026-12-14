@@ -10,22 +10,17 @@ import { RegistroForm } from "./registro-form";
 
 export default function RegistroPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/40 dark:from-slate-950 dark:via-slate-900/60 dark:to-slate-900/40 px-4 py-8">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
       <div className="w-full max-w-md">
-        <Link
-          href="/"
-          className="mb-8 text-center block"
-        >
+        <Link href="/" className="mb-8 block text-center">
           <div className="inline-flex flex-col items-center gap-2">
-            <div className="size-16 rounded-2xl bg-linear-to-br from-sky-600 to-blue-700 flex items-center justify-center text-white font-bold text-3xl shadow-lg">
-              M
+            <div className="flex size-16 items-center justify-center rounded-2xl bg-ink pr-0.5 font-heading text-4xl tracking-[-3px] text-ink-foreground">
+              M<span className="text-ink-accent">.</span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight bg-linear-to-br from-sky-700 to-blue-800 dark:from-sky-400 dark:to-blue-500 bg-clip-text text-transparent">
+            <h1 className="font-heading text-4xl font-medium tracking-tight">
               Mi Caja
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Gestión de caja diaria
-            </p>
+            <p className="text-sm text-muted-foreground">La tienda, en orden.</p>
           </div>
         </Link>
 

@@ -36,10 +36,10 @@ export type EstadoTono =
 const CLASE_TONO: Record<EstadoTono, string> = {
   neutro: "bg-muted text-muted-foreground",
   info: "bg-info/10 text-info dark:bg-info/15",
-  exito: "bg-success/10 text-success dark:bg-success/15",
+  exito: "bg-success-soft text-success",
   alerta:
-    "bg-warning/20 text-warning-foreground dark:bg-warning/15 dark:text-warning",
-  peligro: "bg-destructive/10 text-destructive dark:bg-destructive/15",
+    "border border-pending-border bg-pending-soft text-pending",
+  peligro: "border border-danger-border bg-danger-soft text-danger",
   destacado:
     "bg-chart-3/12 text-[oklch(0.44_0.2_300)] dark:bg-chart-3/20 dark:text-chart-3",
 };

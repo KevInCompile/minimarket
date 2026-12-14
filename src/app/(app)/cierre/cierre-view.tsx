@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, Plus } from "lucide-react";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { DescargarCsv } from "@/components/descargar-csv";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -13,11 +15,9 @@ import {
 } from "@/components/ui/sheet";
 import { CrearCierreForm } from "./crear-cierre-form";
 import { CierreCards } from "./cierre-cards";
-import { CierreFilters } from "./cierre-filters";
-import { ResumenPeriodo } from "./resumen-periodo";
-import { PageToolbar } from "@/components/page-toolbar";
+import { PageHeading } from "@/components/page-heading";
 import { ordenarPorFechaDescendente } from "@/lib/cierre";
-import { toISODate } from "@/lib/dates";
+import { formatLongDate, startOfDayUTC, toISODate } from "@/lib/dates";
 import type { CierreDiarioComputed } from "@/lib/calc";
 
 type Pendiente = string;
@@ -28,8 +28,9 @@ export function CierreView({
   aperturasPorDefecto,
   desde,
   hasta,
-  mes,
   fechaInicial,
+  anotadoPor,
+  hrefCsv,
 }: {
   serie: CierreDiarioComputed[];
   pendientes: Pendiente[];
@@ -41,23 +42,39 @@ export function CierreView({
   aperturasPorDefecto: Record<string, number>;
   desde: Date;
   hasta: Date;
-  mes: string | null;
   /** Fecha por defecto del formulario: la del mes que se está viendo. */
   fechaInicial?: string;
+  /** Nombre de quien guardó el cierre, por día YYYY-MM-DD. */
+  anotadoPor: Record<string, string>;
+  hrefCsv: string;
 }) {
   const [open, setOpen] = useState(false);
+  const ordenada = ordenarPorFechaDescendente(serie);
+  const dia = ordenada[0]?.fecha;
+  const esHoy = dia != null && toISODate(dia) === toISODate(startOfDayUTC(new Date()));
+  const fechaLarga = dia
+    ? formatLongDate(dia).replace(/^./, (c) => c.toUpperCase())
+    : "Revise el efectivo antes de cerrar.";
 
   return (
     <div className="space-y-6">
-      <PageToolbar
-        title="Cierre diario"
-        icon={ClipboardCheck}
-        iconClassName="text-sky-600 dark:text-sky-400"
-        subtitle={`${serie.length} días`}
+      <PageHeading
+        kicker="Cada peso tiene su lugar"
+        title={esHoy ? "Cierre de hoy" : "Cierre diario"}
+        description={fechaLarga}
         actions={
-          /* Desktop: botón en el toolbar que abre un panel lateral */
+          <div className="flex flex-wrap items-center gap-2">
+            <DescargarCsv href={hrefCsv} />
+            {dia ? (
+              <Link
+                href={`/cierre/imprimir?fecha=${toISODate(dia)}`}
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-medium whitespace-nowrap hover:bg-muted"
+              >
+                Imprimir día
+              </Link>
+            ) : null}
           <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
+            <SheetTrigger className="hidden h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium whitespace-nowrap hover:bg-muted md:inline-flex">
               <Plus className="size-4" />
               Crear cierre
             </SheetTrigger>
@@ -65,7 +82,7 @@ export function CierreView({
               side="right"
               className="w-full sm:max-w-xl p-0 gap-0"
             >
-              <SheetHeader className="px-6 py-4 border-b bg-sky-50/50 dark:bg-sky-950/20">
+              <SheetHeader className="border-b bg-primary/5 px-6 py-4">
                 <SheetTitle>Crear cierre</SheetTitle>
                 <SheetDescription>
                   Útil si quiere registrar un día festivo o con caja inicial $0
@@ -85,12 +102,9 @@ export function CierreView({
               </div>
             </SheetContent>
           </Sheet>
+          </div>
         }
-      >
-        <CierreFilters desde={desde} hasta={hasta} mes={mes} />
-      </PageToolbar>
-
-      <ResumenPeriodo serie={serie} />
+      />
 
       <CierreCards
         rows={ordenarPorFechaDescendente(serie).map((s) => {
@@ -121,17 +135,18 @@ export function CierreView({
             transferenciaAcumulado: s.transferenciaAcumulado,
             descuadre: s.descuadre,
             totalVentaDelDia: s.totalVentaDelDia,
+            anotadoPor: anotadoPor[key] ?? null,
           };
         })}
         pendientes={pendientes}
       />
 
-      <div className="md:hidden fixed bottom-6 right-6 z-30">
+      <div className="fixed right-6 bottom-24 z-50 md:hidden">
         <Button
           type="button"
           onClick={() => setOpen(true)}
           size="icon"
-          className="size-14 rounded-full shadow-lg bg-sky-600 hover:bg-sky-700 text-white"
+          className="size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90"
           aria-label="Crear cierre"
         >
           <Plus className="size-6" />

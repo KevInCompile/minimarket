@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  ArrowDownRight,
   Banknote,
-  Coins,
   Receipt,
-  Smartphone,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "cn";
@@ -37,19 +37,11 @@ type Tarjeta = {
 function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
   return [
     {
-      titulo: "Total disponible",
-      valor: formatCOP(bg.totalDisponible),
-      detalle: `${formatCOP(bg.saldoEfectivoActual)} efectivo · ${formatCOP(bg.saldoTransferenciaActual)} transferencia`,
-      icon: Banknote,
-      chip: "bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-400",
-    },
-    {
       titulo: "Efectivo guardado",
       valor: formatCOP(bg.efectivoGuardadoPeriodo),
-      tendencia: t.efectivoGuardado,
-      subeEsBueno: true,
-      icon: Coins,
-      chip: "bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400",
+      detalle: "Separado de la caja disponible",
+      icon: Wallet,
+      chip: "bg-success-soft text-success",
     },
     {
       titulo: "Gastos del periodo",
@@ -57,17 +49,59 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
       tendencia: t.gastos,
       subeEsBueno: false,
       icon: Receipt,
-      chip: "bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400",
+      chip: "bg-danger-soft text-danger",
     },
     {
       titulo: "Transferencia recibida",
       valor: formatCOP(bg.transferenciaRecibidoPeriodo),
       tendencia: t.transferenciaRecibido,
       subeEsBueno: true,
-      icon: Smartphone,
-      chip: "bg-violet-100 text-violet-600 dark:bg-violet-950 dark:text-violet-400",
+      icon: ArrowDownRight,
+      chip: "bg-success-soft text-success",
     },
   ];
+}
+
+export function BalanceHero({ bg }: { bg: BalanceGeneral }) {
+  return (
+    <section className="h-full rounded-xl bg-ink px-7 py-6 text-ink-foreground">
+      <div className="relative z-10 flex items-start justify-between gap-3">
+        <p className="flex items-center gap-2.5 text-xs text-ink-muted">
+          <Banknote className="size-4" />
+          Total disponible
+        </p>
+        <span className="rounded border border-ink-line px-2 py-0.5 text-[9px] tracking-[1px] text-ink-muted">
+          COP
+        </span>
+      </div>
+      <p className="relative z-10 mt-2.5 font-heading text-[2.6rem] font-semibold leading-none tracking-[-2px] tabular-nums md:text-[47px]">
+        {formatCOP(bg.totalDisponible)}
+      </p>
+      <p className="relative z-10 mt-2 mb-6 text-[11px] text-ink-muted">
+        El dinero con el que cuenta su tienda.
+      </p>
+      <div className="relative z-10 flex gap-10 border-t border-ink-line pt-4">
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-muted">
+            <span className="size-1.5 rounded-full bg-ink-accent" />
+            Efectivo en caja
+          </p>
+          <p className="font-heading text-lg font-semibold tabular-nums">
+            {formatCOP(bg.saldoEfectivoActual)}
+          </p>
+        </div>
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-muted">
+            <span className="size-1.5 rounded-full bg-ink-muted" />
+            En transferencia
+          </p>
+          <p className="font-heading text-lg font-semibold tabular-nums">
+            {formatCOP(bg.saldoTransferenciaActual)}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export function BalanceCards({
@@ -84,32 +118,26 @@ export function BalanceCards({
   etiquetaComparacion?: string;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {tarjetas(bg, tendencias).map((t) => (
         <article
           key={t.titulo}
-          className="flex flex-col rounded-xl border border-border bg-card p-4 shadow-sm"
+          className="flex flex-col rounded-xl border border-border bg-card p-4"
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                className={cn(
-                  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-                  t.chip,
-                )}
-              >
-                <t.icon className="size-4" />
-              </span>
-              <span className="truncate text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {t.titulo}
-              </span>
-            </div>
+            <span className="text-sm text-muted-foreground">{t.titulo}</span>
+            <span
+              className={cn(
+                "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
+                t.chip,
+              )}
+            >
+              <t.icon className="size-4" />
+            </span>
           </div>
-
-          <p className="mt-3 text-xl font-bold tabular-nums text-foreground xl:text-2xl">
+          <p className="mt-3 font-heading text-2xl font-semibold tabular-nums text-foreground">
             {t.valor}
           </p>
-
           {t.tendencia ? (
             <IndicadorTendencia
               tendencia={t.tendencia}
@@ -121,9 +149,6 @@ export function BalanceCards({
               {t.detalle}
             </p>
           )}
-
-          <div className="mt-auto pt-3">
-          </div>
         </article>
       ))}
     </div>
@@ -153,8 +178,8 @@ function IndicadorTendencia({
     tendencia.direccion === "igual"
       ? "text-muted-foreground"
       : (tendencia.direccion === "sube") === subeEsBueno
-        ? "text-emerald-600 dark:text-emerald-400"
-        : "text-rose-600 dark:text-rose-400";
+        ? "text-success"
+        : "text-danger";
 
   return (
     <p className="mt-1 flex items-center gap-1 text-xs font-medium tabular-nums">

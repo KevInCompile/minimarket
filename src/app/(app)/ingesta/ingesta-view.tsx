@@ -1,7 +1,7 @@
 "use client";
 
-import { Camera } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeading } from "@/components/page-heading";
 import type {
   EstadoIngesta,
   OrigenIngesta,
@@ -49,16 +49,36 @@ export function IngestaView({ borradores }: { borradores: BorradorView[] }) {
 
   return (
     <div className="p-4 md:p-10 max-w-4xl space-y-6">
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight md:text-3xl">
-          <Camera className="size-7 text-emerald-600 dark:text-emerald-400" />
-          Cargar por foto
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          Tome la foto, complete lo que falte y toque Cargar. Nada entra a la
-          caja hasta que usted lo confirme.
+      <PageHeading
+        kicker="Del papel a su caja"
+        title="Cargar por foto"
+        description="Tome la foto. Revise lo que se leyó. Usted confirma."
+      />
+
+      <ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        {["Tomar foto", "Revisar borrador", "Confirmar"].map((paso, i, pasos) => (
+          <li key={paso} className="flex items-center gap-2">
+            <span
+              className={
+                i === 0
+                  ? "flex size-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground"
+                  : "flex size-6 items-center justify-center rounded-full bg-muted text-xs"
+              }
+            >
+              {i + 1}
+            </span>
+            {paso}
+            {i < pasos.length - 1 ? <span aria-hidden>→</span> : null}
+          </li>
+        ))}
+      </ol>
+
+      <div className="rounded-xl bg-success-soft px-4 py-3 text-sm">
+        <p className="font-semibold">La misma revisión, aquí y en Telegram</p>
+        <p className="text-muted-foreground">
+          Su foto genera un borrador. No duplica los movimientos.
         </p>
-      </header>
+      </div>
 
       <Card>
         <CardContent className="pt-6">
@@ -67,10 +87,10 @@ export function IngestaView({ borradores }: { borradores: BorradorView[] }) {
       </Card>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-medium">
+        <h2 className="font-heading text-xl font-medium">
           {abiertos.length === 0
             ? "Por confirmar"
-            : `Por confirmar (${abiertos.length})`}
+            : `Revise antes de cargar (${abiertos.length})`}
         </h2>
         {abiertos.length === 0 ? (
           <p className="text-muted-foreground text-sm">

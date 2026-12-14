@@ -43,9 +43,9 @@ import type { PuntoMes } from "@/lib/calc";
 
 const COLOR_BARRA_MUDA = "var(--muted)";
 const COLOR_ACENTO = "var(--primary)";
-const COLOR_SKY = "#0284c7";
-const COLOR_VIOLETA = "#8b5cf6";
-const COLOR_AMARILLO = "#f59e0b";
+const COLOR_CAJA = "var(--primary)";
+const COLOR_EFECTIVO = "var(--success)";
+const COLOR_TRANSFERENCIA = "var(--ink-accent)";
 
 const COMPACTO = new Intl.NumberFormat("es-CO", {
   notation: "compact",
@@ -489,18 +489,18 @@ export function GastosPorFormaDePago({
 }) {
   return (
     <PanelDonut
-      titulo="Gastos por forma de pago"
-      descripcion="De dónde sale la plata"
-      etiquetaTotal="Total gastos"
+      titulo="¿Cómo pagó los gastos?"
+      descripcion="Distribución por forma de pago"
+      etiquetaTotal="Total de gastos"
       className={className}
       porciones={[
-        { key: "caja", label: "Caja", valor: gastosCaja, color: COLOR_AMARILLO },
-        { key: "efectivo", label: "Efectivo", valor: gastosEfectivo, color: COLOR_SKY },
+        { key: "caja", label: "Caja", valor: gastosCaja, color: COLOR_CAJA },
+        { key: "efectivo", label: "Efectivo", valor: gastosEfectivo, color: COLOR_EFECTIVO },
         {
           key: "transferencia",
           label: "Transferencia",
           valor: gastosTransferencia,
-          color: COLOR_VIOLETA,
+          color: COLOR_TRANSFERENCIA,
         },
       ]}
     />
@@ -525,14 +525,14 @@ export function RetirosPorOrigen({
       etiquetaTotal="Total retiros"
       className={className}
       porciones={[
-        { key: "efectivo", label: "Efectivo", valor: retirosEfectivo, color: COLOR_SKY },
+        { key: "efectivo", label: "Efectivo", valor: retirosEfectivo, color: COLOR_EFECTIVO },
         {
           key: "transferencia",
           label: "Transferencia",
           valor: retirosTransferencia,
-          color: COLOR_VIOLETA,
+          color: COLOR_TRANSFERENCIA,
         },
-        { key: "caja", label: "Caja", valor: retirosCaja, color: COLOR_AMARILLO },
+        { key: "caja", label: "Caja", valor: retirosCaja, color: COLOR_CAJA },
       ]}
     />
   );

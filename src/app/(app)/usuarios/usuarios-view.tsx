@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -40,16 +41,11 @@ export function UsuariosView({
 
   return (
     <div className="space-y-4">
-      <header className="flex items-end justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Users className="size-7 text-teal-600 dark:text-teal-400" />
-            Usuarios
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {usuarios.length} usuarios · {usuarios.filter((u) => u.activo).length} activos
-          </p>
-        </div>
+      <PageHeading
+        kicker="Quién entra a la caja"
+        title="Usuarios"
+        description={`${usuarios.length} usuarios · ${usuarios.filter((u) => u.activo).length} activos`}
+        actions={
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
             <Plus className="size-4" />
@@ -73,7 +69,8 @@ export function UsuariosView({
             </div>
           </SheetContent>
         </Sheet>
-      </header>
+        }
+      />
 
       {/* Mismo panel blanco del dashboard: lista sobre `bg-card`. */}
       <Card className="border-border shadow-sm">

@@ -6,13 +6,6 @@ import { toast } from "sonner";
 import { Check, Landmark, Plus, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -20,10 +13,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { ResponsiveTable } from "@/components/responsive-table";
 import { StatusBadge, type EstadoTono } from "@/components/status-badge";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatCOP, formatShortDate } from "@/lib/format";
+import { PageHeading } from "@/components/page-heading";
 import {
   OPCIONES_ESTADO,
   type DeudaResumen,
@@ -47,11 +40,8 @@ type Totales = {
 };
 
 /**
- * Vista de deudas.
- *
- * Es un Client Component porque `ResponsiveTable` recibe callbacks
- * (`rowKey`, `cell`) que no pueden cruzar el límite Server → Client.
- * La page (server) carga los datos y los pasa como props serializables.
+ * Vista de deudas. La page (server) carga los datos y los pasa como props
+ * serializables. Las acciones de pago y borrado viven en el cliente.
  */
 export function DeudasView({
   deudas,
@@ -66,29 +56,20 @@ export function DeudasView({
 
   return (
     <div className="space-y-4 p-4 md:p-10">
-      <header className="flex items-end justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Landmark className="size-7 text-amber-600 dark:text-amber-400" />
-            Deudas
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {totales.cantidad} deuda{totales.cantidad === 1 ? "" : "s"} ·{" "}
-            {totales.cantidadPendientes} pendiente
-            {totales.cantidadPendientes === 1 ? "" : "s"} ·{" "}
-            {totales.cantidadPagadas} pagada
-            {totales.cantidadPagadas === 1 ? "" : "s"}. No suman en el balance.
-          </p>
-        </div>
+      <PageHeading
+        kicker="Los compromisos de su tienda"
+        title="Deudas"
+        description="Lo que la caja debe a personas, bancos o socios."
+        actions={
 
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
             <Plus className="size-4" />
-            Nueva deuda
+            Anotar deuda
           </SheetTrigger>
           <SheetContent side="right" className="w-full sm:max-w-xl p-0 gap-0">
             <SheetHeader className="px-6 py-4 border-b bg-amber-50/50 dark:bg-amber-950/20">
-              <SheetTitle>Nueva deuda</SheetTitle>
+              <SheetTitle>Anotar deuda</SheetTitle>
               <SheetDescription>
                 Registre la plata que tomó prestada y que todavía debe
                 devolver.
@@ -102,46 +83,39 @@ export function DeudasView({
             </div>
           </SheetContent>
         </Sheet>
-      </header>
+        }
+      />
 
-      <FiltroEstado estado={estado} />
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <TarjetaTotal
-          titulo="A pagar"
-          valor={totales.pendiente}
-          detalle={`${totales.cantidadPendientes} pendiente${
-            totales.cantidadPendientes === 1 ? "" : "s"
-          }`}
-        />
-        <TarjetaTotal
-          titulo="Ya pagado"
-          valor={totales.pagado}
-          detalle={`${totales.cantidadPagadas} pagada${
-            totales.cantidadPagadas === 1 ? "" : "s"
-          }`}
-        />
-        <TarjetaTotal
-          titulo="Total de deudas"
-          valor={totales.total}
-          detalle={`${totales.cantidad} en la lista`}
-        />
-      </div>
-
-      <Card className="border-border shadow-sm">
-        <CardHeader>
-          <div className="min-w-0">
-            <CardTitle>Deudas</CardTitle>
-            <CardDescription>
-              Las pendientes arriba. Marque &quot;Pagada&quot; cuando la
-              devuelva.
-            </CardDescription>
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-lg bg-pending-soft text-pending">
+            <Landmark className="size-5" />
+          </span>
+          <div>
+            <p className="text-sm text-muted-foreground">Total pendiente</p>
+            <p className="font-heading text-3xl font-bold tabular-nums">
+              {formatCOP(totales.pendiente)}
+            </p>
           </div>
-        </CardHeader>
-        <CardContent>
-          <DeudasTable deudas={deudas} />
-        </CardContent>
-      </Card>
+        </div>
+        <span className="rounded-full border border-pending-border bg-pending-soft px-3 py-1 text-xs font-medium text-pending">
+          {totales.cantidadPendientes} deuda
+          {totales.cantidadPendientes === 1 ? "" : "s"} pendiente
+          {totales.cantidadPendientes === 1 ? "" : "s"}
+        </span>
+      </section>
+
+      <p className="rounded-xl bg-secondary px-4 py-3 text-sm text-muted-foreground">
+        Las deudas no mueven el balance. Aquí solo se lleva el control de lo que debe.
+      </p>
+
+      <FiltroEstado estado={estado} totales={totales} />
+
+      <DeudasLista deudas={deudas} />
+
+      <p className="text-xs text-muted-foreground">
+        Cada deuda se marca como pendiente o pagada. No se registran pagos parciales.
+      </p>
 
       <div className="md:hidden fixed bottom-6 right-6 z-30">
         <Button
@@ -149,7 +123,7 @@ export function DeudasView({
           onClick={() => setOpen(true)}
           size="icon"
           className="size-14 rounded-full shadow-lg bg-amber-600 hover:bg-amber-700 text-white"
-          aria-label="Nueva deuda"
+          aria-label="Anotar deuda"
         >
           <Plus className="size-6" />
         </Button>
@@ -159,9 +133,20 @@ export function DeudasView({
 }
 
 /** Filtro por estado: vive en la URL para que la vista se pueda compartir. */
-function FiltroEstado({ estado }: { estado: EstadoDeuda }) {
+function FiltroEstado({
+  estado,
+  totales,
+}: {
+  estado: EstadoDeuda;
+  totales: Totales;
+}) {
+  const conteo: Record<EstadoDeuda, number> = {
+    pendientes: totales.cantidadPendientes,
+    pagadas: totales.cantidadPagadas,
+    todas: totales.cantidad,
+  };
   return (
-    <nav className="flex items-center gap-1 text-sm" aria-label="Filtrar deudas">
+    <nav className="flex items-center gap-4 border-b border-border text-sm" aria-label="Filtrar deudas">
       {OPCIONES_ESTADO.map((opcion) => {
         const activo = opcion.valor === estado;
         return (
@@ -171,11 +156,14 @@ function FiltroEstado({ estado }: { estado: EstadoDeuda }) {
             aria-current={activo ? "page" : undefined}
             className={
               activo
-                ? "rounded-md bg-secondary px-3 py-1.5 font-medium text-secondary-foreground"
-                : "rounded-md px-3 py-1.5 text-muted-foreground hover:bg-secondary/60 hover:text-secondary-foreground"
+                ? "-mb-px border-b-2 border-primary pb-2 font-semibold text-foreground"
+                : "-mb-px border-b-2 border-transparent pb-2 text-muted-foreground"
             }
           >
             {opcion.label}
+            <span className="ml-1.5 tabular-nums text-muted-foreground">
+              {conteo[opcion.valor]}
+            </span>
           </Link>
         );
       })}
@@ -183,118 +171,54 @@ function FiltroEstado({ estado }: { estado: EstadoDeuda }) {
   );
 }
 
-function TarjetaTotal({
-  titulo,
-  valor,
-  detalle,
-}: {
-  titulo: string;
-  valor: number;
-  detalle: string;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card p-4">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">
-        {titulo}
-      </div>
-      <div className="text-xl font-bold tabular-nums mt-1">{formatCOP(valor)}</div>
-      <div className="text-xs text-muted-foreground mt-0.5">{detalle}</div>
-    </div>
-  );
+function iniciales(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "·";
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
 }
 
-function DeudasTable({ deudas }: { deudas: DeudaView[] }) {
+function DeudasLista({ deudas }: { deudas: DeudaView[] }) {
+  if (deudas.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-muted-foreground">
+        No hay deudas en esta vista.
+      </p>
+    );
+  }
   return (
-    <ResponsiveTable
-      rows={deudas}
-      rowKey={(d) => d.id}
-      emptyMessage="No hay deudas en esta vista."
-      columns={[
-        {
-          key: "fecha",
-          header: "Fecha",
-          cell: (d) => <span className="tabular-nums">{formatShortDate(d.fecha)}</span>,
-        },
-        {
-          key: "acreedor",
-          header: "A quién se le debe",
-          cell: (d) => (
-            <div className="min-w-0">
-              <div className="font-medium">{d.acreedor}</div>
-              {d.nota && (
-                <div className="text-xs text-muted-foreground">{d.nota}</div>
-              )}
-            </div>
-          ),
-        },
-        {
-          key: "valor",
-          header: "Valor",
-          align: "right",
-          cell: (d) => (
-            <span className="tabular-nums font-semibold">{formatCOP(d.valor)}</span>
-          ),
-        },
-        {
-          key: "estado",
-          header: "Estado",
-          cell: (d) => <EstadoDeudaBadge deuda={d} />,
-        },
-        {
-          key: "acciones",
-          header: "",
-          align: "right",
-          cell: (d) => (
-            <div className="flex justify-end gap-1">
-              <AlternarPagoButton deuda={d} />
-              <EliminarDeudaButton deuda={d} />
-            </div>
-          ),
-        },
-      ]}
-      fields={[
-        {
-          key: "fecha",
-          label: "Fecha",
-          render: (d) => <span className="tabular-nums">{formatShortDate(d.fecha)}</span>,
-        },
-        {
-          key: "acreedor",
-          label: "A quién se le debe",
-          render: (d) => (
-            <div className="min-w-0">
-              <div className="font-medium">{d.acreedor}</div>
-              {d.nota && (
-                <div className="text-xs text-muted-foreground">{d.nota}</div>
-              )}
-            </div>
-          ),
-        },
-        {
-          key: "valor",
-          label: "Valor",
-          render: (d) => (
-            <span className="tabular-nums font-semibold">{formatCOP(d.valor)}</span>
-          ),
-        },
-        {
-          key: "estado",
-          label: "Estado",
-          render: (d) => <EstadoDeudaBadge deuda={d} />,
-        },
-        {
-          key: "acciones",
-          label: "",
-          fullWidth: true,
-          render: (d) => (
-            <div className="flex justify-end gap-1 pt-2">
-              <AlternarPagoButton deuda={d} />
-              <EliminarDeudaButton deuda={d} />
-            </div>
-          ),
-        },
-      ]}
-    />
+    <ul className="space-y-3">
+      {deudas.map((d) => (
+        <li
+          key={d.id}
+          className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card px-4 py-4"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-semibold">
+            {iniciales(d.acreedor)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{d.acreedor}</p>
+            {d.nota ? (
+              <p className="truncate text-sm text-muted-foreground">{d.nota}</p>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              {formatShortDate(d.fecha)}
+              {d.pagado && d.fechaPago
+                ? ` · Pagada el ${formatShortDate(d.fechaPago)}`
+                : ""}
+            </p>
+          </div>
+          <EstadoDeudaBadge deuda={d} />
+          <p className="font-heading text-lg font-bold tabular-nums">
+            {formatCOP(d.valor)}
+          </p>
+          <div className="flex gap-1">
+            <AlternarPagoButton deuda={d} />
+            <EliminarDeudaButton deuda={d} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

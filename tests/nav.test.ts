@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  ClipboardCheck,
+  ArrowUpRight,
+  HandCoins,
   LayoutDashboard,
-  Receipt,
-  Smartphone,
+  ReceiptText,
   Wallet,
 } from "lucide-react";
 import {
@@ -14,10 +14,10 @@ import {
 describe("navItemForPathname", () => {
   it("resuelve el icono de cada página de dinero y operación", () => {
     expect(navItemForPathname("/")?.icon).toBe(LayoutDashboard);
-    expect(navItemForPathname("/cierre")?.icon).toBe(ClipboardCheck);
-    expect(navItemForPathname("/transferencia")?.icon).toBe(Smartphone);
-    expect(navItemForPathname("/gastos")?.icon).toBe(Receipt);
-    expect(navItemForPathname("/retiros")?.icon).toBe(Wallet);
+    expect(navItemForPathname("/cierre")?.icon).toBe(Wallet);
+    expect(navItemForPathname("/transferencia")?.icon).toBe(ArrowUpRight);
+    expect(navItemForPathname("/gastos")?.icon).toBe(ReceiptText);
+    expect(navItemForPathname("/retiros")?.icon).toBe(HandCoins);
   });
 });
 

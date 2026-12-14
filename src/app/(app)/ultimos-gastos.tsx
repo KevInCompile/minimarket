@@ -1,55 +1,86 @@
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { formatCOP } from "@/lib/format";
-import { diaSemana, formatShortDate } from "@/lib/dates";
 
 type GastoView = {
   id: string;
   fecha: string;
   proveedor: string;
+  nota: string | null;
   valor: number;
   pagadoCon: "CAJA" | "EFECTIVO" | "TRANSFERENCIA";
 };
 
+const MES = [
+  "ENE",
+  "FEB",
+  "MAR",
+  "ABR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AGO",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DIC",
+] as const;
+
+const PAGO: Record<GastoView["pagadoCon"], string> = {
+  CAJA: "Caja",
+  EFECTIVO: "Efectivo",
+  TRANSFERENCIA: "Transferencia",
+};
+
 export function UltimosGastos({ gastos }: { gastos: GastoView[] }) {
-  if (gastos.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground py-6 text-center">
-        Todavía no se cargaron gastos.
-      </p>
-    );
-  }
   return (
-    <ul className="space-y-3">
-      {gastos.map((g) => {
-        const fecha = new Date(g.fecha);
-        return (
-          <li key={g.id} className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-sm font-medium truncate">{g.proveedor}</div>
-              <div className="text-xs text-muted-foreground">
-                {diaSemana(fecha)} {formatShortDate(fecha)}
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Badge
-                variant={
-                  g.pagadoCon === "CAJA"
-                    ? "secondary"
-                    : g.pagadoCon === "TRANSFERENCIA"
-                      ? "default"
-                      : "outline"
-                }
-                className="font-normal"
-              >
-                {g.pagadoCon}
-              </Badge>
-              <span className="text-sm font-semibold tabular-nums">
-                {formatCOP(g.valor)}
-              </span>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <section className="rounded-xl border border-border bg-card p-5">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="font-heading text-lg font-bold">Últimos gastos</h2>
+        <Link href="/gastos" className="inline-flex items-center gap-1 text-sm text-primary">
+          Ver todos
+          <ChevronRight className="size-3.5" />
+        </Link>
+      </div>
+      {gastos.length === 0 ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          Todavía no se cargaron gastos.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {gastos.map((g) => {
+            const fecha = new Date(g.fecha);
+            const titulo = g.nota?.trim() || g.proveedor;
+            return (
+              <li key={g.id}>
+                <Link
+                  href="/gastos"
+                  className="flex items-center gap-3 py-3"
+                >
+                  <span className="flex w-9 shrink-0 flex-col items-center rounded-lg bg-secondary py-1 text-[10px] leading-tight text-muted-foreground">
+                    <span className="text-sm font-semibold text-foreground">
+                      {fecha.getUTCDate()}
+                    </span>
+                    {MES[fecha.getUTCMonth()]}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {titulo}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {g.proveedor} · {PAGO[g.pagadoCon]}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">
+                    {formatCOP(g.valor)}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

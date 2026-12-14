@@ -13,14 +13,14 @@ import type { RankingProveedor } from "@/lib/calc";
 import { formatCOP, formatPercent } from "@/lib/format";
 
 const COLORS = [
-  "#0284c7", // sky-600 (primary)
-  "#0ea5e9", // sky-500
-  "#8b5cf6", // violet
-  "#f59e0b", // amber
-  "#ec4899", // pink
-  "#14b8a6", // teal
-  "#f97316", // orange
-  "#06b6d4", // cyan
+  "var(--primary)",
+  "var(--success)",
+  "var(--ink-accent)",
+  "var(--pending)",
+  "oklch(55% 0.07 161)",
+  "oklch(48% 0.05 155)",
+  "oklch(62% 0.06 150)",
+  "oklch(40% 0.04 161)",
 ];
 
 export function ProveedoresChart({ data }: { data: RankingProveedor[] }) {

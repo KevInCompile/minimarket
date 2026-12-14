@@ -19,6 +19,7 @@ import {
   tonoDePagadoCon,
 } from "@/components/status-badge";
 import { cn } from "@/lib/utils";
+import { AnotadoPor } from "@/components/anotado-por";
 
 type GastoView = {
   id: string;
@@ -27,6 +28,7 @@ type GastoView = {
   valor: number;
   pagadoCon: "CAJA" | "EFECTIVO" | "TRANSFERENCIA";
   nota: string | null;
+  anotadoPor: string;
 };
 
 /** Celda de la forma de pago: píldora con etiqueta en español y tono propio. */
@@ -224,6 +226,11 @@ function TablaGastos({ items }: { items: GastoView[] }) {
           ),
         },
         {
+          key: "anotado",
+          header: "Anotó",
+          cell: (g) => <AnotadoPor nombre={g.anotadoPor} />,
+        },
+        {
           key: "nota",
           header: "Nota",
           hideOnMobile: true,
@@ -260,6 +267,11 @@ function TablaGastos({ items }: { items: GastoView[] }) {
           key: "tipo",
           label: "Tipo",
           render: (g) => <BadgePagadoCon pagadoCon={g.pagadoCon} />,
+        },
+        {
+          key: "anotado",
+          label: "Anotó",
+          render: (g) => <AnotadoPor nombre={g.anotadoPor} />,
         },
         {
           key: "valor",

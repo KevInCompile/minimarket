@@ -7,7 +7,15 @@ import {
   parseMultiParam,
   pickTextParam,
 } from "@/lib/search-params";
-import type { Prisma } from "@prisma/client";
+import { whereRetiros } from "@/lib/consulta-listas";
+import {
+  TAMANO_PAGINA,
+  clampPagina,
+  hrefConPagina,
+  hrefExportar,
+  paginasDe,
+  parsePagina,
+} from "@/lib/paginacion";
 
 type Props = {
   searchParams: Promise<{
@@ -18,13 +26,18 @@ type Props = {
     saleDe?: string | string[];
     q?: string | string[];
     agrupar?: string;
+    pagina?: string;
   }>;
 };
 
 export default async function RetirosPage({ searchParams }: Props) {
   const params = await searchParams;
   const { id: tiendaId, diaCorte } = await requireTienda();
-  const filtros = await parseFiltrosComunes(searchParams, undefined, diaCorte);
+  const filtros = await parseFiltrosComunes(
+    Promise.resolve(params),
+    undefined,
+    diaCorte,
+  );
   const fechaInicial = fechaPorDefectoPara(filtros.hasta);
 
   // Filtros específicos de /retiros
@@ -33,31 +46,36 @@ export default async function RetirosPage({ searchParams }: Props) {
   const q = pickTextParam(params.q).trim();
   const agruparPorMes = params.agrupar === "1";
 
-  const where: Prisma.RetiroWhereInput = {
+  const where = whereRetiros({
     tiendaId,
-    fecha: { gte: filtros.desde, lte: filtros.hasta },
-    ...(tiposList.length > 0
-      ? { tipo: { in: tiposList as ("ARRIENDO" | "NOMINA" | "SERVICIOS" | "IMPUESTOS" | "PRESTAMO" | "RETIRO_PERSONAL" | "OTRO")[] } }
-      : {}),
-    ...(saleDeList.length > 0
-      ? { saleDe: { in: saleDeList as ("EFECTIVO" | "TRANSFERENCIA" | "CAJA")[] } }
-      : {}),
-    ...(q
-      ? {
-          OR: [
-            { concepto: { contains: q, mode: "insensitive" } },
-            { nota: { contains: q, mode: "insensitive" } },
-          ],
-        }
-      : {}),
-  };
+    desde: filtros.desde,
+    hasta: filtros.hasta,
+    tipos: tiposList,
+    saleDe: saleDeList,
+    q,
+  });
 
-  const [retiros] = await Promise.all([
-    prisma.retiro.findMany({
+  const [conteo, grupos] = await Promise.all([
+    prisma.retiro.count({ where }),
+    prisma.retiro.groupBy({
+      by: ["saleDe"],
       where,
-      orderBy: [{ fecha: "desc" }, { createdAt: "desc" }],
+      _sum: { valor: true },
     }),
   ]);
+  const porSaleDe = { EFECTIVO: 0, TRANSFERENCIA: 0, CAJA: 0 };
+  for (const grupo of grupos) {
+    porSaleDe[grupo.saleDe] = grupo._sum.valor ?? 0;
+  }
+  const paginas = paginasDe(conteo);
+  const pagina = clampPagina(parsePagina(params.pagina), conteo);
+  const retiros = await prisma.retiro.findMany({
+    where,
+    orderBy: [{ fecha: "desc" }, { createdAt: "desc" }],
+    include: { user: { select: { nombre: true } } },
+    skip: (pagina - 1) * TAMANO_PAGINA,
+    take: TAMANO_PAGINA,
+  });
 
   return (
     <div className="p-4 md:p-10 max-w-7xl">
@@ -70,6 +88,7 @@ export default async function RetirosPage({ searchParams }: Props) {
           valor: r.valor,
           saleDe: r.saleDe,
           nota: r.nota,
+          anotadoPor: r.user.nombre,
         }))}
         filtros={{
           desde: filtros.desde,
@@ -81,6 +100,25 @@ export default async function RetirosPage({ searchParams }: Props) {
           agruparPorMes,
         }}
         fechaInicial={fechaInicial}
+        resumen={{
+          cantidad: conteo,
+          total: porSaleDe.EFECTIVO + porSaleDe.TRANSFERENCIA + porSaleDe.CAJA,
+          porSaleDe,
+        }}
+        paginacion={{
+          pagina,
+          paginas,
+          desde: conteo === 0 ? 0 : (pagina - 1) * TAMANO_PAGINA + 1,
+          hasta: Math.min(pagina * TAMANO_PAGINA, conteo),
+          total: conteo,
+          hrefAnterior:
+            pagina > 1 ? hrefConPagina("/retiros", params, pagina - 1) : null,
+          hrefSiguiente:
+            pagina < paginas
+              ? hrefConPagina("/retiros", params, pagina + 1)
+              : null,
+        }}
+        hrefCsv={hrefExportar("retiros", params)}
       />
     </div>
   );

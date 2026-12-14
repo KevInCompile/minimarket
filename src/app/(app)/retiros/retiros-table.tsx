@@ -14,6 +14,7 @@ import {
 } from "@/server/actions/retiros";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ResponsiveTable } from "@/components/responsive-table";
+import { AnotadoPor } from "@/components/anotado-por";
 import {
   ETIQUETA_SALE_DE,
   ETIQUETA_TIPO_RETIRO,
@@ -30,6 +31,7 @@ type RetiroView = {
   valor: number;
   saleDe: "EFECTIVO" | "TRANSFERENCIA" | "CAJA";
   nota: string | null;
+  anotadoPor: string;
 };
 
 /** Etiqueta en español de un motivo de retiro, tolerante a datos viejos. */
@@ -100,6 +102,11 @@ export function RetirosTable({
           cell: (r) => <BadgeSaleDe saleDe={r.saleDe} />,
         },
         {
+          key: "anotado",
+          header: "Anotó",
+          cell: (r) => <AnotadoPor nombre={r.anotadoPor} />,
+        },
+        {
           key: "valor",
           header: "Valor",
           align: "right",
@@ -157,6 +164,11 @@ export function RetirosTable({
           key: "saleDe",
           label: "Sale de",
           render: (r) => <BadgeSaleDe saleDe={r.saleDe} />,
+        },
+        {
+          key: "anotado",
+          label: "Anotó",
+          render: (r) => <AnotadoPor nombre={r.anotadoPor} />,
         },
         {
           key: "valor",
@@ -297,6 +309,11 @@ export function RetirosTable({
                   header: "Sale de",
                   hideOnMobile: true,
                   cell: (r) => <BadgeSaleDe saleDe={r.saleDe} />,
+                },
+                {
+                  key: "anotado",
+                  header: "Anotó",
+                  cell: (r) => <AnotadoPor nombre={r.anotadoPor} />,
                 },
                 {
                   key: "valor",

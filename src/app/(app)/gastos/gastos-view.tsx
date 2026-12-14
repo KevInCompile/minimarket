@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Receipt, Plus, X } from "lucide-react";
+import Link from "next/link";
+import { Plus, X } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -22,6 +23,9 @@ import { GastosTable } from "./gastos-table";
 import { GastoForm } from "./gasto-form";
 import { FiltrosBar } from "@/components/filtros/filtros-bar";
 import { GastosFiltrosExtra } from "./gastos-filtros-extra";
+import { formatCOP } from "@/lib/format";
+import { Paginacion } from "@/components/paginacion";
+import { DescargarCsv } from "@/components/descargar-csv";
 
 type Proveedor = { id: string; nombre: string };
 type PagadoCon = "CAJA" | "EFECTIVO" | "TRANSFERENCIA";
@@ -33,6 +37,7 @@ type GastoView = {
   valor: number;
   pagadoCon: PagadoCon;
   nota: string | null;
+  anotadoPor: string;
 };
 
 type FiltrosEfectivos = {
@@ -50,12 +55,27 @@ export function GastosView({
   proveedores,
   filtros,
   fechaInicial,
+  resumen,
+  paginacion,
+  hrefCsv,
 }: {
   gastos: GastoView[];
   proveedores: Proveedor[];
   filtros: FiltrosEfectivos;
   /** Fecha por defecto del formulario: la del mes que se está viendo. */
   fechaInicial?: string;
+  /** Totales del filtro completo, no de la página visible. */
+  resumen: { total: number; cantidad: number; dias: number };
+  paginacion: {
+    pagina: number;
+    paginas: number;
+    desde: number;
+    hasta: number;
+    total: number;
+    hrefAnterior: string | null;
+    hrefSiguiente: string | null;
+  };
+  hrefCsv: string;
 }) {
   // El panel de escritorio y la hoja inferior de mobile son DOS formularios
   // distintos, así que cada uno lleva su propio estado de apertura: con un
@@ -74,9 +94,6 @@ export function GastosView({
     }
   }, [filtrosKey, filtros]);
 
-  const total = gastos.reduce((s, g) => s + g.valor, 0);
-  // Días distintos en el listado: es la cantidad de grupos del accordion.
-  const dias = new Set(gastos.map((g) => g.fecha.slice(0, 10))).size;
   const cerrar = () => {
     setOpenPanel(false);
     setOpenHoja(false);
@@ -94,27 +111,16 @@ export function GastosView({
     <div className="space-y-4">
       <PageToolbar
         title="Gastos"
-        icon={Receipt}
-        iconClassName="text-amber-600 dark:text-amber-400"
-        subtitle={
-          <>
-            {gastos.length} gastos · Total{" "}
-            <span className="font-semibold tabular-nums text-foreground">
-              {total.toLocaleString("es-CO", {
-                style: "currency",
-                currency: "COP",
-                maximumFractionDigits: 0,
-              })}
-            </span>
-          </>
-        }
+        kicker="Lo que sale, bien anotado"
+        subtitle="Compras y pagos de su tienda, sin perder un peso."
         activeFilters={filtrosActivos}
         actions={
-          /* Desktop: botón en el toolbar que abre un panel lateral */
+          <div className="flex flex-wrap items-center gap-2">
+            <DescargarCsv href={hrefCsv} />
           <Sheet open={openPanel} onOpenChange={setOpenPanel}>
             <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
               <Plus className="size-4" />
-              Nuevo gasto
+              Anotar gasto
             </SheetTrigger>
             <SheetContent
               side="right"
@@ -138,6 +144,7 @@ export function GastosView({
               </div>
             </SheetContent>
           </Sheet>
+          </div>
         }
       >
         <FiltrosBar
@@ -165,13 +172,33 @@ export function GastosView({
         </FiltrosBar>
       </PageToolbar>
 
+      <section className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-5 py-4">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {estadoFiltros.proveedoresSeleccionados.length > 0 ||
+            estadoFiltros.pagadoConSeleccionados.length > 0 ||
+            estadoFiltros.q.trim()
+              ? "Gastos de este filtro"
+              : "Gastos del periodo"}
+          </p>
+          <p className="font-heading text-3xl font-bold tabular-nums">{formatCOP(resumen.total)}</p>
+        </div>
+        <p className="text-right text-sm text-muted-foreground">
+          {resumen.cantidad} registro{resumen.cantidad === 1 ? "" : "s"}
+          <span className="mt-1 block text-xs">
+            {resumen.dias} día{resumen.dias === 1 ? "" : "s"}
+          </span>
+        </p>
+      </section>
+
       <Card className="border-border shadow-sm">
         <CardHeader>
           <CardTitle>Listado de gastos</CardTitle>
           <CardDescription>
-            {gastos.length} registro{gastos.length === 1 ? "" : "s"} · {dias}{" "}
-            día{dias === 1 ? "" : "s"}
-            {estadoFiltros.agruparPorMes ? " agrupados por mes" : " agrupados por día"}
+            {estadoFiltros.agruparPorMes ? "Agrupados por mes" : "Agrupados por día"}
+            {paginacion.paginas > 1
+              ? ". Los subtotales de la lista son de esta página."
+              : ""}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -183,11 +210,20 @@ export function GastosView({
               valor: g.valor,
               pagadoCon: g.pagadoCon,
               nota: g.nota,
+              anotadoPor: g.anotadoPor,
             }))}
             agruparPorMes={estadoFiltros.agruparPorMes}
           />
+          <Paginacion {...paginacion} />
         </CardContent>
       </Card>
+
+      <p className="text-sm text-muted-foreground">
+        Los gastos indican cómo se pagaron.{" "}
+        <Link href="/ingesta" className="font-medium text-primary">
+          ¿Tiene la factura en papel? Cargue una foto y revísela antes de confirmar.
+        </Link>
+      </p>
 
       {/* ── Mobile: FAB + panel inferior (un solo toque) ── */}
       <Sheet open={openHoja} onOpenChange={setOpenHoja}>

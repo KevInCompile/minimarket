@@ -3,7 +3,7 @@
 import { formatCOP } from "@/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, tonoDeEstadoTexto } from "@/components/status-badge";
-import { StickyNote } from "lucide-react";
+import { PageHeading } from "@/components/page-heading";
 import { ResponsiveTable } from "@/components/responsive-table";
 
 type PedidoView = {
@@ -31,16 +31,11 @@ export function PedidosView({
 }) {
   return (
     <div className="p-4 md:p-10 max-w-3xl">
-      <header>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
-          <StickyNote className="size-7 text-pink-600 dark:text-pink-400" />
-          Pedidos (nota)
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Copiado tal cual de la hoja suelta. Es solo referencia: NO suma en
-          el balance.
-        </p>
-      </header>
+      <PageHeading
+        kicker="Notas, sin mover la caja"
+        title="Pedidos"
+        description="Es solo referencia. No suma en el balance."
+      />
 
       <Card>
         <CardHeader>

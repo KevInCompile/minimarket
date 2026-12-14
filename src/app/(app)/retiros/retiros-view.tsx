@@ -22,6 +22,8 @@ import { RetirosTable } from "./retiros-table";
 import { RetiroForm } from "./retiro-form";
 import { FiltrosBar } from "@/components/filtros/filtros-bar";
 import { RetirosFiltrosExtra } from "./retiros-filtros-extra";
+import { Paginacion } from "@/components/paginacion";
+import { DescargarCsv } from "@/components/descargar-csv";
 
 type RetiroView = {
   id: string;
@@ -38,6 +40,7 @@ type RetiroView = {
   valor: number;
   saleDe: "EFECTIVO" | "TRANSFERENCIA" | "CAJA";
   nota: string | null;
+  anotadoPor: string;
 };
 
 type FiltrosActivos = {
@@ -54,11 +57,29 @@ export function RetirosView({
   retiros,
   filtros,
   fechaInicial,
+  resumen,
+  paginacion,
+  hrefCsv,
 }: {
   retiros: RetiroView[];
   filtros: FiltrosActivos;
   /** Fecha por defecto del formulario: la del mes que se está viendo. */
   fechaInicial?: string;
+  resumen: {
+    cantidad: number;
+    total: number;
+    porSaleDe: { EFECTIVO: number; TRANSFERENCIA: number; CAJA: number };
+  };
+  paginacion: {
+    pagina: number;
+    paginas: number;
+    desde: number;
+    hasta: number;
+    total: number;
+    hrefAnterior: string | null;
+    hrefSiguiente: string | null;
+  };
+  hrefCsv: string;
 }) {
   const [open, setOpen] = useState(false);
   const [estadoFiltros, setEstadoFiltros] = useState(filtros);
@@ -72,18 +93,7 @@ export function RetirosView({
     }
   }, [filtrosKey, filtros]);
 
-  const total = retiros.reduce((s, r) => s + r.valor, 0);
-  const porSaleDe = {
-    EFECTIVO: retiros
-      .filter((r) => r.saleDe === "EFECTIVO")
-      .reduce((s, r) => s + r.valor, 0),
-    TRANSFERENCIA: retiros
-      .filter((r) => r.saleDe === "TRANSFERENCIA")
-      .reduce((s, r) => s + r.valor, 0),
-    CAJA: retiros
-      .filter((r) => r.saleDe === "CAJA")
-      .reduce((s, r) => s + r.valor, 0),
-  };
+  const { total, porSaleDe } = resumen;
 
   // Solo los filtros NO temporales cuentan para el badge del toolbar: el
   // período (mes / desde / hasta) es el estado por defecto de la lista.
@@ -97,11 +107,12 @@ export function RetirosView({
     <div className="space-y-4">
       <PageToolbar
         title="Retiros"
+        kicker="Lo que sale de la caja"
         icon={Wallet}
         iconClassName="text-rose-600 dark:text-rose-400"
         subtitle={
           <>
-            {retiros.length} retiros · Total{" "}
+            {resumen.cantidad} retiros · Total{" "}
             <span className="font-semibold tabular-nums text-foreground">
               {total.toLocaleString("es-CO", {
                 style: "currency",
@@ -113,7 +124,8 @@ export function RetirosView({
         }
         activeFilters={filtrosActivos}
         actions={
-          /* Desktop: botón en el toolbar que abre un panel lateral */
+          <div className="flex flex-wrap items-center gap-2">
+            <DescargarCsv href={hrefCsv} />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger className="hidden md:inline-flex h-9 px-4 py-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90">
               <Plus className="size-4" />
@@ -140,6 +152,7 @@ export function RetirosView({
               </div>
             </SheetContent>
           </Sheet>
+          </div>
         }
       >
         <FiltrosBar
@@ -166,25 +179,25 @@ export function RetirosView({
         </FiltrosBar>
       </PageToolbar>
 
-      {retiros.length > 0 && (
+      {resumen.cantidad > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <StatCard
             label="Descontado del efectivo acumulado"
             value={porSaleDe.EFECTIVO}
-            color="border-sky-200 bg-linear-to-br from-sky-50 to-cyan-50/60 dark:border-sky-800 dark:from-sky-950/30 dark:to-cyan-950/30"
-            iconColor="bg-linear-to-br from-sky-500 to-cyan-500 text-white"
+            color="border-border bg-card"
+            iconColor="bg-primary text-primary-foreground"
           />
           <StatCard
             label="Descontado del saldo Transferencia"
             value={porSaleDe.TRANSFERENCIA}
-            color="border-violet-200 bg-linear-to-br from-violet-50 to-fuchsia-50/60 dark:border-violet-800 dark:from-violet-950/30 dark:to-fuchsia-950/30"
-            iconColor="bg-linear-to-br from-violet-500 to-fuchsia-500 text-white"
+            color="border-border bg-card"
+            iconColor="bg-primary/80 text-primary-foreground"
           />
           <StatCard
             label="Salido de la caja del día"
             value={porSaleDe.CAJA}
-            color="border-sky-200 bg-linear-to-br from-sky-50 to-cyan-50/60 dark:border-sky-800 dark:from-sky-950/30 dark:to-cyan-950/30"
-            iconColor="bg-linear-to-br from-sky-500 to-cyan-500 text-white"
+            color="border-border bg-card"
+            iconColor="bg-primary text-primary-foreground"
           />
         </div>
       )}
@@ -193,8 +206,10 @@ export function RetirosView({
         <CardHeader>
           <CardTitle>Listado de retiros</CardTitle>
           <CardDescription>
-            {retiros.length} registro{retiros.length === 1 ? "" : "s"}
-            {estadoFiltros.agruparPorMes ? " agrupados por mes" : ""}
+            {paginacion.paginas > 1
+              ? `${retiros.length} de ${resumen.cantidad} en esta página. Los subtotales de la lista son de esta página.`
+              : `${resumen.cantidad} registro${resumen.cantidad === 1 ? "" : "s"}`}
+            {estadoFiltros.agruparPorMes ? " Agrupados por mes." : ""}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -207,9 +222,11 @@ export function RetirosView({
               valor: r.valor,
               saleDe: r.saleDe,
               nota: r.nota,
+              anotadoPor: r.anotadoPor,
             }))}
             agruparPorMes={estadoFiltros.agruparPorMes}
           />
+          <Paginacion {...paginacion} />
         </CardContent>
       </Card>
 

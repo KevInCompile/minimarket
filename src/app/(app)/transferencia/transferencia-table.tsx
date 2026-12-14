@@ -1,117 +1,101 @@
 "use client";
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card, CardContent } from "@/components/ui/card";
+import { useState } from "react";
+import { ArrowDownLeft } from "lucide-react";
 import { formatCOP } from "@/lib/format";
-import { formatShortDate } from "@/lib/format";
-import { diaSemana } from "@/lib/dates";
 import { TransferenciaRow } from "./transferencia-row";
 
-type TransferenciaView = { id: string; fecha: string; total: number };
+type TransferenciaView = {
+  id: string;
+  fecha: string;
+  total: number;
+  anotadoPor: string;
+};
+
+const MESES = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+] as const;
 
 /**
- * Tabla inline editable de Transferencia por día.
- * En mobile cada día se renderiza como una card apilada con el form.
+ * Lista de transferencias recibidas, un renglón por día con plata.
+ * El día se corrige al tocarlo. Un día nuevo entra por «Anotar transferencia».
  */
 export function TransferenciaTable({
   entries,
-  desde,
-  hasta,
 }: {
   entries: TransferenciaView[];
-  desde: string;
-  hasta: string;
+  desde?: string;
+  hasta?: string;
 }) {
-  const dias: string[] = [];
-  const start = new Date(desde);
-  const end = new Date(hasta);
-  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-    dias.push(new Date(d).toISOString().slice(0, 10));
-  }
-  dias.reverse();
+  const recibidas = entries
+    .filter((e) => e.total > 0)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const [abierta, setAbierta] = useState<string | null>(null);
 
-  const byFecha = new Map(entries.map((e) => [e.fecha.slice(0, 10), e]));
+  if (recibidas.length === 0) {
+    return (
+      <section className="rounded-xl border border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
+        Todavía no hay transferencias en este periodo.
+      </section>
+    );
+  }
 
   return (
-    <>
-      {/* Desktop: tabla */}
-      <div className="hidden md:block overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Día</TableHead>
-              <TableHead>Fecha</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {dias.map((d) => {
-              const entry = byFecha.get(d);
-              return (
-                <TableRow key={d}>
-                  <TableCell className="text-sm">{diaSemana(new Date(d))}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {formatShortDate(new Date(d))}
-                  </TableCell>
-                  <TableCell>
-                    <TransferenciaRow fecha={d} initialTotal={entry?.total ?? 0} />
-                    {entry && entry.total > 0 && (
-                      <div className="text-xs text-muted-foreground mt-1 tabular-nums">
-                        guardado: {formatCOP(entry.total)}
-                      </div>
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Mobile: cards */}
-      <div className="md:hidden space-y-3">
-        {dias.map((d) => {
-          const entry = byFecha.get(d);
+    <section className="rounded-xl border border-border bg-card">
+      <header className="border-b border-border px-5 py-4">
+        <h2 className="text-sm font-semibold">Transferencias recibidas</h2>
+        <p className="text-xs text-muted-foreground">
+          {recibidas.length} día{recibidas.length === 1 ? "" : "s"}
+        </p>
+      </header>
+      <ul className="divide-y divide-border px-3">
+        {recibidas.map((entry) => {
+          const fecha = entry.fecha.slice(0, 10);
+          const abiertaEsta = abierta === fecha;
           return (
-            <Card key={d}>
-              <CardContent className="p-4 space-y-2">
-                <div className="flex justify-between items-baseline">
-                  <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Día
+            <li key={entry.id}>
+              <button
+                type="button"
+                onClick={() => setAbierta(abiertaEsta ? null : fecha)}
+                aria-expanded={abiertaEsta}
+                className="flex w-full items-center gap-3 px-2 py-4 text-left"
+              >
+                <ArrowDownLeft className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm">{etiquetaDia(fecha)}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Anotó {entry.anotadoPor}
                   </span>
-                  <span className="text-sm">{diaSemana(new Date(d))}</span>
+                </span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {formatCOP(entry.total)}
+                </span>
+              </button>
+              {abiertaEsta ? (
+                <div className="px-2 pb-4">
+                  <TransferenciaRow fecha={fecha} initialTotal={entry.total} />
                 </div>
-                <div className="flex justify-between items-baseline">
-                  <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Fecha
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {formatShortDate(new Date(d))}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs uppercase tracking-wide text-muted-foreground block mb-2">
-                    Total recibido
-                  </span>
-                  <TransferenciaRow fecha={d} initialTotal={entry?.total ?? 0} />
-                </div>
-                {entry && entry.total > 0 && (
-                  <div className="text-xs text-muted-foreground tabular-nums">
-                    guardado: {formatCOP(entry.total)}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+              ) : null}
+            </li>
           );
         })}
-      </div>
-    </>
+      </ul>
+    </section>
   );
+}
+
+function etiquetaDia(iso: string): string {
+  const fecha = new Date(`${iso}T00:00:00.000Z`);
+  return `${fecha.getUTCDate()} ${MESES[fecha.getUTCMonth()]} ${fecha.getUTCFullYear()}`;
 }
