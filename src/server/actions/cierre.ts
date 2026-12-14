@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { fromISODate, toISODate, startOfDayUTC } from "@/lib/dates";
 import { requireValidUser, requireAdmin, requireTiendaId } from "@/lib/auth-guard";
 import { okState, errState, type ActionState } from "./_state";
+import { requirePuedeEscribir } from "@/server/suscripcion-guard";
 
 export type CierreState = ActionState;
 
@@ -36,6 +37,7 @@ export async function guardarCierreAction(
     requireValidUser(),
     requireTiendaId(),
   ]);
+  await requirePuedeEscribir(tiendaId);
 
   const raw = {
     fecha: formData.get("fecha")?.toString() ?? "",
@@ -101,6 +103,7 @@ export async function crearCierreVacioAction(
     requireValidUser(),
     requireTiendaId(),
   ]);
+  await requirePuedeEscribir(tiendaId);
 
   const parsed = fechaSchema.safeParse({
     fecha: formData.get("fecha")?.toString() ?? "",
@@ -141,6 +144,7 @@ export async function crearCierreVacioAction(
 export async function eliminarCierreAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
   const parsed = fechaSchema.safeParse({
     fecha: formData.get("fecha")?.toString() ?? "",
   });

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireTiendaId } from "@/lib/auth-guard";
 import { okState, errState, type ActionState } from "./_state";
+import { requirePuedeEscribir } from "@/server/suscripcion-guard";
 
 export type ProveedorState = ActionState;
 
@@ -13,6 +14,7 @@ export async function crearProveedorAction(
 ): Promise<ProveedorState> {
   await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
   const nombre = formData.get("nombre")?.toString().trim() ?? "";
   if (!nombre) return errState("Nombre requerido.");
 
@@ -30,6 +32,7 @@ export async function crearProveedorAction(
 export async function toggleProveedorAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
   const id = formData.get("id")?.toString();
   if (!id) return;
   const p = await prisma.proveedor.findUnique({ where: { id } });

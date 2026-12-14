@@ -6,6 +6,7 @@ import { fromISODate } from "@/lib/dates";
 import { requireAdmin, requireTiendaId } from "@/lib/auth-guard";
 import { snapshotEsDeEstaTienda } from "@/lib/tenant";
 import { okState, errState, type ActionState } from "./_state";
+import { requirePuedeEscribir } from "@/server/suscripcion-guard";
 import type { TipoRetiro, SaleDe } from "@prisma/client";
 
 export type RetiroState = ActionState;
@@ -18,6 +19,7 @@ export async function crearRetiroAction(
     requireAdmin(),
     requireTiendaId(),
   ]);
+  await requirePuedeEscribir(tiendaId);
 
   const fechaStr = formData.get("fecha")?.toString() ?? "";
   const tipo = formData.get("tipo")?.toString() ?? "";
@@ -78,6 +80,7 @@ export async function eliminarRetiroAction(
 ): Promise<RetiroState & { snapshot?: RetiroSnapshot }> {
   await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
   const id = formData.get("id")?.toString();
   if (!id) return errState("ID requerido.");
 
@@ -115,6 +118,7 @@ export async function restaurarRetiroAction(
 ): Promise<RetiroState> {
   const user = await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
 
   // El snapshot viene del cliente (via el boton "Deshacer"), asi que su
   // tiendaId no es confiable: se valida contra la sesion y se escribe

@@ -7,6 +7,7 @@ import { fromISODate } from "@/lib/dates";
 import { requireValidUser, requireAdmin, requireTiendaId } from "@/lib/auth-guard";
 import { snapshotEsDeEstaTienda } from "@/lib/tenant";
 import { okState, errState, type ActionState } from "./_state";
+import { requirePuedeEscribir } from "@/server/suscripcion-guard";
 
 export type GastoState = ActionState;
 
@@ -139,6 +140,7 @@ export async function crearGastoAction(
     requireValidUser(),
     requireTiendaId(),
   ]);
+  await requirePuedeEscribir(tiendaId);
 
   const parseo = parsearFilasGasto(formData);
   if (!parseo.ok) return errState(parseo.error);
@@ -195,6 +197,7 @@ export async function eliminarGastoAction(
 ): Promise<GastoState & { snapshot?: GastoSnapshot }> {
   await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
   const id = formData.get("id")?.toString();
   if (!id) return errState("ID requerido.");
 
@@ -235,6 +238,7 @@ export async function restaurarGastoAction(
 ): Promise<GastoState> {
   const user = await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
 
   // El snapshot viene del cliente (via el boton "Deshacer"), asi que su
   // tiendaId no es confiable: se valida contra la sesion y se escribe

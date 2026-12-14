@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { fromISODate } from "@/lib/dates";
 import { requireValidUser, requireTiendaId } from "@/lib/auth-guard";
 import { okState, errState, type ActionState } from "./_state";
+import { requirePuedeEscribir } from "@/server/suscripcion-guard";
 
 export type TransferenciaState = ActionState;
 
@@ -16,6 +17,7 @@ export async function guardarTransferenciaAction(
     requireValidUser(),
     requireTiendaId(),
   ]);
+  await requirePuedeEscribir(tiendaId);
 
   const fechaStr = formData.get("fecha")?.toString() ?? "";
   const totalStr = formData.get("total")?.toString() ?? "0";

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { toISODate } from "@/lib/dates";
+import { requirePuedeEscribir } from "@/server/suscripcion-guard";
 import {
   aplicarRespuestas,
   normalizaLectura,
@@ -30,6 +31,10 @@ export async function crearBorradorDesdeImagen(args: {
   chatId?: string | null;
   hoy?: Date;
 }): Promise<BorradorConLineas> {
+  // El webhook de Telegram llega acá sin sesión y está fuera del matcher del
+  // proxy: este es el único lugar donde se le puede exigir la suscripción.
+  await requirePuedeEscribir(args.tiendaId);
+
   const hoy = args.hoy ?? new Date();
   const lector = lectorActivo();
 
@@ -119,6 +124,10 @@ export async function confirmarBorrador(args: {
   tiendaId: string;
   userId: string;
 }): Promise<ResultadoConfirmacion> {
+  // Confirmar es lo que crea los movimientos de verdad: el candado va antes
+  // de tocar nada, no después de leer el borrador.
+  await requirePuedeEscribir(args.tiendaId);
+
   const borrador = await borradorDeLaTienda(args.borradorId, args.tiendaId);
   if (!borrador) return { ok: false, errores: ["No se encontró el borrador."] };
   if (borrador.estado === "CONFIRMADO") {

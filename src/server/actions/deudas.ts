@@ -6,6 +6,7 @@ import { requireAdmin, requireTiendaId } from "@/lib/auth-guard";
 import { validaDeuda } from "@/lib/deudas";
 import { startOfDayUTC } from "@/lib/dates";
 import { okState, errState, type ActionState } from "./_state";
+import { requirePuedeEscribir } from "@/server/suscripcion-guard";
 
 export type DeudaState = ActionState;
 
@@ -25,6 +26,7 @@ export async function crearDeudaAction(
 ): Promise<DeudaState> {
   const user = await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
 
   const parsed = validaDeuda(
     {
@@ -65,6 +67,7 @@ export async function alternarPagoDeudaAction(
 ): Promise<void> {
   await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
 
   const id = formData.get("id")?.toString();
   if (!id) return;
@@ -90,6 +93,7 @@ export async function eliminarDeudaAction(
 ): Promise<void> {
   await requireAdmin();
   const tiendaId = await requireTiendaId();
+  await requirePuedeEscribir(tiendaId);
 
   const id = formData.get("id")?.toString();
   if (!id) return;
