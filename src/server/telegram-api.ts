@@ -31,18 +31,28 @@ async function llamar<T>(metodo: string, cuerpo: unknown): Promise<T> {
 
 export type BotonInline = { texto: string; data: string };
 
+/**
+ * Normaliza los botones a filas.
+ *
+ * Acepta una fila suelta (como se usaba) o varias: siete motivos de retiro en
+ * una sola fila quedan ilegibles en un teléfono. Está aparte para poder
+ * probarla sin red, porque de esta forma depende que el bot siga contestando.
+ */
+export function filasDeBotones(
+  botones?: BotonInline[] | BotonInline[][],
+): BotonInline[][] {
+  if (!botones?.length) return [];
+  return Array.isArray(botones[0])
+    ? (botones as BotonInline[][])
+    : [botones as BotonInline[]];
+}
+
 export async function enviarMensaje(
   chatId: string,
   texto: string,
   botones?: BotonInline[] | BotonInline[][],
 ): Promise<void> {
-  // Acepta una fila suelta o varias: siete motivos de retiro en una sola fila
-  // quedan ilegibles en un teléfono.
-  const filas: BotonInline[][] = !botones?.length
-    ? []
-    : Array.isArray(botones[0])
-      ? (botones as BotonInline[][])
-      : [botones as BotonInline[]];
+  const filas = filasDeBotones(botones);
 
   await llamar("sendMessage", {
     chat_id: chatId,
