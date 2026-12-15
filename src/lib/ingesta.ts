@@ -818,3 +818,95 @@ export function aplicarCampo(
   copia[indice] = siguiente;
   return { ok: true, lineas: copia };
 }
+
+// ---------------------------------------------------------------------------
+// La próxima duda
+//
+// `faltantesDeLinea` dice qué falta en palabras, para escribirlo en un
+// mensaje. Acá se dice lo mismo en campos, que es lo que necesita un botón.
+// Un test fija que las dos vean exactamente lo mismo: si una pregunta un dato
+// que la otra no exige, el bot termina pidiendo algo que la validación no
+// necesita, o cargando algo que rebota al confirmar.
+// ---------------------------------------------------------------------------
+
+/** La duda abierta: qué línea y qué campo se está esperando. */
+export type Duda = { linea: number; campo: CampoCorregible };
+
+/** Qué campos le faltan a una línea para poder cargarse. */
+export function camposFaltantes(linea: LineaNormalizada): CampoCorregible[] {
+  const faltan: CampoCorregible[] = [];
+  if (!linea.fecha) faltan.push("fecha");
+  if (linea.valor === null || linea.valor <= 0) faltan.push("valor");
+
+  if (linea.tipo === "GASTO") {
+    if (!linea.descripcion.trim()) faltan.push("descripcion");
+    if (!linea.pagadoCon) faltan.push("pagadoCon");
+  }
+  if (linea.tipo === "RETIRO") {
+    if (!linea.descripcion.trim()) faltan.push("descripcion");
+    if (!linea.saleDe) faltan.push("saleDe");
+  }
+  if (linea.tipo === "CIERRE" && linea.efectivoGuardado == null) {
+    faltan.push("efectivoGuardado");
+  }
+  return faltan;
+}
+
+/**
+ * La primera duda que queda por resolver, o `null` si no falta nada.
+ *
+ * Una por vez, a propósito: el bot pregunta una cosa, el tendero la responde
+ * y recién entonces aparece la siguiente. Antes se le volcaban todas juntas
+ * en un mensaje y había que acertar un formato para contestarlas.
+ *
+ * Las líneas excluidas no generan dudas: si no va a entrar a la caja, no
+ * importa lo que le falte.
+ */
+export function proximaDuda(lineas: LineaNormalizada[]): Duda | null {
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i];
+    if (!linea.incluir) continue;
+    const falta = camposFaltantes(linea)[0];
+    if (falta) return { linea: i + 1, campo: falta };
+  }
+  return null;
+}
+
+/** La pregunta, corta y en español neutro, tal como la lee el tendero. */
+export function textoDeDuda(linea: LineaNormalizada, campo: CampoCorregible): string {
+  const que = linea.descripcion.trim() || ETIQUETA_TIPO_LINEA[linea.tipo];
+  const encabezado = `Línea ${linea.orden} · ${que}`;
+
+  switch (campo) {
+    case "valor":
+      return `${encabezado}\n¿De cuánto es?`;
+    case "fecha":
+      return `${encabezado}\n¿De qué día es?`;
+    case "descripcion":
+      return linea.tipo === "GASTO"
+        ? `${encabezado}\n¿A quién se le compró?`
+        : `${encabezado}\n¿De qué se trata?`;
+    case "pagadoCon":
+      return `${encabezado}\n¿Con qué se pagó?`;
+    case "saleDe":
+      return `${encabezado}\n¿De dónde sale la plata?`;
+    case "tipoRetiro":
+      return `${encabezado}\n¿Qué clase de retiro es?`;
+    case "cajaApertura":
+      return `${encabezado}\n¿Con cuánto abrió la caja?`;
+    case "efectivoGuardado":
+      return `${encabezado}\n¿Cuánto efectivo guardó?`;
+    case "tipo":
+      return `${encabezado}\n¿Qué es?`;
+    case "incluir":
+      return `${encabezado}\n¿Lo incluimos?`;
+  }
+}
+
+/** Cómo se nombra una línea que todavía no tiene descripción. */
+const ETIQUETA_TIPO_LINEA: Record<string, string> = {
+  GASTO: "Gasto",
+  RETIRO: "Retiro",
+  TRANSFERENCIA: "Transferencia",
+  CIERRE: "Cierre",
+};

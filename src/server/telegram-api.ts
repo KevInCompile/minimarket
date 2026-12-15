@@ -34,16 +34,24 @@ export type BotonInline = { texto: string; data: string };
 export async function enviarMensaje(
   chatId: string,
   texto: string,
-  botones?: BotonInline[],
+  botones?: BotonInline[] | BotonInline[][],
 ): Promise<void> {
+  // Acepta una fila suelta o varias: siete motivos de retiro en una sola fila
+  // quedan ilegibles en un teléfono.
+  const filas: BotonInline[][] = !botones?.length
+    ? []
+    : Array.isArray(botones[0])
+      ? (botones as BotonInline[][])
+      : [botones as BotonInline[]];
+
   await llamar("sendMessage", {
     chat_id: chatId,
     text: texto,
-    reply_markup: botones?.length
+    reply_markup: filas.length
       ? {
-          inline_keyboard: [
-            botones.map((b) => ({ text: b.texto, callback_data: b.data })),
-          ],
+          inline_keyboard: filas.map((fila) =>
+            fila.map((b) => ({ text: b.texto, callback_data: b.data })),
+          ),
         }
       : undefined,
   });
