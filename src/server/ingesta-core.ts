@@ -524,18 +524,70 @@ export async function borradoresPendientesDelChat(args: {
   }));
 }
 
-/** Deja anotado a qué se le está respondiendo, o lo limpia con `null`. */
+/**
+ * El borrador de este chat que tiene una duda abierta.
+ *
+ * Es el que recibe un texto suelto. Antes el texto iba al borrador más nuevo,
+ * que no es lo mismo: con `/borradores` se puede abrir uno viejo y dejarle la
+ * duda, y entonces lo que el tendero escribía terminaba cambiando otro
+ * borrador sin que nadie lo notara.
+ */
+export async function borradorConDudaAbierta(args: {
+  chatId: string;
+  tiendaId: string;
+}): Promise<BorradorDeChat | null> {
+  const b = await prisma.ingestaBorrador.findFirst({
+    where: {
+      chatId: args.chatId,
+      tiendaId: args.tiendaId,
+      estado: { in: ["PENDIENTE", "NECESITA_DATOS"] },
+      lineaActiva: { not: null },
+      campoActivo: { not: null },
+    },
+    orderBy: { updatedAt: "desc" },
+    include: { lineas: { orderBy: { orden: "asc" } } },
+  });
+  if (!b) return null;
+  return {
+    id: b.id,
+    lineas: b.lineas.map(lineaANormalizada),
+    lineaActiva: b.lineaActiva,
+    campoActivo: (b.campoActivo as CampoCorregible | null) ?? null,
+  };
+}
+
+/**
+ * Deja anotado a qué se le está respondiendo, o lo limpia con `null`.
+ *
+ * Al fijar una duda se borra la de los demás borradores del chat: así hay una
+ * sola abierta por vez y un texto suelto no puede caer en el borrador
+ * equivocado. Hace falta el chat para poder limpiarlos.
+ */
 export async function fijarDuda(args: {
   borradorId: string;
   tiendaId: string;
+  chatId?: string | null;
   duda: { linea: number; campo: CampoCorregible } | null;
 }): Promise<void> {
-  await prisma.ingestaBorrador.updateMany({
-    where: { id: args.borradorId, tiendaId: args.tiendaId },
-    data: {
-      lineaActiva: args.duda?.linea ?? null,
-      campoActivo: args.duda?.campo ?? null,
-    },
+  await prisma.$transaction(async (tx) => {
+    if (args.duda && args.chatId) {
+      await tx.ingestaBorrador.updateMany({
+        where: {
+          chatId: args.chatId,
+          tiendaId: args.tiendaId,
+          id: { not: args.borradorId },
+          lineaActiva: { not: null },
+        },
+        data: { lineaActiva: null, campoActivo: null },
+      });
+    }
+    await tx.ingestaBorrador.updateMany({
+      where: { id: args.borradorId, tiendaId: args.tiendaId },
+      data: {
+        lineaActiva: args.duda?.linea ?? null,
+        campoActivo: args.duda?.campo ?? null,
+      },
+    });
   });
 }
 

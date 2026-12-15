@@ -18,6 +18,7 @@ import {
   textoDeUpdate,
 } from "@/lib/telegram";
 import {
+  borradorConDudaAbierta,
   borradorDeChat,
   borradoresPendientesDelChat,
   confirmarBorrador,
@@ -156,7 +157,7 @@ async function seguirConversacion(
   const duda = proximaDuda(borrador.lineas);
 
   if (!duda) {
-    await fijarDuda({ borradorId: borrador.id, tiendaId, duda: null });
+    await fijarDuda({ borradorId: borrador.id, tiendaId, chatId, duda: null });
     await enviarMensaje(
       chatId,
       "Está listo. ¿Lo cargo a la caja?",
@@ -165,7 +166,7 @@ async function seguirConversacion(
     return;
   }
 
-  await fijarDuda({ borradorId: borrador.id, tiendaId, duda });
+  await fijarDuda({ borradorId: borrador.id, tiendaId, chatId, duda });
   const paso = pasoDeDuda(borrador.id, borrador.lineas[duda.linea - 1], duda);
   await enviarMensaje(chatId, paso.texto, paso.botones);
 }
@@ -243,6 +244,7 @@ async function manejarCallback(update: {
       await fijarDuda({
         borradorId,
         tiendaId: vinculo.tiendaId,
+        chatId,
         duda: { linea: accionLeida.linea, campo: accionLeida.campo },
       });
       const paso = pasoDeDuda(borradorId, linea, {
@@ -357,29 +359,30 @@ async function manejarTexto(
   chatId: string,
   texto: string,
 ): Promise<void> {
-  const pendientes = await borradoresPendientesDelChat({
+  // El texto va al borrador que tiene la duda abierta, no al más nuevo: con
+  // /borradores se puede estar corrigiendo uno viejo, y mandarlo al más
+  // nuevo cambiaría un borrador que el tendero no está mirando.
+  const borrador = await borradorConDudaAbierta({
     chatId,
     tiendaId: vinculo.tiendaId,
   });
-  if (pendientes.length === 0) {
+
+  if (!borrador || borrador.lineaActiva == null || !borrador.campoActivo) {
+    const pendientes = await borradoresPendientesDelChat({
+      chatId,
+      tiendaId: vinculo.tiendaId,
+    });
+    if (pendientes.length === 0) {
+      await enviarMensaje(
+        chatId,
+        "Envíeme la foto del día: la planilla, el cierre, una factura o un recibo.",
+      );
+      return;
+    }
     await enviarMensaje(
       chatId,
-      "Envíeme la foto del día: la planilla, el cierre, una factura o un recibo.",
-    );
-    return;
-  }
-
-  const borrador = await borradorDeChat({
-    borradorId: pendientes[0].id,
-    tiendaId: vinculo.tiendaId,
-  });
-  if (!borrador) return;
-
-  if (borrador.lineaActiva == null || !borrador.campoActivo) {
-    await enviarMensaje(
-      chatId,
-      "¿Qué quiere hacer con el borrador?",
-      botonesDeCierre(borrador.id),
+      "No le estaba preguntando nada. ¿Qué quiere hacer?",
+      botonesDeCierre(pendientes[0].id),
     );
     return;
   }
