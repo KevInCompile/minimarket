@@ -36,6 +36,7 @@ export type ComandoTelegram =
   | { tipo: "ayuda" }
   | { tipo: "vincular"; codigo: string }
   | { tipo: "foto" }
+  | { tipo: "borradores" }
   | { tipo: "desconocido"; texto: string };
 
 export function parseComandoTelegram(texto: unknown): ComandoTelegram {
@@ -45,6 +46,7 @@ export function parseComandoTelegram(texto: unknown): ComandoTelegram {
   const limpio = texto.trim();
 
   if (/^\/(start|ayuda|help)\b/i.test(limpio)) return { tipo: "ayuda" };
+  if (/^\/borradores\b/i.test(limpio)) return { tipo: "borradores" };
 
   const conComando = limpio.match(/^\/vincular\s+(.+)$/i);
   const candidato = normalizaCodigo(conComando ? conComando[1] : limpio);

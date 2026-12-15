@@ -10,6 +10,8 @@ import {
   type LecturaCruda,
   type LineaConfirmable,
   type LineaNormalizada,
+  aplicarCampo,
+  type CampoCorregible,
 } from "@/lib/ingesta";
 import { cajaAperturaPorDefecto, cierreConfirmadoDesdeLinea } from "@/lib/cierre";
 import { lectorActivo } from "@/lib/vision";
@@ -465,4 +467,145 @@ export async function editarLinea(args: {
   });
 
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// Diálogo del chat: una duda por vez
+//
+// El camino viejo (`responderBorradorDelChat`) interpretaba un texto suelto y
+// adivinaba a qué línea iba. Estas funciones trabajan con un borrador y un
+// campo ya elegidos desde un botón, así que no hay nada que adivinar.
+// ---------------------------------------------------------------------------
+
+export type BorradorDeChat = {
+  id: string;
+  lineas: LineaNormalizada[];
+  lineaActiva: number | null;
+  campoActivo: CampoCorregible | null;
+};
+
+/** Trae un borrador del chat con su cursor, sin confiar en el id del cliente. */
+export async function borradorDeChat(args: {
+  borradorId: string;
+  tiendaId: string;
+}): Promise<BorradorDeChat | null> {
+  const b = await prisma.ingestaBorrador.findFirst({
+    where: { id: args.borradorId, tiendaId: args.tiendaId },
+    include: { lineas: { orderBy: { orden: "asc" } } },
+  });
+  if (!b) return null;
+  return {
+    id: b.id,
+    lineas: b.lineas.map(lineaANormalizada),
+    lineaActiva: b.lineaActiva,
+    campoActivo: (b.campoActivo as CampoCorregible | null) ?? null,
+  };
+}
+
+/** Los borradores sin confirmar de este chat, del más nuevo al más viejo. */
+export async function borradoresPendientesDelChat(args: {
+  chatId: string;
+  tiendaId: string;
+}): Promise<{ id: string; cuando: Date; lineas: number }[]> {
+  const filas = await prisma.ingestaBorrador.findMany({
+    where: {
+      chatId: args.chatId,
+      tiendaId: args.tiendaId,
+      estado: { in: ["PENDIENTE", "NECESITA_DATOS"] },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: { id: true, createdAt: true, _count: { select: { lineas: true } } },
+  });
+  return filas.map((f) => ({
+    id: f.id,
+    cuando: f.createdAt,
+    lineas: f._count.lineas,
+  }));
+}
+
+/** Deja anotado a qué se le está respondiendo, o lo limpia con `null`. */
+export async function fijarDuda(args: {
+  borradorId: string;
+  tiendaId: string;
+  duda: { linea: number; campo: CampoCorregible } | null;
+}): Promise<void> {
+  await prisma.ingestaBorrador.updateMany({
+    where: { id: args.borradorId, tiendaId: args.tiendaId },
+    data: {
+      lineaActiva: args.duda?.linea ?? null,
+      campoActivo: args.duda?.campo ?? null,
+    },
+  });
+}
+
+/**
+ * Corrige un campo de una línea del borrador.
+ *
+ * Nota para cuando se integre la suscripción (rama feat/planes-de-pago):
+ * corregir un borrador es trabajar, así que esta función tiene que pasar por
+ * `requirePuedeEscribir(tiendaId)` como el resto de las escrituras. Acá
+ * todavía no existe ese candado.
+ */
+export async function corregirCampoDelBorrador(args: {
+  borradorId: string;
+  tiendaId: string;
+  linea: number;
+  campo: CampoCorregible;
+  dato: string;
+  hoy?: Date;
+}): Promise<{ ok: true; borrador: BorradorDeChat } | { ok: false; error: string }> {
+  const borrador = await prisma.ingestaBorrador.findFirst({
+    where: { id: args.borradorId, tiendaId: args.tiendaId },
+    include: { lineas: { orderBy: { orden: "asc" } } },
+  });
+  if (!borrador) return { ok: false, error: "No encontré ese borrador." };
+  if (borrador.estado === "CONFIRMADO") {
+    return { ok: false, error: "Ese borrador ya fue cargado." };
+  }
+
+  const lineas = borrador.lineas.map(lineaANormalizada);
+  const r = aplicarCampo(lineas, args.linea, args.campo, args.dato, args.hoy ?? new Date());
+  if (!r.ok) return r;
+
+  const original = borrador.lineas[args.linea - 1];
+  const corregida = r.lineas[args.linea - 1];
+
+  await prisma.$transaction(async (tx) => {
+    await tx.ingestaLinea.update({
+      where: { id: original.id },
+      data: {
+        tipo: corregida.tipo,
+        fecha: corregida.fecha,
+        descripcion: corregida.descripcion,
+        valor: corregida.valor,
+        cajaApertura: corregida.cajaApertura,
+        efectivoGuardado: corregida.efectivoGuardado,
+        pagadoCon: corregida.pagadoCon,
+        saleDe: corregida.saleDe,
+        tipoRetiro: corregida.tipoRetiro,
+        incluir: corregida.incluir,
+      },
+    });
+    // El cursor se limpia acá: la duda que estaba abierta quedó resuelta.
+    await tx.ingestaBorrador.update({
+      where: { id: borrador.id },
+      data: {
+        lineaActiva: null,
+        campoActivo: null,
+        respuestas: { push: `${args.campo}=${args.dato}`.slice(0, 200) },
+        estado: "PENDIENTE",
+      },
+    });
+  });
+
+  return {
+    ok: true,
+    borrador: {
+      id: borrador.id,
+      lineas: r.lineas,
+      lineaActiva: null,
+      campoActivo: null,
+    },
+  };
 }

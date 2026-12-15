@@ -47,16 +47,68 @@ export function filasDeBotones(
     : [botones as BotonInline[]];
 }
 
+/**
+ * Telegram rechaza un mensaje de más de 4.096 caracteres.
+ *
+ * El bot mandaba todo de una: una foto con muchos renglones podía fallar
+ * entera y el tendero no recibía nada. Se parte por renglones para no cortar
+ * una palabra al medio.
+ */
+export const LIMITE_TELEGRAM = 4096;
+
+export function partirMensaje(texto: string, limite = LIMITE_TELEGRAM): string[] {
+  if (texto.length <= limite) return [texto];
+
+  const partes: string[] = [];
+  let actual = "";
+  for (const renglon of texto.split("\n")) {
+    const candidato = actual ? `${actual}\n${renglon}` : renglon;
+    if (candidato.length <= limite) {
+      actual = candidato;
+      continue;
+    }
+    if (actual) partes.push(actual);
+    // Un solo renglón más largo que el límite se corta a lo bruto: es la
+    // única forma de que entre.
+    if (renglon.length > limite) {
+      for (let i = 0; i < renglon.length; i += limite) {
+        partes.push(renglon.slice(i, i + limite));
+      }
+      actual = "";
+    } else {
+      actual = renglon;
+    }
+  }
+  if (actual) partes.push(actual);
+  return partes;
+}
+
+/** Registra los comandos del bot para que Telegram los ofrezca en su menú. */
+export async function registrarComandos(): Promise<void> {
+  await llamar("setMyCommands", {
+    commands: [
+      { command: "ayuda", description: "Cómo usar el bot" },
+      { command: "borradores", description: "Ver las fotos sin confirmar" },
+    ],
+  });
+}
+
 export async function enviarMensaje(
   chatId: string,
   texto: string,
   botones?: BotonInline[] | BotonInline[][],
 ): Promise<void> {
   const filas = filasDeBotones(botones);
+  const partes = partirMensaje(texto);
+
+  // Los botones van con la última parte, que es donde queda la decisión.
+  for (const parte of partes.slice(0, -1)) {
+    await llamar("sendMessage", { chat_id: chatId, text: parte });
+  }
 
   await llamar("sendMessage", {
     chat_id: chatId,
-    text: texto,
+    text: partes[partes.length - 1],
     reply_markup: filas.length
       ? {
           inline_keyboard: filas.map((fila) =>
