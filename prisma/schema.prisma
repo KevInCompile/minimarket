@@ -268,6 +268,19 @@ model IngestaBorrador {
   chatId     String?
   error      String?
 
+  /// A qué línea le está respondiendo el chat ahora mismo (1 es la primera).
+  ///
+  /// Sin esto el bot adivinaba: tomaba el borrador pendiente más nuevo y
+  /// exigía que el tendero escribiera el número de línea en cada respuesta.
+  /// Null cuando no hay ninguna duda abierta.
+  lineaActiva Int?
+
+  /// Qué campo de esa línea se está esperando (`valor`, `fecha`, …).
+  ///
+  /// Lo fija el botón que el tendero toca, así que el dato que llegue después
+  /// no hay que interpretarlo: ya se sabe a dónde va.
+  campoActivo String?
+
   tiendaId     String
   tienda       Tienda    @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
   userId       String
