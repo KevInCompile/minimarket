@@ -23,6 +23,7 @@ import {
   Truck,
   Users,
   Settings,
+  CreditCard,
   type LucideIcon,
 } from "lucide-react";
 
@@ -129,6 +130,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Users,
         adminOnly: true,
         enMas: true,
+      },
+      {
+        href: "/suscripcion",
+        label: "Suscripción",
+        icon: CreditCard,
+        adminOnly: true,
+        enMas: true,
+        keywords: ["suscripcion", "plan", "pago", "cobro", "factura"],
       },
       {
         href: "/configuracion",

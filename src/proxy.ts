@@ -19,6 +19,7 @@ const ADMIN_ONLY_PREFIXES = [
   "/deudas",
   "/usuarios",
   "/configuracion",
+  "/suscripcion",
 ];
 
 const PUBLIC_PATHS = ["/login", "/forbidden", "/registro"];
