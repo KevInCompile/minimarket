@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Newsreader } from "next/font/google";
+import { Inter, Manrope, Newsreader } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -13,6 +13,16 @@ import "./globals.css";
 
 const inter = Inter({
   variable: "--font-ui",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+/**
+ * Fuente de los montos, como en la maqueta: Manrope, con cifras tabulares y
+ * tracking cerrado. Inter sigue llevando el texto de la interfaz.
+ */
+const manrope = Manrope({
+  variable: "--font-num",
   subsets: ["latin"],
   display: "swap",
 });
@@ -56,7 +66,7 @@ export default function RootLayout({
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${inter.variable} ${newsreader.variable} h-full antialiased`}
+      className={`${inter.variable} ${manrope.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider>

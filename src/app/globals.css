@@ -10,7 +10,7 @@
   --font-sans: var(--font-ui), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-heading: var(--font-display), serif;
-  --font-numeric: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-numeric: var(--font-num), var(--font-ui), ui-sans-serif, sans-serif;
   --color-ink: var(--ink-surface);
   --color-ink-foreground: var(--ink-text);
   --color-ink-muted: var(--ink-muted);
@@ -397,7 +397,9 @@
 
   .font-numeric {
     font-variant-numeric: tabular-nums lining-nums;
-    font-feature-settings: "tnum" 1, "zero" 1, "cv01" 1;
+    font-feature-settings: "tnum" 1, "zero" 1;
+    /* La maqueta cierra el tracking de los montos. */
+    letter-spacing: -0.6px;
   }
   :where(a, summary):focus-visible {
     outline: 2px solid var(--ring);

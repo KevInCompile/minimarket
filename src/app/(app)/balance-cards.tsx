@@ -41,7 +41,7 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
       valor: formatCOP(bg.efectivoGuardadoPeriodo),
       detalle: "Separado de la caja disponible",
       icon: Wallet,
-      chip: "bg-accent text-info",
+      chip: "bg-success-soft text-primary",
     },
     {
       titulo: "Gastos del periodo",
@@ -49,7 +49,7 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
       tendencia: t.gastos,
       subeEsBueno: false,
       icon: Receipt,
-      chip: "bg-danger-soft text-danger",
+      chip: "bg-danger-soft text-outgoing",
     },
     {
       titulo: "Transferencia recibida",
@@ -57,14 +57,21 @@ function tarjetas(bg: BalanceGeneral, t: TendenciasFlujos): Tarjeta[] {
       tendencia: t.transferenciaRecibido,
       subeEsBueno: true,
       icon: ArrowDownRight,
-      chip: "bg-mark-soft text-mark",
+      chip: "bg-success-soft text-primary",
     },
   ];
 }
 
 export function BalanceHero({ bg }: { bg: BalanceGeneral }) {
   return (
-    <section className="h-full rounded-xl border border-hero-line bg-hero px-5 py-5 text-hero-foreground sm:px-7 sm:py-6">
+    <section className="relative h-full overflow-hidden rounded-xl bg-hero px-5 py-5 text-hero-foreground sm:px-7 sm:py-6">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-1 -bottom-6 font-heading text-[200px] leading-[1.1] font-extrabold text-hero-foreground opacity-[0.035] select-none"
+        style={{ transform: "rotate(-10deg)" }}
+      >
+        M
+      </span>
       <div className="relative z-10 flex items-start justify-between gap-3">
         <p className="flex items-center gap-2.5 text-xs text-hero-muted">
           <Banknote className="size-4" />
@@ -122,7 +129,7 @@ export function BalanceCards({
       {tarjetas(bg, tendencias).map((t) => (
         <article
           key={t.titulo}
-          className="flex flex-col rounded-xl border border-border bg-card p-4"
+          className="flex flex-col rounded-lg border border-border bg-card p-5 shadow-[var(--shadow-panel)]"
         >
           <div className="flex items-start justify-between gap-2">
             <span className="text-sm text-muted-foreground">{t.titulo}</span>
