@@ -21,6 +21,7 @@
   --color-hero-muted: var(--hero-muted);
   --color-hero-line: var(--hero-line);
   --color-hero-accent: var(--hero-accent);
+  --color-outgoing: var(--outgoing);
   --color-blue-50: var(--blue-50);
   --color-blue-100: var(--blue-100);
   --color-blue-200: var(--blue-200);
@@ -133,13 +134,18 @@
     estaban escritos a mano: acá quedan como tokens y allá se pueden tomar
     de acá.
   */
-  --hoja: oklch(96.8% 0.008 85);
-  --hoja-alta: oklch(98.2% 0.005 85);
-  --escritorio: oklch(92.5% 0.014 85);
-  --renglon: oklch(87.5% 0.018 85);
-  --linea-firme: oklch(81% 0.024 85);
-  --tinta: oklch(19% 0.008 75);
-  --lapiz: oklch(47% 0.012 75);
+  --hoja: oklch(100% 0 0);
+  --hoja-alta: oklch(100% 0 0);
+  --escritorio: oklch(97.6% 0.009 87);
+  --renglon: oklch(90.6% 0.013 87);
+  --linea-firme: oklch(86% 0.016 87);
+  --tinta: oklch(23% 0.012 250);
+  --lapiz: oklch(52% 0.016 250);
+
+  /* La sombra que despega el panel del papel, apenas perceptible. */
+  --shadow-panel: 0 3px 12px oklch(20% 0.02 250 / 0.045);
+  /* Lo que sale: el contrapunto cálido del azul en gráficos y leyendas. */
+  --outgoing: oklch(73% 0.095 58);
 
   --background: var(--escritorio);
   --foreground: var(--tinta);
@@ -154,9 +160,9 @@
   --primary-foreground: var(--hoja-alta);
   --secondary: var(--hoja);
   --secondary-foreground: var(--tinta);
-  --muted: var(--escritorio);
+  --muted: oklch(95.8% 0.006 87);
   --muted-foreground: var(--lapiz);
-  --accent: oklch(90% 0.02 85);
+  --accent: oklch(95.6% 0.012 87);
   --accent-foreground: var(--tinta);
 
   --border: var(--renglon);
@@ -189,14 +195,15 @@
   --ink-accent: var(--blue-300);
 
   /*
-    El cuadro del total es el único azul lleno del modo claro: sobre el papel
-    hace de sello de la marca y ancla la pantalla sin gritar.
+    El cuadro del total va oscuro también en modo claro, como en la maqueta:
+    es el bloque que ancla la pantalla. Ahí el azul de la marca ocupa el lugar
+    del verde que usaba la maqueta.
   */
-  --hero-surface: var(--blue-100);
-  --hero-text: var(--blue-950);
-  --hero-muted: oklch(44% 0.035 245);
-  --hero-line: var(--blue-200);
-  --hero-accent: var(--blue-700);
+  --hero-surface: oklch(28% 0.045 250);
+  --hero-text: oklch(98% 0.006 95);
+  --hero-muted: oklch(80% 0.03 250);
+  --hero-line: oklch(40% 0.045 250);
+  --hero-accent: oklch(80% 0.055 240);
 
   --warning: var(--pending);
   --warning-foreground: oklch(32% 0.06 75);
@@ -269,6 +276,9 @@
   --ink-muted: var(--blue-300);
   --ink-line: var(--blue-800);
   --ink-accent: var(--blue-300);
+
+  --outgoing: oklch(78% 0.09 58);
+  --shadow-panel: 0 3px 12px oklch(0% 0 0 / 0.28);
 
   --hero-surface: var(--blue-950);
   --hero-text: var(--blue-50);
