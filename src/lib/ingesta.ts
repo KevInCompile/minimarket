@@ -627,3 +627,286 @@ export function resumenLineas(lineas: LineaNormalizada[]): string {
     })
     .join("\n");
 }
+
+// ---------------------------------------------------------------------------
+// Corrección dirigida
+//
+// `aplicarRespuesta` existe para *completar* lo que falta: solo llena campos
+// vacíos y nunca pisa un dato. Eso está bien cuando el bot pregunta, pero deja
+// al tendero sin salida cuando el modelo leyó mal: si una factura de $54.000
+// entró como $45.000, no había forma de corregirla desde el chat más que
+// descartar el borrador y volver a sacar la foto.
+//
+// Estas funciones son la otra mitad: el tendero dice qué campo está mal y con
+// qué se reemplaza. No adivinan nada, porque el campo llega elegido desde un
+// botón, no deducido de un texto suelto.
+// ---------------------------------------------------------------------------
+
+/** Campos de una línea que se pueden corregir desde el chat. */
+export const CAMPOS_CORREGIBLES = [
+  "tipo",
+  "fecha",
+  "descripcion",
+  "valor",
+  "pagadoCon",
+  "saleDe",
+  "tipoRetiro",
+  "cajaApertura",
+  "efectivoGuardado",
+  "incluir",
+] as const;
+
+export type CampoCorregible = (typeof CAMPOS_CORREGIBLES)[number];
+
+export type ResultadoCampo =
+  | { ok: true; lineas: LineaNormalizada[] }
+  | { ok: false; error: string };
+
+/** Cómo se llama cada campo cuando se le habla al tendero. */
+export const ETIQUETA_CAMPO: Record<CampoCorregible, string> = {
+  tipo: "Qué es",
+  fecha: "Fecha",
+  descripcion: "Descripción",
+  valor: "Valor",
+  pagadoCon: "Pagado con",
+  saleDe: "Sale de",
+  tipoRetiro: "Motivo del retiro",
+  cajaApertura: "Caja de apertura",
+  efectivoGuardado: "Efectivo guardado",
+  incluir: "Incluir en la carga",
+};
+
+/**
+ * Qué se puede corregir en una línea, según lo que es.
+ *
+ * Un gasto no tiene «sale de» y un retiro no tiene «pagado con»: ofrecer el
+ * campo equivocado solo confunde a quien está en el mostrador.
+ */
+export function camposDeLinea(linea: LineaNormalizada): CampoCorregible[] {
+  const comunes: CampoCorregible[] = ["tipo", "fecha", "descripcion", "incluir"];
+
+  switch (linea.tipo) {
+    case "GASTO":
+      return [...comunes, "valor", "pagadoCon"];
+    case "RETIRO":
+      return [...comunes, "valor", "saleDe", "tipoRetiro"];
+    case "CIERRE":
+      return [...comunes, "cajaApertura", "efectivoGuardado"];
+    default:
+      return [...comunes, "valor"];
+  }
+}
+
+/** Opciones cerradas de un campo, para resolverlo con un botón y sin escribir. */
+export function opcionesDeCampo(campo: CampoCorregible): string[] | null {
+  switch (campo) {
+    case "tipo":
+      return ["GASTO", "RETIRO", "TRANSFERENCIA", "CIERRE"];
+    case "pagadoCon":
+      return ["CAJA", "EFECTIVO", "TRANSFERENCIA"];
+    case "saleDe":
+      return ["EFECTIVO", "TRANSFERENCIA", "CAJA"];
+    case "tipoRetiro":
+      return [
+        "ARRIENDO",
+        "NOMINA",
+        "SERVICIOS",
+        "IMPUESTOS",
+        "PRESTAMO",
+        "RETIRO_PERSONAL",
+        "OTRO",
+      ];
+    case "incluir":
+      return ["SI", "NO"];
+    default:
+      return null;
+  }
+}
+
+/**
+ * Reemplaza un campo de una línea por lo que indicó el tendero.
+ *
+ * A diferencia de `aplicarRespuesta`, acá **sí se pisa** lo que había: esa es
+ * justamente la operación que faltaba. Devuelve una lista nueva; la original
+ * no se toca.
+ */
+export function aplicarCampo(
+  lineas: LineaNormalizada[],
+  numeroDeLinea: number,
+  campo: CampoCorregible,
+  dato: string,
+  hoy: Date,
+): ResultadoCampo {
+  const indice = numeroDeLinea - 1;
+  const actual = lineas[indice];
+  if (!actual) {
+    return { ok: false, error: `No existe la línea ${numeroDeLinea}.` };
+  }
+
+  const limpio = dato.trim();
+  const siguiente = { ...actual };
+
+  switch (campo) {
+    case "valor":
+    case "cajaApertura":
+    case "efectivoGuardado": {
+      const pesos = parsearPesos(limpio);
+      if (pesos == null) {
+        return { ok: false, error: "No entendí ese valor. Escriba solo el número, por ejemplo 54000." };
+      }
+      // La apertura puede ser cero (una caja que arranca vacía); un gasto o un
+      // retiro de cero no significa nada.
+      if (campo === "valor" && pesos <= 0) {
+        return { ok: false, error: "El valor tiene que ser mayor que cero." };
+      }
+      if (pesos < 0) {
+        return { ok: false, error: "El valor no puede ser negativo." };
+      }
+      siguiente[campo] = pesos;
+      break;
+    }
+
+    case "fecha": {
+      const fecha = parsearFechaIngesta(limpio, hoy);
+      if (!fecha) {
+        return { ok: false, error: "No entendí esa fecha. Escríbala como 12/12/2026." };
+      }
+      siguiente.fecha = fecha;
+      break;
+    }
+
+    case "descripcion": {
+      if (!limpio) {
+        return { ok: false, error: "La descripción no puede quedar vacía." };
+      }
+      siguiente.descripcion = limpio;
+      break;
+    }
+
+    case "incluir": {
+      const clave = minusculasSinAcento(limpio);
+      if (/^(si|s|incluir|1|true)$/.test(clave)) siguiente.incluir = true;
+      else if (/^(no|n|excluir|0|false)$/.test(clave)) siguiente.incluir = false;
+      else return { ok: false, error: "Responda si o no." };
+      break;
+    }
+
+    default: {
+      // Campos de opciones cerradas: solo se acepta una de las opciones.
+      const opciones = opcionesDeCampo(campo);
+      if (!opciones) {
+        return { ok: false, error: "Ese dato no se puede corregir." };
+      }
+      const elegida = opciones.find(
+        (o) => minusculasSinAcento(o) === minusculasSinAcento(limpio),
+      );
+      if (!elegida) {
+        return {
+          ok: false,
+          error: `Para ${ETIQUETA_CAMPO[campo].toLowerCase()} elija una de estas opciones: ${opciones.join(", ")}.`,
+        };
+      }
+      if (campo === "tipo") siguiente.tipo = elegida as LineaNormalizada["tipo"];
+      if (campo === "pagadoCon") siguiente.pagadoCon = elegida as LineaNormalizada["pagadoCon"];
+      if (campo === "saleDe") siguiente.saleDe = elegida as LineaNormalizada["saleDe"];
+      if (campo === "tipoRetiro") siguiente.tipoRetiro = elegida as LineaNormalizada["tipoRetiro"];
+      break;
+    }
+  }
+
+  const copia = [...lineas];
+  copia[indice] = siguiente;
+  return { ok: true, lineas: copia };
+}
+
+// ---------------------------------------------------------------------------
+// La próxima duda
+//
+// `faltantesDeLinea` dice qué falta en palabras, para escribirlo en un
+// mensaje. Acá se dice lo mismo en campos, que es lo que necesita un botón.
+// Un test fija que las dos vean exactamente lo mismo: si una pregunta un dato
+// que la otra no exige, el bot termina pidiendo algo que la validación no
+// necesita, o cargando algo que rebota al confirmar.
+// ---------------------------------------------------------------------------
+
+/** La duda abierta: qué línea y qué campo se está esperando. */
+export type Duda = { linea: number; campo: CampoCorregible };
+
+/** Qué campos le faltan a una línea para poder cargarse. */
+export function camposFaltantes(linea: LineaNormalizada): CampoCorregible[] {
+  const faltan: CampoCorregible[] = [];
+  if (!linea.fecha) faltan.push("fecha");
+  if (linea.valor === null || linea.valor <= 0) faltan.push("valor");
+
+  if (linea.tipo === "GASTO") {
+    if (!linea.descripcion.trim()) faltan.push("descripcion");
+    if (!linea.pagadoCon) faltan.push("pagadoCon");
+  }
+  if (linea.tipo === "RETIRO") {
+    if (!linea.descripcion.trim()) faltan.push("descripcion");
+    if (!linea.saleDe) faltan.push("saleDe");
+  }
+  if (linea.tipo === "CIERRE" && linea.efectivoGuardado == null) {
+    faltan.push("efectivoGuardado");
+  }
+  return faltan;
+}
+
+/**
+ * La primera duda que queda por resolver, o `null` si no falta nada.
+ *
+ * Una por vez, a propósito: el bot pregunta una cosa, el tendero la responde
+ * y recién entonces aparece la siguiente. Antes se le volcaban todas juntas
+ * en un mensaje y había que acertar un formato para contestarlas.
+ *
+ * Las líneas excluidas no generan dudas: si no va a entrar a la caja, no
+ * importa lo que le falte.
+ */
+export function proximaDuda(lineas: LineaNormalizada[]): Duda | null {
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i];
+    if (!linea.incluir) continue;
+    const falta = camposFaltantes(linea)[0];
+    if (falta) return { linea: i + 1, campo: falta };
+  }
+  return null;
+}
+
+/** La pregunta, corta y en español neutro, tal como la lee el tendero. */
+export function textoDeDuda(linea: LineaNormalizada, campo: CampoCorregible): string {
+  const que = linea.descripcion.trim() || ETIQUETA_TIPO_LINEA[linea.tipo];
+  const encabezado = `Línea ${linea.orden} · ${que}`;
+
+  switch (campo) {
+    case "valor":
+      return `${encabezado}\n¿De cuánto es?`;
+    case "fecha":
+      return `${encabezado}\n¿De qué día es?`;
+    case "descripcion":
+      return linea.tipo === "GASTO"
+        ? `${encabezado}\n¿A quién se le compró?`
+        : `${encabezado}\n¿De qué se trata?`;
+    case "pagadoCon":
+      return `${encabezado}\n¿Con qué se pagó?`;
+    case "saleDe":
+      return `${encabezado}\n¿De dónde sale la plata?`;
+    case "tipoRetiro":
+      return `${encabezado}\n¿Qué clase de retiro es?`;
+    case "cajaApertura":
+      return `${encabezado}\n¿Con cuánto abrió la caja?`;
+    case "efectivoGuardado":
+      return `${encabezado}\n¿Cuánto efectivo guardó?`;
+    case "tipo":
+      return `${encabezado}\n¿Qué es?`;
+    case "incluir":
+      return `${encabezado}\n¿Lo incluimos?`;
+  }
+}
+
+/** Cómo se nombra una línea que todavía no tiene descripción. */
+const ETIQUETA_TIPO_LINEA: Record<string, string> = {
+  GASTO: "Gasto",
+  RETIRO: "Retiro",
+  TRANSFERENCIA: "Transferencia",
+  CIERRE: "Cierre",
+};

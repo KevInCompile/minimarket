@@ -31,19 +31,89 @@ async function llamar<T>(metodo: string, cuerpo: unknown): Promise<T> {
 
 export type BotonInline = { texto: string; data: string };
 
+/**
+ * Normaliza los botones a filas.
+ *
+ * Acepta una fila suelta (como se usaba) o varias: siete motivos de retiro en
+ * una sola fila quedan ilegibles en un teléfono. Está aparte para poder
+ * probarla sin red, porque de esta forma depende que el bot siga contestando.
+ */
+export function filasDeBotones(
+  botones?: BotonInline[] | BotonInline[][],
+): BotonInline[][] {
+  if (!botones?.length) return [];
+  return Array.isArray(botones[0])
+    ? (botones as BotonInline[][])
+    : [botones as BotonInline[]];
+}
+
+/**
+ * Telegram rechaza un mensaje de más de 4.096 caracteres.
+ *
+ * El bot mandaba todo de una: una foto con muchos renglones podía fallar
+ * entera y el tendero no recibía nada. Se parte por renglones para no cortar
+ * una palabra al medio.
+ */
+export const LIMITE_TELEGRAM = 4096;
+
+export function partirMensaje(texto: string, limite = LIMITE_TELEGRAM): string[] {
+  if (texto.length <= limite) return [texto];
+
+  const partes: string[] = [];
+  let actual = "";
+  for (const renglon of texto.split("\n")) {
+    const candidato = actual ? `${actual}\n${renglon}` : renglon;
+    if (candidato.length <= limite) {
+      actual = candidato;
+      continue;
+    }
+    if (actual) partes.push(actual);
+    // Un solo renglón más largo que el límite se corta a lo bruto: es la
+    // única forma de que entre.
+    if (renglon.length > limite) {
+      for (let i = 0; i < renglon.length; i += limite) {
+        partes.push(renglon.slice(i, i + limite));
+      }
+      actual = "";
+    } else {
+      actual = renglon;
+    }
+  }
+  if (actual) partes.push(actual);
+  return partes;
+}
+
+/** Registra los comandos del bot para que Telegram los ofrezca en su menú. */
+export async function registrarComandos(): Promise<void> {
+  await llamar("setMyCommands", {
+    commands: [
+      { command: "ayuda", description: "Cómo usar el bot" },
+      { command: "borradores", description: "Ver las fotos sin confirmar" },
+    ],
+  });
+}
+
 export async function enviarMensaje(
   chatId: string,
   texto: string,
-  botones?: BotonInline[],
+  botones?: BotonInline[] | BotonInline[][],
 ): Promise<void> {
+  const filas = filasDeBotones(botones);
+  const partes = partirMensaje(texto);
+
+  // Los botones van con la última parte, que es donde queda la decisión.
+  for (const parte of partes.slice(0, -1)) {
+    await llamar("sendMessage", { chat_id: chatId, text: parte });
+  }
+
   await llamar("sendMessage", {
     chat_id: chatId,
-    text: texto,
-    reply_markup: botones?.length
+    text: partes[partes.length - 1],
+    reply_markup: filas.length
       ? {
-          inline_keyboard: [
-            botones.map((b) => ({ text: b.texto, callback_data: b.data })),
-          ],
+          inline_keyboard: filas.map((fila) =>
+            fila.map((b) => ({ text: b.texto, callback_data: b.data })),
+          ),
         }
       : undefined,
   });
