@@ -162,7 +162,7 @@ export default async function AppLayout({
           apretada contra el título no se lee entera. Desde `sm` vuelve a la
           misma línea, pegada a los botones de la derecha.
         */}
-        <div className="z-30 flex flex-wrap items-center gap-x-2 gap-y-2.5 border-b border-border bg-background/85 px-4 py-3 backdrop-blur print:hidden sm:flex-nowrap sm:gap-x-3 md:sticky md:top-0 md:px-10">
+        <div className="z-30 flex flex-wrap items-center gap-x-2 gap-y-2.5 border-b border-border bg-card px-4 py-3 print:hidden sm:flex-nowrap sm:gap-x-3 sm:min-h-[72px] md:sticky md:top-0 md:px-10">
           <PageIdentity className="min-w-0 flex-1" />
 
           <div className="flex shrink-0 items-center gap-2 sm:order-last sm:gap-3">

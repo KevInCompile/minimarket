@@ -220,18 +220,26 @@
   --chart-6: var(--success);
   --chart-7: var(--blue-800);
 
-  --radius: 0.625rem;
+  /*
+    La maqueta cierra mas los radios: 7px en los botones, 9 a 12px en las
+    cajas. Con la base en 8px, --radius-md cae en 6,4px y --radius-lg en 8px,
+    que es el rango de la maqueta; antes la base era 10px y todo salia mas
+    redondeado.
+  */
+  --radius: 0.5rem;
 
-  --sidebar: var(--background);
+  --sidebar: var(--card);
   --sidebar-foreground: var(--tinta);
   --sidebar-muted: var(--lapiz);
-  --sidebar-panel: var(--hoja);
-  --sidebar-hover: var(--hoja);
+  /* La tarjeta de la tienda se recorta contra el blanco con el papel. */
+  --sidebar-panel: var(--background);
+  --sidebar-hover: var(--muted);
   --sidebar-hover-foreground: var(--tinta);
   --sidebar-primary: var(--blue-950);
   --sidebar-primary-foreground: var(--blue-50);
-  --sidebar-accent: var(--blue-200);
-  --sidebar-accent-foreground: var(--blue-950);
+  /* El item activo: fondo tenue del color de marca y el texto en ese color. */
+  --sidebar-accent: oklch(94% 0.03 240);
+  --sidebar-accent-foreground: var(--blue-700);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--blue-600);
 }
