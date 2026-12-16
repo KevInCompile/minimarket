@@ -179,9 +179,14 @@
   --success-foreground: oklch(99% 0.005 88);
   --success-soft: oklch(94% 0.025 170);
 
-  --danger: oklch(50% 0.142 30);
-  --danger-soft: oklch(93% 0.042 40);
-  --danger-border: oklch(66% 0.12 30);
+  /*
+    Los tres valores de la maqueta, tal cual. El tono del fondo y del borde
+    (49 y 46) tira más al durazno que el del texto (31): es así en la
+    maqueta y es lo que da ese rojo.
+  */
+  --danger: oklch(52% 0.135 31);
+  --danger-soft: oklch(96.7% 0.021 49);
+  --danger-border: oklch(87% 0.055 46);
   --pending: oklch(48% 0.092 75);
   --pending-soft: oklch(94.5% 0.045 85);
   --pending-border: oklch(85% 0.07 85);
