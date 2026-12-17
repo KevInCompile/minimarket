@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 
 /**
@@ -25,11 +26,17 @@ export function HistorialFiltros({
   /** Al cajero no se le ofrece filtrar por retiros: no los ve. */
   mostrarRetiros: boolean;
 }) {
+  const form = useRef<HTMLFormElement>(null);
   const campo =
     "min-h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground";
 
+  // Sin botón: cambiar un filtro lo aplica. El buscador espera a que se
+  // termine de escribir (Enter o salir del campo) para no recargar en cada
+  // tecla.
+  const aplicar = () => form.current?.requestSubmit();
+
   return (
-    <form method="GET" className="space-y-3">
+    <form method="GET" ref={form} className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -39,6 +46,7 @@ export function HistorialFiltros({
             defaultValue={texto}
             placeholder="Buscar concepto, detalle o usuario"
             aria-label="Buscar en el historial"
+            onBlur={aplicar}
             className={`${campo} w-full pl-9`}
           />
         </div>
@@ -47,6 +55,7 @@ export function HistorialFiltros({
           name="tipo"
           defaultValue={tipo}
           aria-label="Tipo de movimiento"
+          onChange={aplicar}
           className={`${campo} sm:w-48`}
         >
           <option value="">Todos los tipos</option>
@@ -60,6 +69,7 @@ export function HistorialFiltros({
           name="pago"
           defaultValue={pago}
           aria-label="Forma de pago"
+          onChange={aplicar}
           className={`${campo} sm:w-44`}
         >
           <option value="">Forma de pago</option>
@@ -74,20 +84,36 @@ export function HistorialFiltros({
           <SlidersHorizontal className="size-3.5" />
           Afinar por fecha
         </span>
-        <label className="flex items-center gap-1.5">
+        <label className="flex items-center gap-2">
           Desde
-          <input type="date" name="desde" defaultValue={desde} className={campo} />
+          <input
+            type="date"
+            name="desde"
+            defaultValue={desde}
+            onChange={aplicar}
+            className={`${campo} w-[150px]`}
+          />
         </label>
-        <label className="flex items-center gap-1.5">
+        <label className="flex items-center gap-2">
           Hasta
-          <input type="date" name="hasta" defaultValue={hasta} className={campo} />
+          <input
+            type="date"
+            name="hasta"
+            defaultValue={hasta}
+            onChange={aplicar}
+            className={`${campo} w-[150px]`}
+          />
         </label>
-        <button
-          type="submit"
-          className="ml-auto inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
-        >
-          Aplicar
-        </button>
+        {/* Sin JavaScript no hay submit automático: este botón queda como
+            respaldo y no se ve cuando el navegador puede aplicar solo. */}
+        <noscript>
+          <button
+            type="submit"
+            className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+          >
+            Aplicar
+          </button>
+        </noscript>
       </div>
     </form>
   );
