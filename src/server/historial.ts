@@ -71,9 +71,7 @@ export async function movimientosDeTienda(args: {
       select: {
         id: true,
         fecha: true,
-        cajaApertura: true,
         cajaCierre: true,
-        efectivoGuardado: true,
         efectivoRealContado: true,
         user: { select: { nombre: true } },
       },
@@ -109,9 +107,10 @@ export async function movimientosDeTienda(args: {
     cierres: cierres.map((c) => ({
       id: c.id,
       fecha: c.fecha,
-      // El descuadre del historial se saca del conteo contra lo guardado del
-      // propio cierre: acá no se rearma la serie del período, que es cara y
-      // para esta lista no cambia lo que se muestra.
+      // El descuadre del historial es el conteo físico contra la caja al
+      // cierre del propio registro. No es el mismo cálculo que `/cierre`,
+      // que rearma la serie del período con `computeCierreDiario`: eso es
+      // caro para una lista y acá alcanza para decir si cuadró o no.
       descuadre:
         c.efectivoRealContado == null
           ? null
