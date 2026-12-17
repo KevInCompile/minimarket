@@ -2,6 +2,7 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeading } from "@/components/page-heading";
+import { cn } from "cn";
 import type {
   EstadoIngesta,
   OrigenIngesta,
@@ -55,22 +56,41 @@ export function IngestaView({ borradores }: { borradores: BorradorView[] }) {
         description="Tome la foto. Revise lo que se leyó. Usted confirma."
       />
 
-      <ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {["Tomar foto", "Revisar borrador", "Confirmar"].map((paso, i, pasos) => (
-          <li key={paso} className="flex items-center gap-2">
-            <span
-              className={
-                i === 0
-                  ? "flex size-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground"
-                  : "flex size-6 items-center justify-center rounded-full bg-muted text-xs"
-              }
+      {/*
+        Los tres pasos, como en la maqueta: el que toca ahora va resaltado y
+        los otros quedan en gris. Sin flechas: el orden ya lo dice el numero.
+      */}
+      <ol className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[11px]">
+        {["Tomar foto", "Revisar borrador", "Confirmar"].map((paso, i) => {
+          // El paso actual es revisar en cuanto hay algo por confirmar.
+          const actual = abiertos.length === 0 ? 0 : 1;
+          const esActual = i === actual;
+          return (
+            <li
+              key={paso}
+              className={cn(
+                "flex items-center gap-2.5",
+                esActual
+                  ? "font-semibold text-foreground"
+                  : i < actual
+                    ? "text-primary"
+                    : "text-muted-foreground",
+              )}
             >
-              {i + 1}
-            </span>
-            {paso}
-            {i < pasos.length - 1 ? <span aria-hidden>→</span> : null}
-          </li>
-        ))}
+              <b
+                className={cn(
+                  "grid size-[22px] place-items-center rounded-full text-[10px] font-semibold",
+                  esActual
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border",
+                )}
+              >
+                {i + 1}
+              </b>
+              {paso}
+            </li>
+          );
+        })}
       </ol>
 
       <div className="rounded-xl bg-accent px-4 py-3 text-sm">
@@ -80,26 +100,37 @@ export function IngestaView({ borradores }: { borradores: BorradorView[] }) {
         </p>
       </div>
 
-      <Card>
-        <CardContent className="pt-6">
-          <SubirFoto />
-        </CardContent>
-      </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.25fr]">
+        <Card>
+          <CardContent className="pt-1">
+            <SubirFoto />
+          </CardContent>
+        </Card>
 
-      <section className="space-y-3">
-        <h2 className="font-heading text-xl font-medium">
-          {abiertos.length === 0
-            ? "Por confirmar"
-            : `Revise antes de cargar (${abiertos.length})`}
-        </h2>
-        {abiertos.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            Aquí aparecen las fotos que todavía no ha cargado.
-          </p>
-        ) : (
-          abiertos.map((b) => <BorradorCard key={b.id} borrador={b} />)
-        )}
-      </section>
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-[13px] font-semibold tracking-[-0.2px]">
+              {abiertos.length === 0
+                ? "Por confirmar"
+                : "Revise antes de cargar"}
+            </h2>
+            {abiertos.length > 0 ? (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {abiertos.length === 1
+                  ? "Una foto por revisar. Esto todavía no mueve su caja."
+                  : `${abiertos.length} fotos por revisar. Esto todavía no mueve su caja.`}
+              </p>
+            ) : null}
+          </div>
+          {abiertos.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              Aquí aparecen las fotos que todavía no ha cargado.
+            </p>
+          ) : (
+            abiertos.map((b) => <BorradorCard key={b.id} borrador={b} />)
+          )}
+        </section>
+      </div>
 
       {cargadas.length > 0 && (
         <details className="space-y-3">
