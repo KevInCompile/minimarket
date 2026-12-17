@@ -3,7 +3,6 @@ import {
   filtraMovimientos,
   totalesHistorial,
   unificaMovimientos,
-  type Movimiento,
 } from "../src/lib/historial";
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
