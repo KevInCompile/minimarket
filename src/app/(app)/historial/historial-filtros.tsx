@@ -27,8 +27,13 @@ export function HistorialFiltros({
   mostrarRetiros: boolean;
 }) {
   const form = useRef<HTMLFormElement>(null);
-  const campo =
-    "min-h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground";
+  // En la captura el buscador y los selectores son cajas altas de borde
+  // suave, y las fechas son cajas aparte, mas chicas. Antes todo compartia
+  // el borde fuerte de formulario y la misma altura.
+  const caja =
+    "h-11 rounded-lg border border-border bg-card px-3.5 text-sm text-foreground";
+  const cajaFecha =
+    "h-9 rounded-md border border-border bg-card px-2.5 text-[13px] text-foreground";
 
   // Sin botón: cambiar un filtro lo aplica. El buscador espera a que se
   // termine de escribir (Enter o salir del campo) para no recargar en cada
@@ -39,7 +44,7 @@ export function HistorialFiltros({
     <form method="GET" ref={form} className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
             name="q"
@@ -47,7 +52,7 @@ export function HistorialFiltros({
             placeholder="Buscar concepto, detalle o usuario"
             aria-label="Buscar en el historial"
             onBlur={aplicar}
-            className={`${campo} w-full pl-9`}
+            className={`${caja} w-full pl-11`}
           />
         </div>
 
@@ -56,7 +61,7 @@ export function HistorialFiltros({
           defaultValue={tipo}
           aria-label="Tipo de movimiento"
           onChange={aplicar}
-          className={`${campo} sm:w-48`}
+          className={`${caja} sm:w-44`}
         >
           <option value="">Todos los tipos</option>
           <option value="GASTO">Gastos</option>
@@ -70,7 +75,7 @@ export function HistorialFiltros({
           defaultValue={pago}
           aria-label="Forma de pago"
           onChange={aplicar}
-          className={`${campo} sm:w-44`}
+          className={`${caja} sm:w-40`}
         >
           <option value="">Forma de pago</option>
           <option value="CAJA">Caja</option>
@@ -79,9 +84,9 @@ export function HistorialFiltros({
         </select>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <SlidersHorizontal className="size-3.5" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <SlidersHorizontal className="size-4" />
           Afinar por fecha
         </span>
         <label className="flex items-center gap-2">
@@ -91,7 +96,7 @@ export function HistorialFiltros({
             name="desde"
             defaultValue={desde}
             onChange={aplicar}
-            className={`${campo} w-[150px]`}
+            className={`${cajaFecha} w-[132px]`}
           />
         </label>
         <label className="flex items-center gap-2">
@@ -101,7 +106,7 @@ export function HistorialFiltros({
             name="hasta"
             defaultValue={hasta}
             onChange={aplicar}
-            className={`${campo} w-[150px]`}
+            className={`${cajaFecha} w-[132px]`}
           />
         </label>
         {/* Sin JavaScript no hay submit automático: este botón queda como
