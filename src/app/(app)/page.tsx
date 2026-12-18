@@ -23,7 +23,8 @@ import { saldosInicialesHasta } from "@/lib/saldos";
 import { formatCOP } from "@/lib/format";
 import { PageHeading } from "@/components/page-heading";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Sparkles, TriangleAlert } from "lucide-react";
+import { cn } from "cn";
 import { BalanceCards, BalanceHero } from "./balance-cards";
 import { GastosPorFormaDePago } from "./dashboard-charts";
 import { UltimosGastos } from "./ultimos-gastos";
@@ -305,24 +306,44 @@ function CierreReciente({ dia }: { dia: CierreDiarioComputed | undefined }) {
         </p>
         <span className="text-xs text-muted-foreground">{fecha}</span>
       </div>
-      <p
-        className={
-          falta || sobra
-            ? "mt-3 font-heading text-2xl font-bold tracking-tight text-danger"
-            : "mt-3 font-heading text-2xl font-bold tracking-tight text-success"
-        }
-      >
-        {falta
-          ? `Faltan ${formatCOP(Math.abs(dia.descuadre))}`
-          : sobra
-            ? `Sobran ${formatCOP(dia.descuadre)}`
-            : "El efectivo cuadra"}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {falta || sobra
-          ? "El efectivo contado no cuadra."
-          : "El conteo coincide con lo esperado."}
-      </p>
+      {/* Icono y titular juntos, como en la maqueta: el circulo tintado
+          avisa antes de que uno lea la cifra. */}
+      <div className="mt-5 mb-4 flex items-center gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-11 shrink-0 place-items-center rounded-full",
+            falta || sobra
+              ? "bg-danger/10 text-danger"
+              : "bg-success/10 text-success",
+          )}
+        >
+          {falta || sobra ? (
+            <TriangleAlert className="size-[22px]" />
+          ) : (
+            <CheckCircle2 className="size-[22px]" />
+          )}
+        </span>
+        <div className="min-w-0">
+          <p
+            className={cn(
+              "font-heading text-2xl font-bold tracking-tight",
+              falta || sobra ? "text-danger" : "text-success",
+            )}
+          >
+            {falta
+              ? `Faltan ${formatCOP(Math.abs(dia.descuadre))}`
+              : sobra
+                ? `Sobran ${formatCOP(dia.descuadre)}`
+                : "El efectivo cuadra"}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {falta || sobra
+              ? "El efectivo contado no cuadra."
+              : "El conteo coincide con lo esperado."}
+          </p>
+        </div>
+      </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div>
           <p className="text-xs text-muted-foreground">Esperado</p>
@@ -337,9 +358,15 @@ function CierreReciente({ dia }: { dia: CierreDiarioComputed | undefined }) {
       </div>
       <Link
         href="/cierre"
-        className="mt-auto pt-4 text-sm font-medium text-link"
+        className={cn(
+          "mt-auto flex items-center justify-between gap-2 border-t pt-3.5 text-sm font-semibold",
+          falta || sobra
+            ? "border-danger-border text-danger"
+            : "border-border text-success",
+        )}
       >
         Revisar cierre
+        <ArrowRight className="size-4" />
       </Link>
     </section>
   );

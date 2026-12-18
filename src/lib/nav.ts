@@ -23,6 +23,7 @@ import {
   Truck,
   Users,
   Settings,
+  History,
   type LucideIcon,
 } from "lucide-react";
 
@@ -91,6 +92,13 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Administración",
     items: [
+      {
+        // En el diseño el historial encabeza Administración, antes de Deudas.
+        href: "/historial",
+        label: "Historial",
+        icon: History,
+        keywords: ["historial", "movimientos", "auditoria"],
+      },
       {
         href: "/deudas",
         label: "Deudas",

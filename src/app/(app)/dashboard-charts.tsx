@@ -43,9 +43,15 @@ import type { PuntoMes } from "@/lib/calc";
 
 const COLOR_BARRA_MUDA = "var(--muted)";
 const COLOR_ACENTO = "var(--primary)";
-const COLOR_CAJA = "var(--primary)";
-const COLOR_EFECTIVO = "var(--success)";
-const COLOR_TRANSFERENCIA = "var(--mark)";
+/*
+  Dos colores y un gris, como en la maqueta: lo que entra o queda en
+  efectivo lleva el color de la marca, lo que sale o se mueve por
+  transferencia lleva el ámbar, y la caja queda en un tono apagado.
+  Tres acentos distintos en un mismo donut no decían nada.
+*/
+const COLOR_CAJA = "var(--muted-foreground)";
+const COLOR_EFECTIVO = "var(--primary)";
+const COLOR_TRANSFERENCIA = "var(--outgoing)";
 
 const COMPACTO = new Intl.NumberFormat("es-CO", {
   notation: "compact",

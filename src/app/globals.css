@@ -10,7 +10,7 @@
   --font-sans: var(--font-ui), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-heading: var(--font-display), serif;
-  --font-numeric: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-numeric: var(--font-num), var(--font-ui), ui-sans-serif, sans-serif;
   --color-ink: var(--ink-surface);
   --color-ink-foreground: var(--ink-text);
   --color-ink-muted: var(--ink-muted);
@@ -21,6 +21,7 @@
   --color-hero-muted: var(--hero-muted);
   --color-hero-line: var(--hero-line);
   --color-hero-accent: var(--hero-accent);
+  --color-outgoing: var(--outgoing);
   --color-blue-50: var(--blue-50);
   --color-blue-100: var(--blue-100);
   --color-blue-200: var(--blue-200);
@@ -124,39 +125,73 @@
   --blue-900: oklch(22% 0.038 240);
   --blue-950: lab(2.47659% -1.11372 -3.59764);
 
-  --background: var(--blue-50);
-  --foreground: var(--blue-950);
-  --card: oklch(100% 0 0);
+  /*
+    Papel: la misma escala que la portada y el login, ahora también adentro
+    de la aplicación. El modo claro deja de ser blanco sobre azul frío y pasa
+    a ser una hoja sobre el escritorio.
+
+    Los nombres son los de la landing (`src/app/bienvenida/page.tsx`), donde
+    estaban escritos a mano: acá quedan como tokens y allá se pueden tomar
+    de acá.
+  */
+  --hoja: oklch(100% 0 0);
+  --hoja-alta: oklch(100% 0 0);
+  --escritorio: oklch(97.6% 0.009 87);
+  --renglon: oklch(90.6% 0.013 87);
+  --linea-firme: oklch(86% 0.016 87);
+  --tinta: oklch(23% 0.012 250);
+  --lapiz: oklch(52% 0.016 250);
+
+  /* La sombra que despega el panel del papel, apenas perceptible. */
+  --shadow-panel: 0 3px 12px oklch(20% 0.02 250 / 0.045);
+  /* Lo que sale: el contrapunto cálido del azul en gráficos y leyendas. */
+  --outgoing: oklch(73% 0.095 58);
+
+  --background: var(--escritorio);
+  --foreground: var(--tinta);
+  /* La tarjeta es la hoja: más clara que el escritorio donde se apoya. */
+  --card: var(--hoja);
   --card-foreground: var(--foreground);
-  --popover: oklch(100% 0 0);
+  --popover: var(--hoja-alta);
   --popover-foreground: var(--foreground);
+  /* El azul de la marca sigue siendo la acción: es el acento de la app. */
   --primary: var(--blue-950);
   --primary-hover: var(--blue-800);
-  --primary-foreground: var(--blue-50);
-  --secondary: var(--blue-100);
-  --secondary-foreground: var(--blue-950);
-  --muted: var(--blue-100);
-  --muted-foreground: oklch(45% 0.03 240);
-  --accent: var(--blue-100);
-  --accent-foreground: var(--blue-950);
+  --primary-foreground: var(--hoja-alta);
+  --secondary: var(--hoja);
+  --secondary-foreground: var(--tinta);
+  --muted: oklch(95.8% 0.006 87);
+  --muted-foreground: var(--lapiz);
+  --accent: oklch(95.6% 0.012 87);
+  --accent-foreground: var(--tinta);
 
-  --border: oklch(88% 0.012 240);
-  --input: oklch(80% 0.022 240);
+  --border: var(--renglon);
+  --input: var(--linea-firme);
   --ring: var(--blue-600);
   --link: var(--blue-700);
 
+  /*
+    Los fondos tenues se entibian para que no queden como parches fríos
+    pegados sobre el papel. El color fuerte de cada tono no se toca: es el
+    que da el significado y el contraste.
+  */
   --success: oklch(42% 0.055 180);
   --success-foreground: oklch(99% 0.005 88);
-  --success-soft: oklch(95.5% 0.02 180);
+  --success-soft: oklch(94% 0.025 170);
 
-  --danger: oklch(50% 0.142 30);
-  --danger-soft: oklch(93.5% 0.04 30);
-  --danger-border: oklch(66% 0.12 30);
+  /*
+    Los tres valores de la maqueta, tal cual. El tono del fondo y del borde
+    (49 y 46) tira más al durazno que el del texto (31): es así en la
+    maqueta y es lo que da ese rojo.
+  */
+  --danger: oklch(52% 0.135 31);
+  --danger-soft: oklch(96.7% 0.021 49);
+  --danger-border: oklch(87% 0.055 46);
   --pending: oklch(48% 0.092 75);
-  --pending-soft: oklch(96.7% 0.042 88);
-  --pending-border: oklch(88% 0.07 87);
+  --pending-soft: oklch(94.5% 0.045 85);
+  --pending-border: oklch(85% 0.07 85);
   --mark: oklch(42% 0.14 300);
-  --mark-soft: oklch(96% 0.02 300);
+  --mark-soft: oklch(94% 0.025 320);
 
   --ink-surface: var(--blue-950);
   --ink-text: var(--blue-50);
@@ -164,11 +199,16 @@
   --ink-line: var(--blue-800);
   --ink-accent: var(--blue-300);
 
-  --hero-surface: var(--blue-100);
-  --hero-text: var(--blue-950);
-  --hero-muted: oklch(44% 0.035 245);
-  --hero-line: var(--blue-200);
-  --hero-accent: var(--blue-600);
+  /*
+    El cuadro del total va oscuro también en modo claro, como en la maqueta:
+    es el bloque que ancla la pantalla. Ahí el azul de la marca ocupa el lugar
+    del verde que usaba la maqueta.
+  */
+  --hero-surface: oklch(28% 0.045 250);
+  --hero-text: oklch(98% 0.006 95);
+  --hero-muted: oklch(80% 0.03 250);
+  --hero-line: oklch(40% 0.045 250);
+  --hero-accent: oklch(80% 0.055 240);
 
   --warning: var(--pending);
   --warning-foreground: oklch(32% 0.06 75);
@@ -185,18 +225,26 @@
   --chart-6: var(--success);
   --chart-7: var(--blue-800);
 
-  --radius: 0.625rem;
+  /*
+    La maqueta cierra mas los radios: 7px en los botones, 9 a 12px en las
+    cajas. Con la base en 8px, --radius-md cae en 6,4px y --radius-lg en 8px,
+    que es el rango de la maqueta; antes la base era 10px y todo salia mas
+    redondeado.
+  */
+  --radius: 0.5rem;
 
-  --sidebar: var(--background);
-  --sidebar-foreground: var(--blue-950);
-  --sidebar-muted: oklch(46% 0.028 250);
-  --sidebar-panel: var(--blue-100);
-  --sidebar-hover: var(--blue-100);
-  --sidebar-hover-foreground: var(--blue-950);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--tinta);
+  --sidebar-muted: var(--lapiz);
+  /* La tarjeta de la tienda se recorta contra el blanco con el papel. */
+  --sidebar-panel: var(--background);
+  --sidebar-hover: var(--muted);
+  --sidebar-hover-foreground: var(--tinta);
   --sidebar-primary: var(--blue-950);
   --sidebar-primary-foreground: var(--blue-50);
-  --sidebar-accent: var(--blue-200);
-  --sidebar-accent-foreground: var(--blue-950);
+  /* El item activo: fondo tenue del color de marca y el texto en ese color. */
+  --sidebar-accent: oklch(94% 0.03 240);
+  --sidebar-accent-foreground: var(--blue-700);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--blue-600);
 }
@@ -241,6 +289,9 @@
   --ink-muted: var(--blue-300);
   --ink-line: var(--blue-800);
   --ink-accent: var(--blue-300);
+
+  --outgoing: oklch(78% 0.09 58);
+  --shadow-panel: 0 3px 12px oklch(0% 0 0 / 0.28);
 
   --hero-surface: var(--blue-950);
   --hero-text: var(--blue-50);
@@ -351,7 +402,9 @@
 
   .font-numeric {
     font-variant-numeric: tabular-nums lining-nums;
-    font-feature-settings: "tnum" 1, "zero" 1, "cv01" 1;
+    font-feature-settings: "tnum" 1, "zero" 1;
+    /* La maqueta cierra el tracking de los montos. */
+    letter-spacing: -0.6px;
   }
   :where(a, summary):focus-visible {
     outline: 2px solid var(--ring);

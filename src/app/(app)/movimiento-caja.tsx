@@ -37,14 +37,14 @@ export function MovimientoCaja({ puntos }: { puntos: PuntoMovimiento[] }) {
             Entradas y salidas del periodo
           </p>
         </div>
-        <div className="flex rounded-lg bg-muted p-0.5 text-xs">
+        <div className="flex rounded-[5px] border border-border bg-muted p-[3px] text-[11px]">
           <button
             type="button"
             onClick={() => setGrano("dia")}
             className={
               grano === "dia"
-                ? "rounded-md bg-card px-3 py-1 font-medium shadow-sm"
-                : "px-3 py-1 text-muted-foreground"
+                ? "rounded-[3px] bg-card px-2.5 py-1.5 font-medium shadow-[var(--shadow-panel)]"
+                : "px-2.5 py-1.5 text-muted-foreground"
             }
           >
             Por día
@@ -54,8 +54,8 @@ export function MovimientoCaja({ puntos }: { puntos: PuntoMovimiento[] }) {
             onClick={() => setGrano("semana")}
             className={
               grano === "semana"
-                ? "rounded-md bg-card px-3 py-1 font-medium shadow-sm"
-                : "px-3 py-1 text-muted-foreground"
+                ? "rounded-[3px] bg-card px-2.5 py-1.5 font-medium shadow-[var(--shadow-panel)]"
+                : "px-2.5 py-1.5 text-muted-foreground"
             }
           >
             Por semana
@@ -68,7 +68,7 @@ export function MovimientoCaja({ puntos }: { puntos: PuntoMovimiento[] }) {
           Entradas
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-danger" />
+          <span className="size-2 rounded-full bg-outgoing" />
           Salidas
         </span>
       </div>
@@ -112,8 +112,8 @@ export function MovimientoCaja({ puntos }: { puntos: PuntoMovimiento[] }) {
               <Area
                 type="monotone"
                 dataKey="salidas"
-                stroke="var(--danger)"
-                fill="var(--danger)"
+                stroke="var(--outgoing)"
+                fill="var(--outgoing)"
                 fillOpacity={0.08}
                 strokeWidth={2}
               />

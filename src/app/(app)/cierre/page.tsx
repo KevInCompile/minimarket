@@ -34,6 +34,7 @@ export default async function CierrePage({ searchParams }: Props) {
         pendientes={periodo.pendientes}
         aperturasPorDefecto={periodo.aperturasPorDefecto}
         anotadoPor={periodo.anotadoPor}
+        constancias={periodo.constancias}
         desde={filtros.desde}
         hasta={filtros.hasta}
         fechaInicial={fechaInicial}

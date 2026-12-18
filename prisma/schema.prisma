@@ -183,11 +183,23 @@ model CierreDiario {
   cajaCierre          Int      @default(0)
   efectivoGuardado    Int      @default(0)
   efectivoRealContado Int?
-  tiendaId            String
-  tienda              Tienda   @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
-  userIdCierre        String
-  user                User     @relation(fields: [userIdCierre], references: [id], onDelete: Cascade)
-  updatedAt           DateTime @updatedAt
+
+  /// Por qué no cuadró, de una lista cerrada (ver MOTIVOS_DESCUADRE en
+  /// src/lib/cierre-constancia.ts). Null cuando el cierre cuadra o cuando es
+  /// un cierre viejo, de antes de que se pidiera constancia.
+  motivoDescuadre String?
+
+  /// Quién contó la plata, en texto libre.
+  ///
+  /// No es `userIdCierre`: ese es quién apretó el botón en el sistema. La
+  /// persona que cuenta puede no ser la que está en la computadora, y poner
+  /// al usuario conectado dejaría una constancia falsa.
+  revisadoPor  String?
+  tiendaId     String
+  tienda       Tienda   @relation(fields: [tiendaId], references: [id], onDelete: Cascade)
+  userIdCierre String
+  user         User     @relation(fields: [userIdCierre], references: [id], onDelete: Cascade)
+  updatedAt    DateTime @updatedAt
 
   // Un cierre por día POR TIENDA: el unique es compuesto, no global.
   @@unique([fecha, tiendaId])

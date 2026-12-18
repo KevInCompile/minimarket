@@ -206,18 +206,32 @@ function TablaGastos({ items }: { items: GastoView[] }) {
       emptyMessage=""
       columns={[
         {
-          key: "proveedor",
-          header: "Proveedor",
-          cell: (g) => <span className="font-medium">{g.proveedor}</span>,
+          // La maqueta junta las dos cosas en una columna: arriba en que se
+          // gasto y debajo a quien se le compro. Antes el concepto vivia en
+          // una columna "Nota" al final, lejos de lo que describe.
+          key: "concepto",
+          header: "Concepto / proveedor",
+          cell: (g) => (
+            <span className="block min-w-0">
+              <span className="block truncate font-medium">
+                {g.nota?.trim() || g.proveedor}
+              </span>
+              {g.nota?.trim() ? (
+                <span className="block truncate text-xs text-muted-foreground">
+                  {g.proveedor}
+                </span>
+              ) : null}
+            </span>
+          ),
         },
         {
           key: "tipo",
-          header: "Tipo",
+          header: "Forma de pago",
           cell: (g) => <BadgePagadoCon pagadoCon={g.pagadoCon} />,
         },
         {
           key: "valor",
-          header: "Valor",
+          header: "Monto",
           align: "right",
           cell: (g) => (
             <span className="font-numeric tabular-nums font-semibold">
@@ -229,17 +243,6 @@ function TablaGastos({ items }: { items: GastoView[] }) {
           key: "anotado",
           header: "Anotó",
           cell: (g) => <AnotadoPor nombre={g.anotadoPor} />,
-        },
-        {
-          key: "nota",
-          header: "Nota",
-          hideOnMobile: true,
-          cell: (g) =>
-            g.nota ? (
-              <span className="text-sm text-muted-foreground">{g.nota}</span>
-            ) : (
-              <span className="text-muted-foreground">—</span>
-            ),
         },
         {
           key: "acciones",

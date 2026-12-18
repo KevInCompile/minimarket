@@ -57,11 +57,11 @@ export function UltimosGastos({ gastos }: { gastos: GastoView[] }) {
                   href="/gastos"
                   className="flex items-center gap-3 py-3"
                 >
-                  <span className="flex w-9 shrink-0 flex-col items-center rounded-lg bg-secondary py-1 text-[10px] leading-tight text-muted-foreground">
-                    <span className="text-sm font-semibold text-foreground">
+                  <span className="flex h-[39px] min-w-[34px] shrink-0 flex-col items-center justify-center rounded-md border border-border bg-background text-[7px] leading-tight text-muted-foreground">
+                    <span className="text-[13px] font-semibold text-foreground">
                       {fecha.getUTCDate()}
                     </span>
-                    {MES[fecha.getUTCMonth()]}
+                    <span className="mt-0.5 uppercase">{MES[fecha.getUTCMonth()]}</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">
