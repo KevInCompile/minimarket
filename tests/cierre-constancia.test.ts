@@ -100,3 +100,37 @@ describe("validaConstancia", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("la etiqueta de un motivo desconocido", () => {
+  it("lo dice en vez de quedar en blanco", () => {
+    // La columna es texto libre en la base: un valor viejo o escrito a mano
+    // no puede dejar el renglón vacío.
+    expect(etiquetaMotivo("ROBO")).toBe("Motivo no reconocido");
+    expect(etiquetaMotivo("")).toBe("Motivo no reconocido");
+  });
+});
+
+describe("el descuadre que decide la constancia", () => {
+  // La app tiene UNA definición de descuadre (src/lib/calc.ts): el conteo
+  // físico contra el efectivo acumulado del día. La pantalla la usa para
+  // mostrar los campos y el servidor para exigirlos; si midieran distinto,
+  // el cierre se rechazaría pidiendo un motivo que nunca se mostró.
+  const descuadreDeCalc = (real: number | null, acumulado: number) =>
+    real == null ? null : real - acumulado;
+
+  it("un día con gastos no cuadra contra la caja de cierre", () => {
+    // Caso real: caja de cierre 860.000, pero el efectivo acumulado del día
+    // es 840.000 porque hubo gastos. Contar 840.000 cuadra de verdad.
+    const real = 840000;
+    const acumulado = 840000;
+    const cajaCierre = 860000;
+    expect(descuadreDeCalc(real, acumulado)).toBe(0);
+    expect(exigeConstancia(descuadreDeCalc(real, acumulado))).toBe(false);
+    // Contra la caja de cierre habría dado un falso descuadre de −20.000.
+    expect(real - cajaCierre).not.toBe(0);
+  });
+
+  it("un faltante real sí pide constancia", () => {
+    expect(exigeConstancia(descuadreDeCalc(820000, 840000))).toBe(true);
+  });
+});

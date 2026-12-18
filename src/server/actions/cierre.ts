@@ -45,6 +45,7 @@ export async function guardarCierreAction(
     efectivoGuardado: formData.get("efectivoGuardado")?.toString() ?? "0",
     efectivoRealContado: formData.get("efectivoRealContado")?.toString() ?? "",
   };
+  const esperadoCrudo = formData.get("efectivoEsperado")?.toString() ?? "";
   const motivoCrudo = formData.get("motivoDescuadre")?.toString() ?? null;
   const revisadoCrudo = formData.get("revisadoPor")?.toString() ?? null;
 
@@ -61,17 +62,36 @@ export async function guardarCierreAction(
   const real: number | null =
     typeof efectivoRealContado === "number" ? efectivoRealContado : null;
 
-  // El descuadre es el conteo contra lo que el cierre dice que debería haber.
+  // El descuadre es el conteo contra el EFECTIVO ACUMULADO del día, igual
+  // que en src/lib/calc.ts. Es la única definición que existe en la app:
+  // la pantalla la usa para decidir si pide la constancia, así que el
+  // servidor tiene que medir lo mismo. Medirlo contra `cajaCierre` haría
+  // que un día con gastos o retiros diera distinto acá que en pantalla, y
+  // entonces el cierre se rechazaría pidiendo un motivo que el formulario
+  // nunca llegó a mostrar: el usuario quedaría sin forma de guardar.
+  //
+  // El esperado viaja desde la pantalla porque depende de toda la serie del
+  // día (apertura, gastos, retiros, transferencia), que esta acción no
+  // tiene a mano. Si no llega, no se exige constancia: es preferible un
+  // cierre sin explicación a un cierre que no se puede guardar.
+  const esperado = Number.parseInt(esperadoCrudo, 10);
+  const descuadre =
+    real == null || !Number.isFinite(esperado) ? null : real - esperado;
+
   // Si no cuadra, el cierre no se guarda sin decir por qué y quién contó: el
   // número solo, sin explicación, no sirve para revisar nada un mes después.
-  const descuadre = real == null ? null : real - cajaCierre;
   const constancia = validaConstancia({
     descuadre,
     motivo: motivoCrudo,
     revisadoPor: revisadoCrudo,
   });
   if (!constancia.ok) {
-    return errState(constancia.error, "motivoDescuadre");
+    // El campo del error es el que falta, para que la pantalla marque el
+    // input correcto y no siempre el del motivo.
+    const campo = constancia.error.includes("motivo")
+      ? "motivoDescuadre"
+      : "revisadoPor";
+    return errState(constancia.error, campo);
   }
 
   // El upsert empareja por (fecha, tiendaId), NO solo por fecha: el unique

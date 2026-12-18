@@ -26,9 +26,15 @@ const ETIQUETAS: Record<MotivoDescuadre, string> = {
   OTRO: "Otro motivo",
 };
 
-/** Cómo se lee un motivo en pantalla. */
-export function etiquetaMotivo(motivo: MotivoDescuadre): string {
-  return ETIQUETAS[motivo];
+/**
+ * Cómo se lee un motivo en pantalla.
+ *
+ * La columna es texto libre en la base, así que un valor fuera de la lista es
+ * posible. En ese caso se dice que no se reconoce, en vez de dejar el renglón
+ * vacío: un descuadre sin explicación visible es justo lo que esto evita.
+ */
+export function etiquetaMotivo(motivo: string): string {
+  return esMotivoValido(motivo) ? ETIQUETAS[motivo] : "Motivo no reconocido";
 }
 
 export function esMotivoValido(valor: unknown): valor is MotivoDescuadre {

@@ -183,6 +183,13 @@ function CierreCard({
         formData.get("motivoDescuadre")?.toString() ?? "",
       );
       fd.append("revisadoPor", formData.get("revisadoPor")?.toString() ?? "");
+      // El efectivo esperado viaja desde la pantalla para que el servidor
+      // mida el descuadre igual que ella. Una sola definición, la de
+      // calc.ts: conteo físico contra el efectivo acumulado del día.
+      fd.append(
+        "efectivoEsperado",
+        formData.get("efectivoEsperado")?.toString() ?? "",
+      );
       const result = await guardarCierreAction({ ok: true, ts: 0 }, fd);
       if (!result.ok) {
         toast.error(result.error);
@@ -351,7 +358,7 @@ function CierreCard({
               {row.motivoDescuadre || row.revisadoPor ? (
                 <p className="mt-1.5 text-xs text-danger">
                   {row.motivoDescuadre
-                    ? etiquetaMotivo(row.motivoDescuadre as never)
+                    ? etiquetaMotivo(row.motivoDescuadre)
                     : "Sin motivo anotado"}
                   {row.revisadoPor ? ` · Revisó ${row.revisadoPor}` : null}
                 </p>
@@ -606,6 +613,12 @@ function CierreDeHoy({
                 className="font-numeric tabular-nums"
               />
             </div>
+
+            <input
+              type="hidden"
+              name="efectivoEsperado"
+              value={row.efectivoAcumulado}
+            />
 
             {/*
               La constancia aparece solo cuando el dia no cuadra. Pedirla
