@@ -24,6 +24,7 @@ import {
   eliminarCierreAction,
 } from "@/server/actions/cierre";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { MOTIVOS_DESCUADRE, etiquetaMotivo } from "@/lib/cierre-constancia";
 
 type RowView = {
   fecha: string;
@@ -37,6 +38,8 @@ type RowView = {
   cajaCierre: number;
   efectivoGuardado: number;
   efectivoRealContado: number | null;
+  motivoDescuadre?: string | null;
+  revisadoPor?: string | null;
   gastosCaja: number;
   gastosEfectivo: number;
   gastosTransferencia: number;
@@ -173,6 +176,13 @@ function CierreCard({
         "efectivoRealContado",
         formData.get("efectivoRealContado")?.toString() ?? "",
       );
+      // La constancia viaja siempre: la acción decide si hace falta según el
+      // descuadre, y así un cierre que cuadra no manda datos que no van.
+      fd.append(
+        "motivoDescuadre",
+        formData.get("motivoDescuadre")?.toString() ?? "",
+      );
+      fd.append("revisadoPor", formData.get("revisadoPor")?.toString() ?? "");
       const result = await guardarCierreAction({ ok: true, ts: 0 }, fd);
       if (!result.ok) {
         toast.error(result.error);
@@ -587,6 +597,57 @@ function CierreDeHoy({
                 className="font-numeric tabular-nums"
               />
             </div>
+
+            {/*
+              La constancia aparece solo cuando el dia no cuadra. Pedirla
+              siempre seria pedir explicacion por algo que esta bien.
+            */}
+            {tieneDescuadre ? (
+              <div className="space-y-3 rounded-lg border border-danger-border bg-danger-soft p-4">
+                <div>
+                  <p className="text-[13px] font-semibold text-danger">
+                    Deje constancia antes de confirmar
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    El motivo y el responsable ayudan a revisar este cierre
+                    después.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor={`motivo-${fechaStr}`}>
+                    Motivo del descuadre
+                  </Label>
+                  <select
+                    id={`motivo-${fechaStr}`}
+                    name="motivoDescuadre"
+                    defaultValue={row.motivoDescuadre ?? ""}
+                    required
+                    className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                  >
+                    <option value="">Seleccione un motivo</option>
+                    {MOTIVOS_DESCUADRE.map((m) => (
+                      <option key={m} value={m}>
+                        {etiquetaMotivo(m)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor={`revisado-${fechaStr}`}>Revisado por</Label>
+                  <Input
+                    id={`revisado-${fechaStr}`}
+                    name="revisadoPor"
+                    defaultValue={row.revisadoPor ?? ""}
+                    maxLength={80}
+                    required
+                    placeholder="Quién contó la plata"
+                  />
+                </div>
+              </div>
+            ) : null}
+
             <Button
               type="submit"
               disabled={saving}

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { fromISODate, toISODate, startOfDayUTC } from "@/lib/dates";
 import { requireValidUser, requireAdmin, requireTiendaId } from "@/lib/auth-guard";
 import { okState, errState, type ActionState } from "./_state";
+import { validaConstancia } from "@/lib/cierre-constancia";
 
 export type CierreState = ActionState;
 
@@ -44,6 +45,8 @@ export async function guardarCierreAction(
     efectivoGuardado: formData.get("efectivoGuardado")?.toString() ?? "0",
     efectivoRealContado: formData.get("efectivoRealContado")?.toString() ?? "",
   };
+  const motivoCrudo = formData.get("motivoDescuadre")?.toString() ?? null;
+  const revisadoCrudo = formData.get("revisadoPor")?.toString() ?? null;
 
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
@@ -58,6 +61,19 @@ export async function guardarCierreAction(
   const real: number | null =
     typeof efectivoRealContado === "number" ? efectivoRealContado : null;
 
+  // El descuadre es el conteo contra lo que el cierre dice que debería haber.
+  // Si no cuadra, el cierre no se guarda sin decir por qué y quién contó: el
+  // número solo, sin explicación, no sirve para revisar nada un mes después.
+  const descuadre = real == null ? null : real - cajaCierre;
+  const constancia = validaConstancia({
+    descuadre,
+    motivo: motivoCrudo,
+    revisadoPor: revisadoCrudo,
+  });
+  if (!constancia.ok) {
+    return errState(constancia.error, "motivoDescuadre");
+  }
+
   // El upsert empareja por (fecha, tiendaId), NO solo por fecha: el unique
   // es compuesto. Con un unique global, el `update` de una tienda se
   // aplicaba sobre la fila de otra y le cambiaba el `tiendaId` (la tienda B
@@ -69,6 +85,8 @@ export async function guardarCierreAction(
       cajaCierre,
       efectivoGuardado,
       efectivoRealContado: real,
+      motivoDescuadre: constancia.data.motivo,
+      revisadoPor: constancia.data.revisadoPor,
       userIdCierre: user.id,
     },
     create: {
@@ -77,6 +95,8 @@ export async function guardarCierreAction(
       cajaCierre,
       efectivoGuardado,
       efectivoRealContado: real,
+      motivoDescuadre: constancia.data.motivo,
+      revisadoPor: constancia.data.revisadoPor,
       userIdCierre: user.id,
       tiendaId,
     },
