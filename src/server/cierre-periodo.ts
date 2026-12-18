@@ -14,6 +14,8 @@ export async function cargarCierreDelPeriodo(
   pendientes: string[];
   aperturasPorDefecto: Record<string, number>;
   anotadoPor: Record<string, string>;
+  /** Por día: por qué no cuadró y quién contó. Solo los días con constancia. */
+  constancias: Record<string, { motivo: string | null; revisadoPor: string | null }>;
 }> {
   const [gastos, retiros, transferencia, cierres] = await Promise.all([
     prisma.gasto.findMany({
@@ -100,8 +102,19 @@ export async function cargarCierreDelPeriodo(
   });
 
   const anotadoPor: Record<string, string> = {};
+  const constancias: Record<
+    string,
+    { motivo: string | null; revisadoPor: string | null }
+  > = {};
   for (const cierre of cierres) {
-    anotadoPor[toISODate(cierre.fecha)] = cierre.user.nombre;
+    const key = toISODate(cierre.fecha);
+    anotadoPor[key] = cierre.user.nombre;
+    if (cierre.motivoDescuadre || cierre.revisadoPor) {
+      constancias[key] = {
+        motivo: cierre.motivoDescuadre,
+        revisadoPor: cierre.revisadoPor,
+      };
+    }
   }
 
   return {
@@ -109,5 +122,6 @@ export async function cargarCierreDelPeriodo(
     pendientes,
     aperturasPorDefecto: aperturas,
     anotadoPor,
+    constancias,
   };
 }

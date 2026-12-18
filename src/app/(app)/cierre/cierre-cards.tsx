@@ -347,6 +347,15 @@ function CierreCard({
                 <AlertTriangle className="size-4" />
                 Descuadre de {formatCOP(row.descuadre!)}
               </div>
+              {/* La constancia, si quedó: por qué no cuadró y quién contó. */}
+              {row.motivoDescuadre || row.revisadoPor ? (
+                <p className="mt-1.5 text-xs text-danger">
+                  {row.motivoDescuadre
+                    ? etiquetaMotivo(row.motivoDescuadre as never)
+                    : "Sin motivo anotado"}
+                  {row.revisadoPor ? ` · Revisó ${row.revisadoPor}` : null}
+                </p>
+              ) : null}
               <p className="mt-1 text-xs text-muted-foreground">
                 Conteo físico: {formatCOP(row.efectivoRealContado ?? 0)} vs
                 acumulado: {formatCOP(row.efectivoAcumulado)}.

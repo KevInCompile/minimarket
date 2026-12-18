@@ -30,6 +30,7 @@ export function CierreView({
   hasta,
   fechaInicial,
   anotadoPor,
+  constancias,
   hrefCsv,
 }: {
   serie: CierreDiarioComputed[];
@@ -45,6 +46,7 @@ export function CierreView({
   /** Fecha por defecto del formulario: la del mes que se está viendo. */
   fechaInicial?: string;
   anotadoPor: Record<string, string>;
+  constancias: Record<string, { motivo: string | null; revisadoPor: string | null }>;
   hrefCsv: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -135,6 +137,8 @@ export function CierreView({
             descuadre: s.descuadre,
             totalVentaDelDia: s.totalVentaDelDia,
             anotadoPor: anotadoPor[key] ?? null,
+            motivoDescuadre: constancias[key]?.motivo ?? null,
+            revisadoPor: constancias[key]?.revisadoPor ?? null,
           };
         })}
         pendientes={pendientes}
