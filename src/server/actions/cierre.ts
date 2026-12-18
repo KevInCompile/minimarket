@@ -7,6 +7,7 @@ import { fromISODate, toISODate, startOfDayUTC } from "@/lib/dates";
 import { requireValidUser, requireAdmin, requireTiendaId } from "@/lib/auth-guard";
 import { okState, errState, type ActionState } from "./_state";
 import { validaConstancia } from "@/lib/cierre-constancia";
+import { descuadreDelDia } from "@/server/descuadre";
 
 export type CierreState = ActionState;
 
@@ -45,7 +46,6 @@ export async function guardarCierreAction(
     efectivoGuardado: formData.get("efectivoGuardado")?.toString() ?? "0",
     efectivoRealContado: formData.get("efectivoRealContado")?.toString() ?? "",
   };
-  const esperadoCrudo = formData.get("efectivoEsperado")?.toString() ?? "";
   const motivoCrudo = formData.get("motivoDescuadre")?.toString() ?? null;
   const revisadoCrudo = formData.get("revisadoPor")?.toString() ?? null;
 
@@ -62,21 +62,18 @@ export async function guardarCierreAction(
   const real: number | null =
     typeof efectivoRealContado === "number" ? efectivoRealContado : null;
 
-  // El descuadre es el conteo contra el EFECTIVO ACUMULADO del día, igual
-  // que en src/lib/calc.ts. Es la única definición que existe en la app:
-  // la pantalla la usa para decidir si pide la constancia, así que el
-  // servidor tiene que medir lo mismo. Medirlo contra `cajaCierre` haría
-  // que un día con gastos o retiros diera distinto acá que en pantalla, y
-  // entonces el cierre se rechazaría pidiendo un motivo que el formulario
-  // nunca llegó a mostrar: el usuario quedaría sin forma de guardar.
-  //
-  // El esperado viaja desde la pantalla porque depende de toda la serie del
-  // día (apertura, gastos, retiros, transferencia), que esta acción no
-  // tiene a mano. Si no llega, no se exige constancia: es preferible un
-  // cierre sin explicación a un cierre que no se puede guardar.
-  const esperado = Number.parseInt(esperadoCrudo, 10);
-  const descuadre =
-    real == null || !Number.isFinite(esperado) ? null : real - esperado;
+  // El descuadre lo calcula el servidor desde la base, con la misma función
+  // que dibuja la pantalla. No se le pregunta al navegador: si el número que
+  // decide si hace falta explicación viniera de ahí, el control se esquivaría
+  // cambiando un campo.
+  const descuadre = await descuadreDelDia({
+    tiendaId,
+    fecha: fechaDate,
+    cajaApertura,
+    cajaCierre,
+    efectivoGuardado,
+    efectivoRealContado: real,
+  });
 
   // Si no cuadra, el cierre no se guarda sin decir por qué y quién contó: el
   // número solo, sin explicación, no sirve para revisar nada un mes después.
