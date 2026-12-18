@@ -83,12 +83,10 @@ export async function guardarCierreAction(
     revisadoPor: revisadoCrudo,
   });
   if (!constancia.ok) {
-    // El campo del error es el que falta, para que la pantalla marque el
-    // input correcto y no siempre el del motivo.
-    const campo = constancia.error.includes("motivo")
-      ? "motivoDescuadre"
-      : "revisadoPor";
-    return errState(constancia.error, campo);
+    // El campo viene tipado desde la regla, no adivinado del mensaje: si
+    // alguien reescribe un texto, la pantalla seguiría marcando el input
+    // correcto.
+    return errState(constancia.error, constancia.campo);
   }
 
   // El upsert empareja por (fecha, tiendaId), NO solo por fecha: el unique

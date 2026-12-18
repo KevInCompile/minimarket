@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computeCierreDiario } from "../src/lib/calc";
 import {
   MOTIVOS_DESCUADRE,
   esMotivoValido,
@@ -111,26 +112,51 @@ describe("la etiqueta de un motivo desconocido", () => {
 });
 
 describe("el descuadre que decide la constancia", () => {
-  // La app tiene UNA definición de descuadre (src/lib/calc.ts): el conteo
-  // físico contra el efectivo acumulado del día. La pantalla la usa para
-  // mostrar los campos y el servidor para exigirlos; si midieran distinto,
-  // el cierre se rechazaría pidiendo un motivo que nunca se mostró.
-  const descuadreDeCalc = (real: number | null, acumulado: number) =>
-    real == null ? null : real - acumulado;
+  // La app tiene UNA definición de descuadre: la de computeCierreDiario. La
+  // pantalla la usa para mostrar los campos y el servidor para exigirlos. Si
+  // midieran distinto, el cierre se rechazaría pidiendo un motivo que nunca
+  // se mostró. Por eso se llama a la función real y no a una copia.
+  const descuadreReal = (efectivoRealContado: number | null) =>
+    computeCierreDiario({
+      cierre: {
+        fecha: new Date("2026-12-13T00:00:00.000Z"),
+        cajaApertura: 350000,
+        cajaCierre: 860000,
+        efectivoGuardado: 200000,
+        efectivoRealContado,
+      },
+      // Un gasto de 20.000 pagado en efectivo: por eso el efectivo acumulado
+      // del día no coincide con la caja al cierre.
+      gastosDelDia: [
+        {
+          fecha: new Date("2026-12-13T00:00:00.000Z"),
+          valor: 20000,
+          pagadoCon: "EFECTIVO",
+          proveedor: "Panadería",
+        },
+      ],
+      retirosDelDia: [],
+      transferenciaDia: 0,
+      prevEfectivoAcumulado: 660000,
+      prevTransferenciaAcumulado: 0,
+    }).descuadre;
 
-  it("un día con gastos no cuadra contra la caja de cierre", () => {
-    // Caso real: caja de cierre 860.000, pero el efectivo acumulado del día
-    // es 840.000 porque hubo gastos. Contar 840.000 cuadra de verdad.
-    const real = 840000;
-    const acumulado = 840000;
-    const cajaCierre = 860000;
-    expect(descuadreDeCalc(real, acumulado)).toBe(0);
-    expect(exigeConstancia(descuadreDeCalc(real, acumulado))).toBe(false);
-    // Contra la caja de cierre habría dado un falso descuadre de −20.000.
-    expect(real - cajaCierre).not.toBe(0);
+  it("un día con gastos no genera un falso faltante", () => {
+    // El efectivo acumulado es 660.000 + 200.000 − 20.000 = 840.000. Contar
+    // 840.000 cuadra, aunque la caja al cierre diga 860.000.
+    expect(descuadreReal(840000)).toBe(0);
+    expect(exigeConstancia(descuadreReal(840000))).toBe(false);
+    // Medido contra la caja al cierre habría dado un faltante inventado.
+    expect(840000 - 860000).not.toBe(0);
   });
 
   it("un faltante real sí pide constancia", () => {
-    expect(exigeConstancia(descuadreDeCalc(820000, 840000))).toBe(true);
+    expect(descuadreReal(820000)).toBe(-20000);
+    expect(exigeConstancia(descuadreReal(820000))).toBe(true);
+  });
+
+  it("sin conteo no se exige nada", () => {
+    expect(descuadreReal(null)).toBeNull();
+    expect(exigeConstancia(descuadreReal(null))).toBe(false);
   });
 });

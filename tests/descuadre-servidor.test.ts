@@ -9,7 +9,12 @@ import { cargarCierreDelPeriodo } from "@/server/cierre-periodo";
  * formulario nunca mostró. Esta prueba compara las dos cuentas sobre los
  * cierres que ya existen en la base.
  */
-describe("el descuadre del servidor contra el de la pantalla", () => {
+// Esta prueba mira la base de datos real, así que solo corre cuando hay una
+// configurada. En un entorno sin base (otra máquina, integración continua) se
+// salta en vez de hacer fallar toda la suite, que por lo demás es pura.
+const hayBase = Boolean(process.env.DATABASE_URL);
+
+describe.skipIf(!hayBase)("el descuadre del servidor contra el de la pantalla", () => {
   it("da lo mismo en los cierres reales", async () => {
     const prisma = new PrismaClient();
     try {

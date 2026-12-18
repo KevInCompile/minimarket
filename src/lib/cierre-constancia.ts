@@ -62,7 +62,7 @@ export type ResultadoConstancia =
       ok: true;
       data: { motivo: MotivoDescuadre | null; revisadoPor: string | null };
     }
-  | { ok: false; error: string };
+  | { ok: false; error: string; campo: "motivoDescuadre" | "revisadoPor" };
 
 /**
  * Valida la constancia antes de confirmar un cierre.
@@ -81,15 +81,27 @@ export function validaConstancia(args: {
   }
 
   if (!esMotivoValido(args.motivo)) {
-    return { ok: false, error: "Elija el motivo del descuadre." };
+    return {
+      ok: false,
+      error: "Elija el motivo del descuadre.",
+      campo: "motivoDescuadre",
+    };
   }
 
   const revisadoPor = args.revisadoPor?.trim() ?? "";
   if (!revisadoPor) {
-    return { ok: false, error: "Escriba quién revisó el conteo." };
+    return {
+      ok: false,
+      error: "Escriba quién revisó el conteo.",
+      campo: "revisadoPor",
+    };
   }
   if (revisadoPor.length > MAX_REVISADO_POR) {
-    return { ok: false, error: "El nombre de quien revisó es demasiado largo." };
+    return {
+      ok: false,
+      error: "El nombre de quien revisó es demasiado largo.",
+      campo: "revisadoPor",
+    };
   }
 
   return { ok: true, data: { motivo: args.motivo, revisadoPor } };
