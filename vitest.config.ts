@@ -1,3 +1,7 @@
+// Prisma lee .env por su cuenta, pero process.env no queda cargado para los
+// tests. Sin esto, los que necesitan base se saltan silenciosamente y uno cree
+// que corrieron.
+import 'dotenv/config'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
